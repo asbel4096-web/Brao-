@@ -24,7 +24,19 @@ export const COVER_ASPECT = 2;
 export const COVER_OUTPUT: Size = { width: 1600, height: 800 };
 export const COVER_MAX_SCALE = 4;
 
-const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+/** ارتفاع غلاف صفحة الحساب الرسمي في التطبيق دون شريط الحالة (OfficialCover.heroHeight). */
+export const APP_HERO_HEIGHT = 200;
+
+/**
+ * شكل غلاف صفحة الحساب الرسمي في التطبيق: عرض الشاشة ÷ (200 + شريط الحالة) — المعادلة نفسها في
+ * التطبيق (OfficialCover.pageAspect). الموقع لا يعرف هاتف المشاهد، فالافتراضي هاتف شائع: عرض 360
+ * وشريط حالة 40 (هاتف الاختبار Infinix) = 1.5:1. كانت المعاينة تفترض 1.75:1 فتُظهر أكثر مما يظهر فعلاً.
+ */
+export function appPageAspect(screenWidth = 360, statusBar = 40): number {
+  return screenWidth / (APP_HERO_HEIGHT + statusBar);
+}
+
+const clamp =(v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
 export function baseScale(image: Size, frame: Size): number {
   return Math.max(frame.width / image.width, frame.height / image.height);

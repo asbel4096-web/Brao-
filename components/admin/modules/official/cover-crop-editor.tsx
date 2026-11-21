@@ -5,6 +5,7 @@ import {
   COVER_ASPECT,
   COVER_MAX_SCALE,
   COVER_OUTPUT,
+  appPageAspect,
   centered,
   clampOffset,
   safeZone,
@@ -241,7 +242,7 @@ export function CoverCropEditor({
         <div>
           <p className="mb-2 text-sm font-black text-slate-900 dark:text-white">معاينة قبل النشر</p>
           <div className="grid grid-cols-2 gap-3">
-            <Preview label="في التطبيق" aspect={1.75} img={img} crop={crop} />
+            <Preview label="في التطبيق" aspect={appPageAspect()} img={img} crop={crop} />
             <Preview label="في الموقع" aspect={2.4} img={img} crop={crop} />
           </div>
         </div>
