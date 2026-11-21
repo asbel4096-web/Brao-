@@ -37,6 +37,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useDealerStories } from "@/hooks/dealer/use-dealer-stories";
 import { STORY_CATEGORIES, type StoryCategory } from "@/lib/dealer/stories";
 import { OfficialAlbumsRow } from "@/components/trader/official-albums-row";
+import { OfficialCover } from "@/components/trader/official-cover";
 
 /**
  * Trader Profile Header v3 - تصميم احترافي مطابق للصورة.
@@ -175,7 +176,10 @@ export function TraderProfileHeader({
           style={{ y: coverY, scale: coverScale }}
           className="absolute inset-0"
         >
-          {cover ? (
+          {/* 2026-11-21: الحساب الرسمي — غلافه المرفوع أو التصميم الافتراضي (مطابق للتطبيق). */}
+          {isOfficial ? (
+            <OfficialCover coverUrl={profile.coverURL} />
+          ) : cover ? (
             <Image
               src={cover}
               alt=""

@@ -35,6 +35,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Gavel,
+  BadgeCheck,
   type LucideIcon,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
@@ -111,6 +112,13 @@ const NAV_GROUPS: NavGroup[] = [
         // نفس أدوار الخادم (moderateContent): مدير عام/أدمن/مشرف.
         permission: "listings.approve",
         exact: true,
+      },
+      {
+        // 2026-11-21: غلاف صفحة «براتشو الرسمي» (المدير العام/الأدمن — نفس الخادم).
+        href: "/admin/official-cover",
+        label: "غلاف الحساب الرسمي",
+        Icon: BadgeCheck,
+        permission: "settings.edit",
       },
       {
         href: "/admin/listings",
