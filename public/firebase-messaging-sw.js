@@ -82,8 +82,22 @@ if (messaging) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const link = (event.notification.data && event.notification.data.link) || "/";
-  const targetUrl = new URL(link, self.location.origin).href;
+  // webLink (مسار الموقع من الخادم) يتقدّم على link القديم.
+  const data = event.notification.data || {};
+  const link = data.webLink || data.link || "/";
+  let targetUrl;
+  try {
+    targetUrl = new URL(link, self.location.origin).href;
+  } catch {
+    // رابط تالف: نفتح الصفحة الرئيسية بدل أن يفشل النقر.
+    targetUrl = self.location.origin + "/";
+  }
+
+  // رابط خارجي: نافذة جديدة دائماً، ولا نُخرج نافذة الموقع من مكانها.
+  if (new URL(targetUrl).origin !== self.location.origin) {
+    event.waitUntil(self.clients.openWindow(targetUrl));
+    return;
+  }
 
   event.waitUntil(
     (async () => {

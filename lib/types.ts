@@ -1,4 +1,5 @@
 import type { Timestamp } from "firebase/firestore";
+import type { NotificationDestination } from "@/lib/notifications/web-route";
 
 /**
  * "removed" / "paused": حذف (قابل للاستعادة) أو إيقاف مؤقت من «إدارة المحتوى» (moderateContent)،
@@ -427,6 +428,7 @@ export interface AppNotification {
   title: string;
   body: string;
   link?: string;
+  destination?: NotificationDestination | null;
   read: boolean;
   createdAt?: Timestamp | null;
   meta?: Record<string, any>;
