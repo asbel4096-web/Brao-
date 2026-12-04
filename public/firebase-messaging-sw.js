@@ -93,6 +93,12 @@ self.addEventListener("notificationclick", (event) => {
     targetUrl = self.location.origin + "/";
   }
 
+  // بروتوكول غير http(s) (javascript: وmailto: وغيرها): نعود إلى الجذر قبل فحص الأصل.
+  const protocol = new URL(targetUrl).protocol;
+  if (protocol !== "http:" && protocol !== "https:") {
+    targetUrl = self.location.origin + "/";
+  }
+
   // رابط خارجي: نافذة جديدة دائماً، ولا نُخرج نافذة الموقع من مكانها.
   if (new URL(targetUrl).origin !== self.location.origin) {
     event.waitUntil(self.clients.openWindow(targetUrl));

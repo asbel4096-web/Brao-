@@ -256,7 +256,7 @@ function BroadcastHistoryPageContent() {
                 )}
               </div>
 
-              {q.status === "failed" && q.error && (
+              {q.status === "failed" && typeof q.error === "string" && q.error && (
                 <p className="mt-2 text-[12px] font-bold text-rose-600 dark:text-rose-400">
                   سبب الفشل:{" "}
                   {q.error === "destination_unavailable"

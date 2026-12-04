@@ -528,6 +528,7 @@ export default function ListingComments({
               name={comment.userName}
               className="flex flex-none"
               ignoreClick={() => longPressFired.current}
+              decorative
             >
             {comment.userPhotoURL ? (
               // eslint-disable-next-line @next/next/no-img-element
