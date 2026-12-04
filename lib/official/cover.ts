@@ -10,7 +10,7 @@ import { auth, storage } from "@/lib/firebase";
  *     users/bratsho_official/cover_* وتكتب coverURL، وتحذف الغلاف السابق والملف المؤقت.
  *  removeCover: يحذف coverURL فيعود التصميم الافتراضي في التطبيق والموقع.
  */
-export const OFFICIAL_UID = "bratsho_official";
+export { OFFICIAL_UID } from "./constants";
 
 type UpdateInput = { coverUrl?: string; removeCover?: boolean };
 type UpdateResult = { ok: boolean; coverURL: string | null; coverRemoved: boolean };

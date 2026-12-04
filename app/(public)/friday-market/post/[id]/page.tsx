@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AccountLink } from "@/components/account-link";
 import { useParams } from "next/navigation";
 import { ArrowRight, Loader2, Send } from "lucide-react";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
@@ -211,10 +212,12 @@ export default function CommunityPostDetailPage() {
           <ul className="mt-4 space-y-3">
             {comments.map((c) => (
               <li key={c.id} className="flex gap-2.5">
-                <Avatar name={c.userName} url={c.userPhotoURL || undefined} size={34} />
+                <AccountLink uid={c.userId} name={c.userName} className="flex shrink-0">
+                  <Avatar name={c.userName} url={c.userPhotoURL || undefined} size={34} />
+                </AccountLink>
                 <div className="min-w-0 flex-1 rounded-2xl bg-slate-50 px-3 py-2 dark:bg-slate-800">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-black text-slate-900 dark:text-white">{c.userName || "عضو"}</span>
+                    <span className="truncate text-[13px] font-black text-slate-900 dark:text-white"><AccountLink uid={c.userId} name={c.userName}>{c.userName || "عضو"}</AccountLink></span>
                     <span className="shrink-0 text-[10px] font-semibold text-slate-400">{timeAgo(c.createdAt ?? null)}</span>
                   </div>
                   <p className="mt-0.5 whitespace-pre-line text-[13px] leading-6 text-slate-700 dark:text-slate-200">{c.text}</p>

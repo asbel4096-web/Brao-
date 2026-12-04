@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { AccountLink } from "@/components/account-link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -309,7 +310,7 @@ export default function FridayItemPage() {
         </h1>
         <p className="mt-1.5 text-sm font-semibold text-slate-400">
           {fridayCategoryLabel(item.category)}
-          {item.city ? ` · ${item.city}` : ""} · {item.ownerName}
+          {item.city ? ` · ${item.city}` : ""} · <AccountLink uid={item.ownerId} name={item.ownerName}>{item.ownerName}</AccountLink>
         </p>
       </div>
 

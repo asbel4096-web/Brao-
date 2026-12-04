@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AccountLink } from "@/components/account-link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
@@ -113,6 +114,7 @@ export function PostCard({
     <article className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
       {/* الرأس */}
       <header className="flex items-center gap-3 px-4 pt-4">
+        <AccountLink uid={p.authorId} name={p.authorName} className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar name={p.authorName} url={p.authorPhotoUrl} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
@@ -134,6 +136,7 @@ export function PostCard({
             )}
           </div>
         </div>
+        </AccountLink>
       </header>
 
       {/* وسم النوع */}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccountLink } from "@/components/account-link";
 import Image from "next/image";
 import { memo, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -283,6 +284,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
         {/* بيانات البائع + وقت النشر */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
+            <AccountLink uid={listing.ownerId} name={sellerName} className="flex min-w-0 items-center gap-2">
             <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-brand-600 to-brand-800 ring-1 ring-slate-200 dark:ring-slate-700">
               {sellerAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -296,6 +298,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
             <span className="truncate text-[12px] font-bold text-slate-700 dark:text-slate-200">
               {sellerName}
             </span>
+            </AccountLink>
           </div>
 
           {posted && (
