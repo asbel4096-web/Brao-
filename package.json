@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
+    "test:unit": "tsc -p tsconfig.unit.json && node --test tests/unit/",
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios"

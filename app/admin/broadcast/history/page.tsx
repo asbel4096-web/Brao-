@@ -55,6 +55,38 @@ const BG_FOR: Record<BroadcastTypeKey, string> = {
   broadcast_general: "bg-brand-700",
 };
 
+interface QueuedBroadcast {
+  id: string;
+  title?: string;
+  body?: string;
+  status?: string;
+  sendAt?: any;
+  recipients?: number;
+  delivered?: number;
+  failed?: number;
+  error?: string;
+  destination?: { label?: string } | null;
+}
+
+function queueStatusLabel(status?: string): string {
+  if (status === "sent") return "مرسَل";
+  if (status === "failed") return "فشل";
+  return "قيد الانتظار";
+}
+
+function queueCounts(q: QueuedBroadcast): string {
+  if (typeof q.delivered !== "number") return "—";
+  if (q.delivered === -1) return "موضوع";
+  let text = `وصل ${q.delivered.toLocaleString("ar-LY")}`;
+  if (typeof q.failed === "number" && q.failed > 0) {
+    text += ` · فشل ${q.failed.toLocaleString("ar-LY")}`;
+  }
+  if (typeof q.recipients === "number" && q.recipients >= 0) {
+    text += ` · من ${q.recipients.toLocaleString("ar-LY")}`;
+  }
+  return text;
+}
+
 function labelFor(type: BroadcastTypeKey): string {
   return BROADCAST_TYPES.find((t) => t.key === type)?.label || "إشعار";
 }
@@ -76,6 +108,33 @@ function BroadcastHistoryPageContent() {
   const { profile, loading: authLoading } = useAuth();
   const [items, setItems] = useState<BroadcastRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [queued, setQueued] = useState<QueuedBroadcast[]>([]);
+  const [queuedLoading, setQueuedLoading] = useState(true);
+
+  useEffect(() => {
+    if (authLoading || !profile?.isAdmin) return;
+
+    const q = query(
+      collection(db, "scheduledNotifications"),
+      orderBy("createdAt", "desc"),
+      limit(50)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setQueued(
+          snap.docs.map((d) => ({ ...(d.data() as any), id: d.id }))
+        );
+        setQueuedLoading(false);
+      },
+      (err) => {
+        // eslint-disable-next-line no-console
+        console.error("[broadcast-history] queue error:", err?.code, err?.message);
+        setQueuedLoading(false);
+      }
+    );
+    return () => unsub();
+  }, [authLoading, profile?.isAdmin]);
 
   useEffect(() => {
     // لا نشترك حتى نتأكد أن المستخدم أدمن (تجنّب permission-denied متكرر).
@@ -145,7 +204,75 @@ function BroadcastHistoryPageContent() {
         </Link>
       </div>
 
-      {/* القائمة */}
+      {/* الإرسالات الجديدة (الطابور المشترك) */}
+      <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-white">
+        الإرسالات الجديدة
+      </h2>
+      {queuedLoading ? (
+        <div className="space-y-3">
+          <div className="skeleton h-28" />
+          <div className="skeleton h-28" />
+        </div>
+      ) : queued.length === 0 ? (
+        <div className="card p-6 text-center">
+          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+            لا توجد إرسالات جديدة بعد.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {queued.map((q) => (
+            <article key={q.id} className="card p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black ${
+                    q.status === "sent"
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                      : q.status === "failed"
+                      ? "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
+                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                  }`}
+                >
+                  {queueStatusLabel(q.status)}
+                </span>
+                {q.sendAt && (
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    {formatDate(q.sendAt)}
+                  </span>
+                )}
+              </div>
+
+              <h3 className="mt-0.5 text-sm font-black text-slate-900 dark:text-white sm:text-[15px]">
+                {q.title}
+              </h3>
+              <p className="mt-1 line-clamp-2 text-[13px] leading-6 text-slate-600 dark:text-slate-300">
+                {q.body}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-3 text-[12px] font-bold text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                <span>{queueCounts(q)}</span>
+                {q.destination?.label && (
+                  <span>الوجهة: {q.destination.label}</span>
+                )}
+              </div>
+
+              {q.status === "failed" && typeof q.error === "string" && q.error && (
+                <p className="mt-2 text-[12px] font-bold text-rose-600 dark:text-rose-400">
+                  سبب الفشل:{" "}
+                  {q.error === "destination_unavailable"
+                    ? "الوجهة لم تعد متاحة"
+                    : q.error}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {/* الأرشيف */}
+      <h2 className="mb-3 mt-8 text-sm font-black text-slate-900 dark:text-white">
+        الأرشيف (قبل الانتقال)
+      </h2>
       {loading ? (
         <div className="space-y-3">
           <div className="skeleton h-28" />

@@ -16,8 +16,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { timeAgo } from "@/lib/utils";
 import type { AppNotification } from "@/lib/types";
+import { notificationHref } from "@/lib/notifications/web-route";
 import { PushPermissionBanner } from "@/components/push-permission-banner";
 import { SponsoredSpotlight } from "@/components/sponsored-spotlight";
+
+/** رابط https لموقع آخر؟ (يُفتح في نافذة جديدة). */
+function isOffSite(href: string): boolean {
+  if (typeof window === "undefined" || !href.startsWith("https://")) return false;
+  try {
+    return new URL(href).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
 
 export default function NotificationsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -143,6 +154,8 @@ export default function NotificationsPage() {
               const isMaintenance = String(n.type).startsWith("maintenance_");
               // روابط صفحات موجودة في التطبيق فقط (مثل /my-cars/{id}).
               const appOnlyLink = !!n.link && n.link.startsWith("/my-cars");
+              const href = notificationHref(n);
+              const actionLabel = String(n.type).startsWith("moderation_") ? "عرض القرار" : "فتح";
               const Icon =
                 n.type === "moderation_remove" ? ShieldX :
                 n.type === "moderation_pause" ? CirclePause :
@@ -227,18 +240,30 @@ export default function NotificationsPage() {
                         {n.body}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {n.link && appOnlyLink ? (
+                        {appOnlyLink ? (
                           <span className="inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs font-bold text-slate-500 dark:text-slate-400">
                             <Smartphone size={12} /> متاح في التطبيق
                           </span>
-                        ) : n.link ? (
-                          <Link
-                            href={n.link}
-                            onClick={() => markRead(n.id)}
-                            className="btn-ghost !px-2 !py-1 !text-xs"
-                          >
-                            {String(n.type).startsWith("moderation_") ? "عرض القرار" : "فتح"}
-                          </Link>
+                        ) : href ? (
+                          isOffSite(href) ? (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => markRead(n.id)}
+                              className="btn-ghost !px-2 !py-1 !text-xs"
+                            >
+                              {actionLabel}
+                            </a>
+                          ) : (
+                            <Link
+                              href={href}
+                              onClick={() => markRead(n.id)}
+                              className="btn-ghost !px-2 !py-1 !text-xs"
+                            >
+                              {actionLabel}
+                            </Link>
+                          )
                         ) : null}
                         {!n.read && (
                           <button

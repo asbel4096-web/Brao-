@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Listing, TraderReview, UserProfile } from "@/lib/types";
 import { ListingCard } from "@/components/listing-card";
+import { AccountLink } from "@/components/account-link";
 import {
   BadgeCheck,
   Clock3,
@@ -638,7 +639,7 @@ function ReviewsList({ items }: { items: TraderReview[] }) {
         <div key={review.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/40">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-sm font-black text-slate-950 dark:text-white">{review.reviewerName || "مستخدم"}</div>
+              <div className="text-sm font-black text-slate-950 dark:text-white"><AccountLink uid={review.reviewerId} name={review.reviewerName}>{review.reviewerName || "مستخدم"}</AccountLink></div>
               <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{timeAgo(review.updatedAt || review.createdAt)}</div>
             </div>
             <div className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">

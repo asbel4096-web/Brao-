@@ -14,6 +14,7 @@ import {
   increment,
   deleteField,
 } from "firebase/firestore";
+import { AccountLink } from "@/components/account-link";
 import { MessageCircle, MoreHorizontal, Send, SmilePlus } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -522,6 +523,13 @@ export default function ListingComments({
           }}
         >
           <div className="flex items-start gap-3">
+            <AccountLink
+              uid={comment.userId}
+              name={comment.userName}
+              className="flex flex-none"
+              ignoreClick={() => longPressFired.current}
+              decorative
+            >
             {comment.userPhotoURL ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -541,11 +549,18 @@ export default function ListingComments({
                 {(comment.userName || "م").charAt(0)}
               </div>
             )}
+            </AccountLink>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate font-bold text-slate-900 dark:text-white">
-                  {comment.userName}
+                  <AccountLink
+                    uid={comment.userId}
+                    name={comment.userName}
+                    ignoreClick={() => longPressFired.current}
+                  >
+                    {comment.userName}
+                  </AccountLink>
                 </span>
                 <button
                   type="button"
@@ -683,7 +698,7 @@ export default function ListingComments({
             <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-xs dark:border-brand-900/40 dark:bg-brand-900/20">
               <div className="min-w-0 flex-1">
                 <span className="font-bold text-brand-700 dark:text-brand-200">
-                  ردّ على {ui.replyTo.userName}:
+                  ردّ على <AccountLink uid={ui.replyTo.userId} name={ui.replyTo.userName}>{ui.replyTo.userName}</AccountLink>:
                 </span>{" "}
                 <span className="text-slate-600 dark:text-slate-300">
                   {ui.replyTo.text.length > 80

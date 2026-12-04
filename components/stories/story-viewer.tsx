@@ -717,7 +717,7 @@ function StoryActionsRail({
   const handleShare = async () => {
     const url =
       typeof window !== "undefined"
-        ? `${window.location.origin}/stories/${story.id}`
+        ? `${window.location.origin}/traders/${encodeURIComponent(story.ownerId)}`
         : "";
     try {
       if (navigator.share) {

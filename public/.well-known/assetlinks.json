@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.bratshocar.app",
+    "sha256_cert_fingerprints": ["3F:F1:8E:F4:4F:0D:CA:61:E8:C6:5E:B8:14:CB:7C:65:B1:D2:59:C8:39:FC:06:FF:E7:4D:F2:AD:A1:15:EE:64"]
+  }
+}]

@@ -9,6 +9,7 @@ import { db } from "@/lib/firebase";
 import { useToast } from "@/contexts/ToastContext";
 import { toDisplayItem } from "@/lib/stories/helpers";
 import type { StoryDisplayItem, StoryDocument } from "@/lib/stories/types";
+import { OFFICIAL_UID } from "@/lib/official/constants";
 
 const StoryViewer = dynamic(
   () => import("@/components/stories/story-viewer").then((m) => m.StoryViewer),
@@ -22,7 +23,6 @@ const StoryViewer = dynamic(
  * وحدها (مركز الحساب الرسمي في تطبيق الإدارة)، والقراءة عامة. القصة تختفي من الشريط بعد 24 ساعة
  * لكنها تبقى في ألبومها وتُعرض بعارض القصص نفسه. نفس حلقات «القصص» في رأس الصفحة — لا تصميم جديد.
  */
-export const OFFICIAL_UID = "bratsho_official";
 
 interface Album {
   id: string;

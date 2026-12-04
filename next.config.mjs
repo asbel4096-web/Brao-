@@ -55,6 +55,27 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/listing/:id", destination: "/listings/:id", permanent: true },
+
+      // مسارات التطبيق الداخلية → صفحات الموقع المقابلة.
+      // عمداً لا تُحوَّل /wallet و/moderation/...: التحويلات تعمل قبل مسارات الصفحات، وللموقع
+      // صفحات حقيقية هناك؛ إضافتها هنا تكسرها. (Deliberately NOT redirected: redirects run
+      // before page routes, and the website has real pages at /wallet and /moderation/....)
+      { source: "/trader/:uid", destination: "/traders/:uid", permanent: true },
+      { source: "/friday-market/product/:id", destination: "/listings/:id", permanent: true },
+      { source: "/chat/:id", destination: "/messages/:id", permanent: true },
+      { source: "/stories/:uid", destination: "/traders/:uid", permanent: false },
+      { source: "/category/:slug", destination: "/listings?category=:slug", permanent: true },
+      { source: "/dealers", destination: "/traders", permanent: true },
+      { source: "/edit-listing/:id", destination: "/my-listings/:id/edit", permanent: true },
+      { source: "/reels", destination: "/", permanent: false },
+      { source: "/reels/watch/:id", destination: "/", permanent: false },
+      { source: "/reels/mine", destination: "/", permanent: false },
+      { source: "/services", destination: "/categories", permanent: false },
+      { source: "/oil-guide", destination: "/", permanent: false },
+      { source: "/oil-guide/:path*", destination: "/", permanent: false },
+      { source: "/my-cars", destination: "/notifications", permanent: false },
+      { source: "/my-cars/:path*", destination: "/notifications", permanent: false },
+      { source: "/dealer/appointments", destination: "/notifications", permanent: false },
     ];
   },
 
