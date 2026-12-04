@@ -15,7 +15,6 @@ import {
   Bell,
   Send,
   AlertCircle,
-  CheckCircle2,
   History,
   ImagePlus,
   X,
@@ -25,16 +24,21 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { auth, storage } from "@/lib/firebase";
+import {
+  callableErrorText,
+  queueBroadcast,
+  type QueueBroadcastInput,
+} from "@/lib/notifications/broadcast-client";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import { BROADCAST_TYPES, type BroadcastTypeKey } from "@/lib/types";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 
-interface BroadcastResult {
-  recipientCount: number;
-  pushSent: number;
-  pushFailed: number;
-  capped?: string;
-}
+const BROADCAST_KIND: Record<BroadcastTypeKey, QueueBroadcastInput["broadcastKind"]> = {
+  broadcast_featured: "featured",
+  broadcast_service: "service",
+  broadcast_campaign: "campaign",
+  broadcast_general: "general",
+};
 
 // خرائط الأيقونات والألوان حسب النوع. lucide icons لا نُسنّفها بنوع مخصّص
 // لتجنّب أخطاء build (`ComponentType` لا يتطابق مع `LucideIcon`).
@@ -76,7 +80,6 @@ function AdminBroadcastPageContent() {
   const [imageUploading, setImageUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [sending, setSending] = useState(false);
-  const [lastResult, setLastResult] = useState<BroadcastResult | null>(null);
 
   if (authLoading) {
     return <AdminPageSkeleton variant="form" />;
@@ -154,47 +157,27 @@ function AdminBroadcastPageContent() {
     if (!ok) return;
 
     setSending(true);
-    setLastResult(null);
 
     try {
-      const idToken = await auth.currentUser?.getIdToken();
-      if (!idToken) {
+      if (!auth.currentUser) {
         toast.error("يجب تسجيل الدخول.");
         return;
       }
 
-      const res = await fetch("/api/notifications/broadcast", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          title: trimmedTitle,
-          body: trimmedBody,
-          type,
-          link: trimmedLink || undefined,
-          segment,
-          targetUserId: segment === "user" ? trimmedTarget : undefined,
-          imageUrl: trimmedImage || undefined,
-        }),
+      await queueBroadcast({
+        title: trimmedTitle,
+        body: trimmedBody,
+        image: trimmedImage || undefined,
+        linkText: trimmedLink || undefined,
+        audience:
+          segment === "user"
+            ? { kind: "user", uid: trimmedTarget }
+            : { kind: segment },
+        includeGuests: segment === "all" ? true : undefined,
+        broadcastKind: BROADCAST_KIND[type],
+        source: "website",
       });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast.error(data.error || "تعذّر إرسال الإشعار.");
-        return;
-      }
-
-      setLastResult({
-        recipientCount: data.recipientCount || 0,
-        pushSent: data.pushSent || 0,
-        pushFailed: data.pushFailed || 0,
-        capped: data.capped,
-      });
-      toast.success(
-        `تم الإرسال إلى ${data.recipientCount} مستخدم (push: ${data.pushSent}).`
-      );
+      toast.success("سيُرسل خلال دقيقة");
 
       setTitle("");
       setBody("");
@@ -202,7 +185,7 @@ function AdminBroadcastPageContent() {
       setTargetUserId("");
       setImageUrl("");
     } catch (err: any) {
-      toast.error(err?.message || "حدث خطأ غير متوقّع.");
+      toast.error(callableErrorText(err));
     } finally {
       setSending(false);
     }
@@ -565,68 +548,8 @@ function AdminBroadcastPageContent() {
             </>
           )}
         </button>
-
-        {/* نتيجة آخر broadcast */}
-        {lastResult && (
-          <div className="card border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/40 dark:bg-emerald-900/20 sm:p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <CheckCircle2
-                size={20}
-                className="text-emerald-600 dark:text-emerald-400"
-              />
-              <h3 className="text-sm font-black text-emerald-900 dark:text-emerald-100">
-                تم الإرسال بنجاح
-              </h3>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Stat label="مستخدم وصل" value={lastResult.recipientCount} />
-              <Stat
-                label="push نجح"
-                value={lastResult.pushSent}
-                accent="emerald"
-              />
-              <Stat
-                label="push فشل"
-                value={lastResult.pushFailed}
-                accent={lastResult.pushFailed > 0 ? "rose" : "slate"}
-              />
-            </div>
-            {lastResult.capped && (
-              <p className="mt-3 text-[11px] text-amber-800 dark:text-amber-200">
-                ⚠️ {lastResult.capped}
-              </p>
-            )}
-          </div>
-        )}
       </div>
     </section>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  accent = "slate",
-}: {
-  label: string;
-  value: number;
-  accent?: "slate" | "emerald" | "rose";
-}) {
-  const color =
-    accent === "emerald"
-      ? "text-emerald-700 dark:text-emerald-300"
-      : accent === "rose"
-      ? "text-rose-700 dark:text-rose-300"
-      : "text-slate-900 dark:text-white";
-  return (
-    <div className="rounded-2xl bg-white p-3 dark:bg-slate-900">
-      <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-        {label}
-      </p>
-      <p className={`mt-1 text-2xl font-black tabular-nums ${color}`}>
-        {value.toLocaleString("ar-LY")}
-      </p>
-    </div>
   );
 }
 
