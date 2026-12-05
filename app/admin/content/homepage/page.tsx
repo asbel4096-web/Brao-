@@ -301,9 +301,11 @@ function BannersTab() {
     const payload = buildSavePayload(f.base, f.values, f.id);
     void run({ kind: "save", id: f.id }, async () => {
       const res = await saveBanner(payload);
+      // الجديدة: يُغلق نموذج الإضافة كما كان «إضافة» في التبويب القديم.
+      if (!f.base) setInline((cur) => (cur?.id === f.id ? null : cur));
       return {
         done: !f.base && res.state === "published" ? "تم النشر ✓" : "تم الحفظ ✓",
-        pending: { id: f.id, was: f.values },
+        pending: f.base ? { id: f.id, was: f.values } : null,
       };
     });
   };
@@ -613,6 +615,7 @@ function CampaignForm({
     <div className="space-y-2">
       <ImagePicker
         label="صورة الهاتف (مطلوبة)"
+        main
         url={values.mobileImageUrl}
         uploading={uploading === "phone"}
         disabled={working}
@@ -799,6 +802,7 @@ function CampaignForm({
 
 function ImagePicker({
   label,
+  main = false,
   url,
   uploading,
   disabled,
@@ -806,21 +810,27 @@ function ImagePicker({
   onPick,
 }: {
   label: string;
+  /** الصورة الأولى في نموذج الإضافة: الأكبر، كما في التبويب القديم. */
+  main?: boolean;
   url: string;
   uploading: boolean;
   disabled: boolean;
   modal: boolean;
   onPick: (file: File | null) => void;
 }) {
+  // شكل التبويب القديم: الرئيسي والثانوي في نموذج الإضافة، وصورة نافذة التعديل.
+  const look = modal
+    ? { zone: "p-3 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400", icon: 14, w: 300, h: 120 }
+    : main
+      ? { zone: "p-6 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300", icon: 16, w: 400, h: 150 }
+      : { zone: "p-4 text-xs text-slate-500 dark:bg-slate-900 dark:text-slate-400", icon: 14, w: 200, h: 100 };
   return (
     <div>
       <span className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
         {label}
       </span>
       <label
-        className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-xs font-bold text-slate-500 transition hover:border-action-400 dark:border-slate-700 dark:text-slate-400 ${
-          modal ? "p-3 dark:bg-slate-800" : "p-4 dark:bg-slate-900"
-        }`}
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white font-bold transition hover:border-action-400 dark:border-slate-700 ${look.zone}`}
       >
         {uploading ? (
           <>
@@ -831,15 +841,15 @@ function ImagePicker({
           <Image
             src={url}
             alt={label}
-            width={400}
-            height={160}
-            className="max-h-40 w-auto rounded-xl object-contain"
+            width={look.w}
+            height={look.h}
+            className="rounded-xl object-contain"
             unoptimized
           />
         ) : (
           <>
-            <Upload size={14} />
-            <span>اختر صورة (حتى 3MB)</span>
+            <Upload size={look.icon} />
+            <span>{modal ? "تغيير الصورة (اختياري)" : "اختر صورة (حتى 3MB)"}</span>
           </>
         )}
         <input
