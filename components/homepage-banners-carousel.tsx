@@ -3,8 +3,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject, SyntheticEvent } from "react";
 import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
-import type { HomepageBanner } from "@/lib/cms/types";
+import { useViewerCountry } from "@/hooks/use-viewer-country";
+import {
+  bannerHref,
+  libyaDayKey,
+  objectPositionOf,
+  type VisibleBanner,
+} from "@/lib/banners/banner-model";
+import {
+  markFirst,
+  TrackQueue,
+  type KeyValueStore,
+  type TrackEvent,
+  type TrackPayload,
+} from "@/lib/banners/track-client";
 
 /**
  * Hero Banner Slider — الصفحة الرئيسية (بأسلوب Dubizzle / OpenSooq / Haraj).
@@ -20,18 +34,121 @@ import type { HomepageBanner } from "@/lib/cms/types";
  *  - Lazy Loading للصور غير الأولى، priority للأولى (LCP).
  *  - Skeleton أثناء التحميل (لا قفزة تخطيط).
  *  - يخفي نفسه تماماً لو لا بنرات نشطة (لا فراغ بصري).
+ *  - object-position من النقطة المهمة (mobileFocus للجوال، focus للحاسوب)، والرابط من bannerHref.
+ *  - العدّ (B12): ظهور = نصف الشريحة لثانية متصلة والصفحة ظاهرة والصورة معروضة، مرة لكل
+ *    بانر في كل تحميل للصفحة؛ والنقرة تُسجَّل قبل فتح الوجهة. الإرسال عبر bannerTrack، ولا
+ *    يُرسل شيء لحساب موظف. أي خطأ في العدّ صامت ولا يمسّ الشريط.
  *
  * إصلاح مهم: كل الـHooks تُستدعى قبل أي return شرطي (قاعدة الـHooks)،
  * لتفادي أخطاء React #310/#418.
  */
 
 interface Props {
-  banners: HomepageBanner[];
+  banners: VisibleBanner[];
   loading?: boolean;
 }
 
 const AUTOPLAY_MS = 5000;
 const MOBILE_BREAKPOINT = 640;
+
+// ===== العدّ (B12) — على مستوى الوحدة فيبقى عبر التنقّل داخل الموقع =====
+
+/** دولة الزائر للإحصائيات (null = غير معروفة)، يحدّثها الشريط. */
+let statsCountry: string | null = null;
+let queue: TrackQueue | null = null;
+/** البانرات التي حُسب ظهورها في هذا التحميل للصفحة. */
+const counted = new Set<string>();
+
+/** مكتبة الإرسال تُحمَّل عند أول حدث فقط (لا تثقل الصفحة الرئيسية). */
+const loadSender = () => import("@/lib/banners/track-send");
+
+/** دور الحساب يُعرف قبل الإرسال: الموظف لا يُرسل شيئاً، وغير المعروف يبقى في الطابور. */
+async function sendUnlessStaff(payload: TrackPayload): Promise<void> {
+  const { sendBannerTrack, viewerIsStaff } = await loadSender();
+  if (await viewerIsStaff()) return;
+  await sendBannerTrack(payload);
+}
+
+function trackQueue(): TrackQueue {
+  if (!queue) {
+    queue = new TrackQueue(sendUnlessStaff, { country: () => statsCountry });
+    // تحميل مسبق، فالإرسال عند إخفاء الصفحة لا ينتظر تنزيلها.
+    loadSender().catch(() => undefined);
+  }
+  return queue;
+}
+
+/** localStorage يُقرأ داخل markFirst، فأي خطأ وصول يعطي false. */
+const reachStore: KeyValueStore = {
+  getItem: (k) => window.localStorage.getItem(k),
+  setItem: (k, v) => window.localStorage.setItem(k, v),
+};
+
+function recordImpression(id: string): void {
+  try {
+    if (counted.has(id)) return;
+    counted.add(id);
+    const e: TrackEvent = { b: id, t: "imp", p: "web_home" };
+    if (markFirst(reachStore, id, libyaDayKey(Date.now()))) e.first = true;
+    trackQueue().push(e);
+  } catch {
+    /* صامت */
+  }
+}
+
+function recordClick(id: string): void {
+  try {
+    trackQueue().push({ b: id, t: "click", p: "web_home" });
+  } catch {
+    /* صامت: لا يمنع فتح الوجهة */
+  }
+}
+
+/** ظهور الشريحة: IntersectionObserver واحد (عتبة 0.5) لثانية متصلة، بعد عرض الصورة. */
+function useImpression(ref: RefObject<HTMLElement>, id: string, shown: boolean): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !shown || counted.has(id) || typeof IntersectionObserver === "undefined") return;
+    let ratio = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let observer: IntersectionObserver | null = null;
+    const stop = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    };
+    const evaluate = () => {
+      if (counted.has(id) || ratio < 0.5 || document.visibilityState !== "visible") {
+        stop();
+        return;
+      }
+      if (timer !== null) return;
+      timer = setTimeout(() => {
+        timer = null;
+        recordImpression(id);
+        observer?.disconnect();
+      }, 1000);
+    };
+    try {
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+          evaluate();
+        },
+        { threshold: 0.5 }
+      );
+      observer.observe(el);
+    } catch {
+      observer?.disconnect();
+      return; // لا عدّ، والشريط يعمل كالمعتاد
+    }
+    document.addEventListener("visibilitychange", evaluate);
+    return () => {
+      stop();
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", evaluate);
+    };
+  }, [ref, id, shown]);
+}
 
 /** هيكل تحميل (Skeleton) بنفس أبعاد الـHero. */
 function BannerSkeleton() {
@@ -48,6 +165,25 @@ export function HomepageBannersCarousel({ banners, loading }: Props) {
   const [pausedByUser, setPausedByUser] = useState(false);
 
   const count = banners?.length ?? 0;
+
+  // العدّ: دولة الإحصائيات للطابور، والإرسال عند إخفاء الصفحة أو إغلاقها أو مغادرة الرئيسية.
+  const { stats } = useViewerCountry();
+  useEffect(() => {
+    statsCountry = stats;
+  }, [stats]);
+  useEffect(() => {
+    const flush = () => void queue?.flush();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   // RTL: scrollLeft سالب في معظم المتصفحات الحديثة.
   const scrollToIdx = useCallback((idx: number, smooth = true) => {
@@ -173,11 +309,23 @@ export function HomepageBannersCarousel({ banners, loading }: Props) {
   );
 }
 
-function BannerSlide({ banner, idx }: { banner: HomepageBanner; idx: number }) {
+function BannerSlide({ banner, idx }: { banner: VisibleBanner; idx: number }) {
+  const slideRef = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState(false);
+  useImpression(slideRef, banner.id, shown);
+
   const hasText = Boolean(banner.title || banner.subtitle);
+  const href = bannerHref(banner);
+
+  // الصورة المعروضة في هذا المقاس اكتمل تحميلها (الأخرى display:none، والمكسورة عرضها 0).
+  const onImageLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.naturalWidth > 0 && img.offsetParent !== null) setShown(true);
+  };
 
   const content = (
     <div
+      ref={slideRef}
       className="
         relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden rounded-[26px]
         bg-slate-200 dark:bg-slate-900 sm:aspect-[5/2]
@@ -190,16 +338,20 @@ function BannerSlide({ banner, idx }: { banner: HomepageBanner; idx: number }) {
         fill
         sizes="100vw"
         className="object-cover sm:hidden"
+        style={{ objectPosition: objectPositionOf(banner.mobileFocus) }}
+        onLoad={onImageLoad}
         priority={idx === 0}
         loading={idx === 0 ? undefined : "lazy"}
       />
       {/* صورة سطح المكتب (شاشات أكبر) */}
       <Image
-        src={banner.imageUrl}
+        src={banner.imageUrl || banner.mobileImageUrl || ""}
         alt={banner.title || "بنر"}
         fill
         sizes="(min-width: 768px) 1024px, 100vw"
         className="hidden object-cover sm:block"
+        style={{ objectPosition: objectPositionOf(banner.focus) }}
+        onLoad={onImageLoad}
         priority={idx === 0}
         loading={idx === 0 ? undefined : "lazy"}
       />
@@ -222,7 +374,7 @@ function BannerSlide({ banner, idx }: { banner: HomepageBanner; idx: number }) {
               {banner.subtitle}
             </p>
           )}
-          {banner.link && (
+          {href && (
             <span
               className="
                 mt-2.5 inline-flex items-center gap-1 rounded-full
@@ -239,14 +391,17 @@ function BannerSlide({ banner, idx }: { banner: HomepageBanner; idx: number }) {
     </div>
   );
 
-  if (banner.link) {
-    const isExternal = /^https?:\/\//i.test(banner.link);
+  if (href) {
+    // النقرة تُسجَّل متزامنة قبل فتح الوجهة.
+    const onClick = () => recordClick(banner.id);
+    const isExternal = /^https?:\/\//i.test(href);
     if (isExternal) {
       return (
         <a
-          href={banner.link}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={onClick}
           className="block w-full shrink-0"
         >
           {content}
@@ -254,7 +409,7 @@ function BannerSlide({ banner, idx }: { banner: HomepageBanner; idx: number }) {
       );
     }
     return (
-      <Link href={banner.link} prefetch={false} className="block w-full shrink-0">
+      <Link href={href} prefetch={false} onClick={onClick} className="block w-full shrink-0">
         {content}
       </Link>
     );

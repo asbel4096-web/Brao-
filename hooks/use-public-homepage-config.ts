@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   collection,
   doc,
@@ -10,17 +10,24 @@ import {
 import { db } from "@/lib/firebase";
 import {
   DEFAULT_HOMEPAGE_CONFIG,
-  type HomepageBanner,
   type HomepageConfig,
 } from "@/lib/cms/types";
+import {
+  normalizeBanner,
+  selectVisible,
+  type VisibleBanner,
+} from "@/lib/banners/banner-model";
+import { useViewerCountry } from "@/hooks/use-viewer-country";
 
 /**
  * Hook عام (public-side) لقراءة إعدادات الصفحة الرئيسية + البنرات.
  *
  * - One-shot read (لا realtime)
- * - cache في sessionStorage لمدة دقيقتين
- * - فلترة الـbanners (active=true) + ترتيب client-side لتجنّب الحاجة
- *   لـcomposite index في Firestore (where + orderBy)
+ * - cache في sessionStorage لمدة دقيقتين: كل البنرات بعد normalizeBanner وقبل أي فلترة
+ * - الظاهر = selectVisible(…, "web_home", دولة الزائر): قاعدة التطبيق نفسها (منشور، داخل
+ *   نافذته، المكان والدولة مطابقان، وله صورة) مع الترتيب حسب order ثم المعرّف.
+ *   يُعاد حسابه كل دقيقة (البداية والنهاية المجدولتان دون إعادة تحميل) وعند تغيّر الدولة.
+ * - الفلترة client-side لتجنّب الحاجة لـcomposite index في Firestore (where + orderBy)
  * - يُرجِع الإعدادات الافتراضية لو الـdoc غير موجود
  *
  * تكلفة Firestore:
@@ -29,12 +36,14 @@ import {
  *  → ~6 reads أول مرة، 0 reads داخل cache window
  */
 
-const CACHE_KEY = "bratsho:homepage-config:v1";
+// v2: البنرات مطبَّعة وغير مفلترة. نسخة v1 كانت مفلترة بالقاعدة القديمة فلا تُقرأ.
+const CACHE_KEY = "bratsho:homepage-config:v2";
 const CACHE_TTL_MS = 2 * 60 * 1000;
+const RECHECK_MS = 60 * 1000;
 
 interface CachedData {
   config: HomepageConfig;
-  banners: HomepageBanner[];
+  banners: VisibleBanner[];
   ts: number;
 }
 
@@ -44,6 +53,7 @@ function loadCache(): CachedData | null {
     const raw = window.sessionStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedData;
+    if (!Array.isArray(parsed?.banners)) return null;
     if (Date.now() - parsed.ts > CACHE_TTL_MS) return null;
     return parsed;
   } catch {
@@ -63,6 +73,12 @@ function saveCache(data: Omit<CachedData, "ts">) {
   }
 }
 
+const visibleNow = (all: VisibleBanner[], country: string) =>
+  selectVisible(all, Date.now(), "web_home", country);
+
+const sameList = (a: VisibleBanner[], b: VisibleBanner[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
 export function usePublicHomepageConfig() {
   // مهم: نبدأ دائماً بالافتراضي على السيرفر *و* أول رندر للعميل،
   // كي يتطابق رندر الخادم مع رندر الـhydration (تفادي React #310).
@@ -70,18 +86,32 @@ export function usePublicHomepageConfig() {
   const [config, setConfig] = useState<HomepageConfig>(
     DEFAULT_HOMEPAGE_CONFIG
   );
-  const [banners, setBanners] = useState<HomepageBanner[]>([]);
+  // كل البنرات المطبَّعة، والظاهر منها الآن.
+  const [all, setAll] = useState<VisibleBanner[]>([]);
+  const [banners, setBanners] = useState<VisibleBanner[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const { display: country } = useViewerCountry();
+  const countryRef = useRef(country);
+  useEffect(() => {
+    countryRef.current = country;
+  }, [country]);
 
   useEffect(() => {
     let cancelled = false;
 
+    // الظاهر يُحسب مع البيانات في الرندر نفسه (لا إطار فارغ بين الـSkeleton والشريط).
+    const show = (nextConfig: HomepageConfig, nextAll: VisibleBanner[]) => {
+      setConfig(nextConfig);
+      setAll(nextAll);
+      setBanners(visibleNow(nextAll, countryRef.current));
+      setLoading(false);
+    };
+
     // 1) محاولة استخدام الـcache (بعد الـhydration فقط - آمن الآن).
     const cached = loadCache();
     if (cached) {
-      setConfig(cached.config);
-      setBanners(cached.banners);
-      setLoading(false);
+      show(cached.config, cached.banners);
       return; // cache صالح، لا نقرأ من Firestore
     }
 
@@ -101,36 +131,12 @@ export function usePublicHomepageConfig() {
           ? { ...DEFAULT_HOMEPAGE_CONFIG, ...(configSnap.data() as any) }
           : DEFAULT_HOMEPAGE_CONFIG;
 
-        const allBanners = bannersSnap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as any),
-        })) as HomepageBanner[];
+        const nextAll = bannersSnap.docs.map((d) =>
+          normalizeBanner(d.id, d.data())
+        );
 
-        // فلترة active=true + إخفاء المنتهي/غير المبدوء + ترتيب حسب order
-        const nowMs = Date.now();
-        const toMs = (t: any): number | null => {
-          if (!t) return null;
-          if (typeof t.toMillis === "function") return t.toMillis();
-          if (typeof t.seconds === "number") return t.seconds * 1000;
-          const d = new Date(t).getTime();
-          return Number.isFinite(d) ? d : null;
-        };
-        const nextBanners = allBanners
-          .filter((b) => {
-            if (b.active !== true) return false;
-            const start = toMs((b as any).startDate);
-            const end = toMs((b as any).endDate);
-            if (start !== null && nowMs < start) return false; // لم يبدأ بعد
-            if (end !== null && nowMs > end) return false; // انتهى
-            return true;
-          })
-          .sort((a, b) => (a.order || 0) - (b.order || 0));
-
-        setConfig(nextConfig);
-        setBanners(nextBanners);
-        setLoading(false);
-
-        saveCache({ config: nextConfig, banners: nextBanners });
+        show(nextConfig, nextAll);
+        saveCache({ config: nextConfig, banners: nextAll });
       } catch (err: any) {
         if (cancelled) return;
         // eslint-disable-next-line no-console
@@ -145,6 +151,17 @@ export function usePublicHomepageConfig() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // كل دقيقة وعند تغيّر الدولة؛ بلا رندر إن لم يتغير الظاهر.
+  useEffect(() => {
+    const recompute = () => {
+      const next = visibleNow(all, country);
+      setBanners((prev) => (sameList(prev, next) ? prev : next));
+    };
+    recompute();
+    const id = setInterval(recompute, RECHECK_MS);
+    return () => clearInterval(id);
+  }, [all, country]);
 
   return { config, banners, loading };
 }
