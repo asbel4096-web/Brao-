@@ -154,6 +154,8 @@ export function usePublicHomepageConfig() {
 
   // كل دقيقة وعند تغيّر الدولة؛ بلا رندر إن لم يتغير الظاهر.
   useEffect(() => {
+    // قبل البيانات لا شيء يُحسب: show() حسبت الظاهر، وحساب هنا بقائمة فارغة يمسحه في الرندر نفسه.
+    if (all.length === 0) return;
     const recompute = () => {
       const next = visibleNow(all, country);
       setBanners((prev) => (sameList(prev, next) ? prev : next));
