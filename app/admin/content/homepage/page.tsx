@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -23,21 +23,34 @@ import {
   ref as storageRef,
   uploadBytes,
   getDownloadURL,
-  deleteObject,
 } from "firebase/storage";
-import { Timestamp } from "firebase/firestore";
 import { storage } from "@/lib/firebase";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
-import {
-  useBanners,
-  useHomepageConfig,
-} from "@/hooks/admin/use-homepage-config";
+import { useHomepageConfig } from "@/hooks/admin/use-homepage-config";
+import { useBannerCampaigns } from "@/hooks/admin/use-banner-campaigns";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
+import { callableErrorText } from "@/lib/callable-error";
+import {
+  newBannerId,
+  reorderBanners,
+  saveBanner,
+  setBannerState,
+  type CampaignView,
+  type StateOp,
+} from "@/lib/banners/admin-client";
+import {
+  buildSavePayload,
+  formOf,
+  linkTextOf,
+  moveInOrder,
+  rebaseForm,
+  type BannerForm,
+} from "@/lib/banners/admin-payload";
+import type { DisplayState } from "@/lib/banners/admin-types";
 import {
   HOMEPAGE_SECTIONS,
   type HomepageSection,
-  type HomepageBanner,
 } from "@/lib/cms/types";
 
 /**
@@ -118,441 +131,255 @@ export default function HomepageEditorPage() {
 // ============================================================
 // Banners Tab
 // ============================================================
+
+/*
+ * البنرات حملات يحفظها الخادم عبر الدوال الأربع (adminBannerList / adminBannerSave /
+ * adminBannerSetState / adminBannerReorder)، فلا كتابة مباشرة في Firestore من هنا.
+ * الموقع يعرض الصورتين والعنوان والنص الفرعي والرابط والتاريخين (يوم كامل بتوقيت ليبيا)
+ * والتفعيل والترتيب، ولا يمسّ الدول والأماكن والنقطة المهمة والمعلن.
+ */
+
+type ImageKind = "phone" | "wide";
+type Slot = "inline" | "modal";
+
+/** نموذج مفتوح. base = null لحملة لم تُحفظ بعد؛ id ثابت (تُرفع الصور تحته وتُعاد به المحاولة). */
+interface OpenForm {
+  id: string;
+  base: CampaignView | null;
+  values: BannerForm;
+}
+
+/** الطلب الجاري، وهو واحد فقط في كل مرة: حفظ، تفعيل، ترتيب، حذف، أو رفع صورة. */
+interface Busy {
+  kind: "save" | "state" | "order" | "delete" | "upload";
+  id: string;
+  image?: ImageKind;
+}
+
+/** بعد نجاح طلب يُبنى النموذج المفتوح من القائمة الجديدة. id = null: كل نموذج لحملة محفوظة. */
+interface Pending {
+  id: string | null;
+  /** القيم المرسلة في الحفظ؛ null = قيم أساس النموذج. */
+  was: BannerForm | null;
+}
+
+const STATE_LABELS: Record<DisplayState, string> = {
+  draft: "مسودة",
+  scheduled: "مجدول",
+  running: "يعمل",
+  ended: "منتهٍ",
+  paused: "موقوف",
+  archived: "محذوف",
+};
+
+const STATE_CHIP: Partial<Record<DisplayState, string>> = {
+  running: "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
+  scheduled: "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300",
+};
+const STATE_CHIP_OTHER = "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+
+/** التفعيل: المسودة تُنشر، والمنشورة تُوقف مؤقتاً، والموقوفة تُستأنف. */
+const SWITCH: Partial<Record<CampaignView["state"], { op: StateOp; done: string }>> = {
+  draft: { op: "publish", done: "تم النشر ✓" },
+  published: { op: "pause", done: "تم الإيقاف المؤقت" },
+  paused: { op: "resume", done: "تم الاستئناف ✓" },
+};
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+
+/** homepage/banners/{id}/{phone|wide}_{ms}.{امتداد الملف}، ثم رابط التنزيل الذي يقبله الخادم. */
+async function uploadBannerImage(id: string, kind: ImageKind, file: File): Promise<string> {
+  const ext = /\.([A-Za-z0-9]{1,10})$/.exec(file.name)?.[1] ?? "jpg";
+  const fileRef = storageRef(storage, `homepage/banners/${id}/${kind}_${Date.now()}.${ext}`);
+  await uploadBytes(fileRef, file);
+  return getDownloadURL(fileRef);
+}
+
+/** أخطاء الرفع ليست أخطاء دوال، فلا تمرّ على callableErrorText. */
+function uploadErrorText(err: unknown): string {
+  return (err as { code?: unknown } | null)?.code === "storage/unauthorized"
+    ? "لا تملك صلاحية رفع الصور"
+    : "تعذّر رفع الصورة. حاول مرة أخرى";
+}
+
 function BannersTab() {
-  const { banners, loading, addBanner, updateBanner, deleteBanner } = useBanners();
+  const { campaigns, orphans, loading, error, reload } = useBannerCampaigns();
   const toast = useToast();
   const confirm = useConfirm();
-  const [adding, setAdding] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  // تعديل بانر موجود (العنوان/الفرعي/الرابط/التواريخ)
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<{
-    title: string;
-    subtitle: string;
-    link: string;
-    startDate: string;
-    endDate: string;
-    file: File | null;
-    preview: string;
-  }>({
-    title: "",
-    subtitle: "",
-    link: "",
-    startDate: "",
-    endDate: "",
-    file: null,
-    preview: "",
-  });
-  const [savingEdit, setSavingEdit] = useState(false);
+  // بنر جديد في أعلى التبويب، وتعديل بنر محفوظ في نافذة.
+  const [inline, setInline] = useState<OpenForm | null>(null);
+  const [modal, setModal] = useState<OpenForm | null>(null);
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const busyRef = useRef(false);
+  const pendingRef = useRef<Pending | null>(null);
 
-  // تحويل Timestamp → نص تاريخ (YYYY-MM-DD) لحقل input
-  const tsToDateStr = (t: any): string => {
-    if (!t) return "";
-    let ms: number | null = null;
-    if (typeof t.toMillis === "function") ms = t.toMillis();
-    else if (typeof t.seconds === "number") ms = t.seconds * 1000;
-    if (ms === null) return "";
-    return new Date(ms).toISOString().slice(0, 10);
+  // reload() تنتهي قبل رندر القائمة الجديدة، فيُبنى النموذج هنا من قائمة هذا الرندر.
+  useEffect(() => {
+    const p = pendingRef.current;
+    if (!p) return;
+    pendingRef.current = null;
+    const fresh = new Map(campaigns.map((c) => [c.id, c]));
+    const rebuild = (f: OpenForm | null): OpenForm | null => {
+      if (!f || (p.id === null ? !f.base : f.id !== p.id)) return f;
+      const c = fresh.get(f.id);
+      if (!c) return f;
+      return { id: f.id, base: c, values: rebaseForm(f.values, p.was ?? formOf(f.base), c) };
+    };
+    setInline(rebuild);
+    setModal(rebuild);
+  }, [campaigns]);
+
+  const setForm = (slot: Slot, update: (f: OpenForm | null) => OpenForm | null) =>
+    slot === "inline" ? setInline(update) : setModal(update);
+
+  const begin = (b: Busy): boolean => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(b);
+    return true;
+  };
+  const end = () => {
+    busyRef.current = false;
+    setBusy(null);
   };
 
-  const openEdit = (b: HomepageBanner) => {
-    setEditId(b.id);
-    setEditDraft({
-      title: b.title || "",
-      subtitle: b.subtitle || "",
-      link: b.link || "",
-      startDate: tsToDateStr((b as any).startDate),
-      endDate: tsToDateStr((b as any).endDate),
-      file: null,
-      preview: b.imageUrl || "",
+  /**
+   * طلب إلى الخادم. النجاح: رسالته، ثم يُبنى النموذج من القائمة الجديدة. الفشل: خطؤه، ويبقى
+   * النموذج كما كُتب. وفي الحالتين تُعاد قراءة القائمة.
+   */
+  const run = async (b: Busy, call: () => Promise<{ done: string; pending: Pending | null }>) => {
+    if (!begin(b)) return;
+    pendingRef.current = null;
+    try {
+      const { done, pending } = await call();
+      toast.success(done);
+      pendingRef.current = pending;
+    } catch (err) {
+      toast.error(callableErrorText(err));
+    } finally {
+      await reload();
+      end();
+    }
+  };
+
+  const openNew = () => setInline({ id: newBannerId(), base: null, values: formOf(null) });
+
+  const openEdit = (c: CampaignView) => setModal({ id: c.id, base: c, values: formOf(c) });
+
+  const change = (slot: Slot, patch: Partial<BannerForm>) =>
+    setForm(slot, (f) => (f ? { ...f, values: { ...f.values, ...patch } } : f));
+
+  const pick = async (slot: Slot, kind: ImageKind, file: File | null) => {
+    const f = slot === "inline" ? inline : modal;
+    if (!file || !f) return;
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.warning(
+        kind === "phone" ? "صورة الجوال كبيرة جداً (الحد 3MB)" : "الصورة كبيرة جداً (الحد 3MB)"
+      );
+      return;
+    }
+    if (!begin({ kind: "upload", id: f.id, image: kind })) return;
+    try {
+      const url = await uploadBannerImage(f.id, kind, file);
+      const patch: Partial<BannerForm> =
+        kind === "phone" ? { mobileImageUrl: url } : { imageUrl: url };
+      setForm(slot, (cur) =>
+        cur && cur.id === f.id ? { ...cur, values: { ...cur.values, ...patch } } : cur
+      );
+    } catch (err) {
+      toast.error(uploadErrorText(err));
+    } finally {
+      end();
+    }
+  };
+
+  const save = (slot: Slot) => {
+    const f = slot === "inline" ? inline : modal;
+    if (!f) return;
+    const payload = buildSavePayload(f.base, f.values, f.id);
+    void run({ kind: "save", id: f.id }, async () => {
+      const res = await saveBanner(payload);
+      return {
+        done: !f.base && res.state === "published" ? "تم النشر ✓" : "تم الحفظ ✓",
+        pending: { id: f.id, was: f.values },
+      };
     });
   };
 
-  const handleEditFile = (file: File | null) => {
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      toast.warning("الصورة كبيرة جداً (الحد 3MB)");
+  const toggle = (c: CampaignView) => {
+    const s = SWITCH[c.state];
+    if (!s) return;
+    void run({ kind: "state", id: c.id }, async () => {
+      await setBannerState(c.id, s.op);
+      return { done: s.done, pending: { id: c.id, was: null } };
+    });
+  };
+
+  // حملة محفوظة: التفعيل يُرسل فوراً. جديدة: يُرسل مع الحفظ (publish).
+  const switchForm = (slot: Slot, f: OpenForm) => {
+    if (f.base) {
+      toggle(f.base);
       return;
     }
-    setEditDraft((d) => ({
-      ...d,
-      file,
-      preview: URL.createObjectURL(file),
-    }));
+    setForm(slot, (cur) =>
+      cur && !cur.base
+        ? { ...cur, values: { ...cur.values, enabled: !cur.values.enabled } }
+        : cur
+    );
   };
 
-  const handleSaveEdit = async () => {
-    if (!editId) return;
-    setSavingEdit(true);
-    try {
-      // الصورة الحالية (لحذفها بعد نجاح الاستبدال)
-      const oldImageUrl = banners.find((b) => b.id === editId)?.imageUrl;
-
-      // رفع صورة جديدة لو اختيرت (تحلّ محل الحالية)
-      let newImageUrl: string | undefined;
-      if (editDraft.file) {
-        const ext = editDraft.file.name.split(".").pop() || "jpg";
-        const path = `homepage/banners/${editId}_edit_${Date.now()}.${ext}`;
-        const fileRef = storageRef(storage, path);
-        await uploadBytes(fileRef, editDraft.file);
-        newImageUrl = await getDownloadURL(fileRef);
-      }
-
-      await updateBanner(editId, {
-        // null (لا undefined) كي يمسح merge القيمة فعلياً عند التفريغ
-        title: editDraft.title.trim() || null,
-        subtitle: editDraft.subtitle.trim() || null,
-        link: editDraft.link.trim() || null,
-        startDate: editDraft.startDate
-          ? Timestamp.fromDate(new Date(editDraft.startDate))
-          : null,
-        endDate: editDraft.endDate
-          ? Timestamp.fromDate(new Date(editDraft.endDate))
-          : null,
-        ...(newImageUrl ? { imageUrl: newImageUrl } : {}),
-      });
-
-      // حذف الصورة القديمة من Storage *بعد* نجاح التحديث فقط
-      // (وفقط لو رُفعت صورة جديدة فعلاً + تختلف عن القديمة) - يمنع الملفات اليتيمة
-      if (
-        newImageUrl &&
-        oldImageUrl &&
-        oldImageUrl !== newImageUrl &&
-        oldImageUrl.includes("firebasestorage")
-      ) {
-        try {
-          const match = oldImageUrl.match(/\/o\/([^?]+)/);
-          if (match) {
-            const oldPath = decodeURIComponent(match[1]);
-            await deleteObject(storageRef(storage, oldPath));
-          }
-        } catch {
-          /* تجاهل - قد تكون محذوفة أو مشتركة */
-        }
-      }
-
-      toast.success("تم تحديث البنر");
-      setEditId(null);
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحديث");
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-  const [draft, setDraft] = useState<{
-    title: string;
-    subtitle: string;
-    link: string;
-    startDate: string;
-    endDate: string;
-    file: File | null;
-    preview: string;
-    mobileFile: File | null;
-    mobilePreview: string;
-  }>({
-    title: "",
-    subtitle: "",
-    link: "",
-    startDate: "",
-    endDate: "",
-    file: null,
-    preview: "",
-    mobileFile: null,
-    mobilePreview: "",
-  });
-
-  const handleFile = (file: File | null) => {
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      toast.warning("الصورة كبيرة جداً (الحد 3MB)");
-      return;
-    }
-    setDraft((d) => ({
-      ...d,
-      file,
-      preview: URL.createObjectURL(file),
-    }));
+  const move = (c: CampaignView, dir: -1 | 1) => {
+    const ids = campaigns.map((x) => x.id);
+    const next = moveInOrder(ids, c.id, dir);
+    if (next.every((id, i) => id === ids[i])) return;
+    void run({ kind: "order", id: c.id }, async () => {
+      await reorderBanners(next);
+      return { done: "تم حفظ الترتيب ✓", pending: { id: null, was: null } };
+    });
   };
 
-  const handleMobileFile = (file: File | null) => {
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      toast.warning("صورة الجوال كبيرة جداً (الحد 3MB)");
-      return;
-    }
-    setDraft((d) => ({
-      ...d,
-      mobileFile: file,
-      mobilePreview: URL.createObjectURL(file),
-    }));
-  };
-
-  const handleAdd = async () => {
-    if (!draft.file) {
-      toast.warning("اختاري صورة للبنر");
-      return;
-    }
-    setUploading(true);
-    try {
-      // رفع الصورة لـStorage
-      const fileExt = draft.file.name.split(".").pop() || "jpg";
-      const bannerId = `banner_${Date.now()}`;
-      const path = `homepage/banners/${bannerId}.${fileExt}`;
-      const fileRef = storageRef(storage, path);
-      await uploadBytes(fileRef, draft.file);
-      const imageUrl = await getDownloadURL(fileRef);
-
-      // رفع صورة الجوال (اختياري)
-      let mobileImageUrl: string | undefined;
-      if (draft.mobileFile) {
-        const mExt = draft.mobileFile.name.split(".").pop() || "jpg";
-        const mPath = `homepage/banners/${bannerId}_mobile.${mExt}`;
-        const mRef = storageRef(storage, mPath);
-        await uploadBytes(mRef, draft.mobileFile);
-        mobileImageUrl = await getDownloadURL(mRef);
-      }
-
-      // إضافة الـdoc
-      await addBanner({
-        imageUrl,
-        title: draft.title.trim() || undefined,
-        subtitle: draft.subtitle.trim() || undefined,
-        link: draft.link.trim() || undefined,
-        order: banners.length + 1,
-        active: true,
-        ...(mobileImageUrl ? { mobileImageUrl } : {}),
-        ...(draft.startDate
-          ? { startDate: Timestamp.fromDate(new Date(draft.startDate)) }
-          : {}),
-        ...(draft.endDate
-          ? { endDate: Timestamp.fromDate(new Date(draft.endDate)) }
-          : {}),
-      });
-
-      toast.success("تمت إضافة البنر");
-      setDraft({
-        title: "",
-        subtitle: "",
-        link: "",
-        startDate: "",
-        endDate: "",
-        file: null,
-        preview: "",
-        mobileFile: null,
-        mobilePreview: "",
-      });
-      setAdding(false);
-    } catch (err: any) {
-      toast.error(err?.message || "فشلت الإضافة");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleDelete = async (b: HomepageBanner) => {
+  const handleDelete = async (c: CampaignView) => {
+    if (busyRef.current) return;
     const ok = await confirm({
       title: "حذف البنر؟",
-      message: "سيُحذف نهائياً من الصفحة الرئيسية والـStorage.",
+      message: "سينتقل البانر إلى «المحذوفة» في لوحة التطبيق. متابعة؟",
       confirmLabel: "حذف",
       tone: "danger",
     });
     if (!ok) return;
-    try {
-      await deleteBanner(b.id, b.imageUrl);
-      toast.success("تم الحذف");
-    } catch (err: any) {
-      toast.error(err?.message || "فشل الحذف");
-    }
+    void run({ kind: "delete", id: c.id }, async () => {
+      await setBannerState(c.id, "archive");
+      setInline((f) => (f?.id === c.id ? null : f));
+      setModal((f) => (f?.id === c.id ? null : f));
+      return { done: "نُقل إلى المحذوفة", pending: null };
+    });
   };
 
-  const move = async (b: HomepageBanner, direction: 1 | -1) => {
-    const idx = banners.findIndex((x) => x.id === b.id);
-    const neighbor = banners[idx + direction];
-    if (!neighbor) return;
-    try {
-      await updateBanner(b.id, { order: neighbor.order });
-      await updateBanner(neighbor.id, { order: b.order });
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحديث");
-    }
-  };
-
-  const toggleActive = async (b: HomepageBanner) => {
-    try {
-      await updateBanner(b.id, { active: !b.active });
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحديث");
-    }
-  };
+  const working = busy !== null;
 
   return (
     <div className="space-y-3">
       {/* Add new */}
-      {!adding ? (
+      {!inline ? (
         <button
           type="button"
-          onClick={() => setAdding(true)}
+          onClick={openNew}
           className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-sm font-black text-slate-600 transition hover:border-action-400 hover:text-action-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
         >
           <Plus size={16} />
           إضافة بنر جديد
         </button>
       ) : (
-        <div className="rounded-2xl border border-action-200 bg-action-50/30 p-4 dark:border-action-900/40 dark:bg-action-900/10">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">
-              بنر جديد
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(false);
-                setDraft({
-                  title: "",
-                  subtitle: "",
-                  link: "",
-                  startDate: "",
-                  endDate: "",
-                  file: null,
-                  preview: "",
-                  mobileFile: null,
-                  mobilePreview: "",
-                });
-              }}
-              className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          {/* Image upload */}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-sm font-bold text-slate-600 transition hover:border-action-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-            {draft.preview ? (
-              <Image
-                src={draft.preview}
-                alt="preview"
-                width={400}
-                height={150}
-                className="rounded-xl object-contain"
-                unoptimized
-              />
-            ) : (
-              <>
-                <Upload size={16} />
-                <span>اختر صورة (حتى 3MB)</span>
-              </>
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleFile(e.target.files?.[0] || null)}
-            />
-          </label>
-
-          {/* صورة الجوال (اختياري) - تُعرض على الشاشات الصغيرة */}
-          <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 text-xs font-bold text-slate-500 transition hover:border-action-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-            {draft.mobilePreview ? (
-              <Image
-                src={draft.mobilePreview}
-                alt="mobile preview"
-                width={200}
-                height={100}
-                className="rounded-xl object-contain"
-                unoptimized
-              />
-            ) : (
-              <>
-                <Upload size={14} />
-                <span>صورة مخصّصة للجوال (اختياري)</span>
-              </>
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleMobileFile(e.target.files?.[0] || null)}
-            />
-          </label>
-
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input
-              type="text"
-              value={draft.title}
-              onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-              placeholder="العنوان (اختياري)"
-              maxLength={60}
-              className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
-            />
-            <input
-              type="text"
-              value={draft.subtitle}
-              onChange={(e) => setDraft((d) => ({ ...d, subtitle: e.target.value }))}
-              placeholder="نص فرعي (اختياري)"
-              maxLength={100}
-              className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
-            />
-          </div>
-          <input
-            type="text"
-            value={draft.link}
-            onChange={(e) => setDraft((d) => ({ ...d, link: e.target.value }))}
-            placeholder="رابط عند الضغط (اختياري) - مثلاً /listings"
-            dir="ltr"
-            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
-          />
-
-          {/* تواريخ العرض - إخفاء البانر تلقائياً بعد الانتهاء */}
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                تاريخ البدء (اختياري)
-              </span>
-              <input
-                type="date"
-                value={draft.startDate}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, startDate: e.target.value }))
-                }
-                className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                تاريخ الانتهاء (اختياري)
-              </span>
-              <input
-                type="date"
-                value={draft.endDate}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, endDate: e.target.value }))
-                }
-                className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
-              />
-            </label>
-          </div>
-
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={uploading || !draft.file}
-              className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-action-500 px-4 text-xs font-black text-white shadow-sm transition hover:bg-action-600 disabled:opacity-50"
-            >
-              {uploading ? (
-                <>
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  جارٍ الرفع...
-                </>
-              ) : (
-                <>
-                  <Save size={12} />
-                  إضافة
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+        <CampaignForm
+          variant="inline"
+          form={inline}
+          busy={busy}
+          onChange={(patch) => change("inline", patch)}
+          onPick={(kind, file) => pick("inline", kind, file)}
+          onToggle={() => switchForm("inline", inline)}
+          onSave={() => save("inline")}
+          onClose={() => setInline(null)}
+        />
       )}
 
       {/* Banners list */}
@@ -565,233 +392,465 @@ function BannersTab() {
             />
           ))}
         </div>
-      ) : banners.length === 0 ? (
-        <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          لا توجد بنرات بعد
-        </p>
       ) : (
-        <div className="space-y-2">
-          {banners.map((b, idx) => (
-            <article
-              key={b.id}
-              className={`flex items-center gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-900 ${
-                b.active
-                  ? "border-slate-200 dark:border-slate-800"
-                  : "border-slate-200 opacity-60 dark:border-slate-800"
-              }`}
-            >
-              <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
-                <Image
-                  src={b.imageUrl}
-                  alt={b.title || ""}
-                  fill
-                  sizes="96px"
-                  className="object-cover"
-                />
+        <>
+          {error && (
+            <p className="text-center text-xs font-bold text-rose-600 dark:text-rose-400">
+              {error}
+            </p>
+          )}
+
+          {campaigns.length === 0 && orphans.length === 0 && !error && (
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+              لا توجد بنرات بعد
+            </p>
+          )}
+
+          {campaigns.length > 0 && (
+            <div className="space-y-2">
+              {campaigns.map((c, idx) => {
+                const on = c.state === "published";
+                const link = linkTextOf(c.destination);
+                return (
+                  <article
+                    key={c.id}
+                    className={`flex items-center gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-900 ${
+                      on
+                        ? "border-slate-200 dark:border-slate-800"
+                        : "border-slate-200 opacity-60 dark:border-slate-800"
+                    }`}
+                  >
+                    <BannerThumb src={c.imageUrl || c.mobileImageUrl} alt={c.title || ""} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {c.title && (
+                          <p className="min-w-0 truncate text-sm font-black text-slate-900 dark:text-white">
+                            {c.title}
+                          </p>
+                        )}
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black ${
+                            STATE_CHIP[c.displayState] ?? STATE_CHIP_OTHER
+                          }`}
+                        >
+                          {STATE_LABELS[c.displayState]}
+                        </span>
+                      </div>
+                      {c.subtitle && (
+                        <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          {c.subtitle}
+                        </p>
+                      )}
+                      {link && (
+                        <p className="mt-0.5 truncate font-mono text-[10px] text-brand-700 dark:text-brand-300" dir="ltr">
+                          {link}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => move(c, -1)}
+                        disabled={idx === 0 || working}
+                        aria-label="رفع"
+                        className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+                      >
+                        <ArrowUp size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(c, 1)}
+                        disabled={idx === campaigns.length - 1 || working}
+                        aria-label="نزول"
+                        className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+                      >
+                        <ArrowDown size={12} />
+                      </button>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(c)}
+                        disabled={inline?.id === c.id}
+                        aria-label="تعديل"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600 disabled:opacity-30 dark:hover:bg-brand-900/20"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggle(c)}
+                        disabled={working}
+                        aria-label={on ? "إخفاء" : "إظهار"}
+                        className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+                      >
+                        {on ? <Eye size={14} /> : <EyeOff size={14} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(c)}
+                        disabled={working}
+                        aria-label="حذف"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-900/20"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* بانرات قديمة بلا حملة: للعرض فقط */}
+          {orphans.length > 0 && (
+            <section className="space-y-2">
+              <div className="px-1 pt-2">
+                <h3 className="text-xs font-black text-slate-700 dark:text-slate-300">
+                  خارج النظام
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  بانرات قديمة تُضمّ إلى النظام عند الترحيل
+                </p>
               </div>
-              <div className="min-w-0 flex-1">
-                {b.title && (
-                  <p className="truncate text-sm font-black text-slate-900 dark:text-white">
-                    {b.title}
-                  </p>
-                )}
-                {b.subtitle && (
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                    {b.subtitle}
-                  </p>
-                )}
-                {b.link && (
-                  <p className="mt-0.5 truncate font-mono text-[10px] text-brand-700 dark:text-brand-300" dir="ltr">
-                    {b.link}
-                  </p>
-                )}
-              </div>
-              <div className="flex shrink-0 flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => move(b, -1)}
-                  disabled={idx === 0}
-                  aria-label="رفع"
-                  className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+              {orphans.map((o) => (
+                <article
+                  key={o.id}
+                  className={`flex items-center gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-900 ${
+                    o.active === true
+                      ? "border-slate-200 dark:border-slate-800"
+                      : "border-slate-200 opacity-60 dark:border-slate-800"
+                  }`}
                 >
-                  <ArrowUp size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(b, 1)}
-                  disabled={idx === banners.length - 1}
-                  aria-label="نزول"
-                  className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
-                >
-                  <ArrowDown size={12} />
-                </button>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => openEdit(b)}
-                  aria-label="تعديل"
-                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-900/20"
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleActive(b)}
-                  aria-label={b.active ? "إخفاء" : "إظهار"}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  {b.active ? <Eye size={14} /> : <EyeOff size={14} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(b)}
-                  aria-label="حذف"
-                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/20"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
+                  <BannerThumb src={o.imageUrl || o.mobileImageUrl} alt={o.title || ""} />
+                  <div className="min-w-0 flex-1">
+                    {o.title && (
+                      <p className="truncate text-sm font-black text-slate-900 dark:text-white">
+                        {o.title}
+                      </p>
+                    )}
+                    {o.link && (
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-brand-700 dark:text-brand-300" dir="ltr">
+                        {o.link}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+        </>
       )}
 
       {/* ===== نافذة تعديل بانر ===== */}
-      {editId && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setEditId(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl dark:bg-slate-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                تعديل البنر
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditId(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {/* تغيير صورة البانر (اختياري) */}
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-3 text-xs font-bold text-slate-500 transition hover:border-action-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                {editDraft.preview ? (
-                  <Image
-                    src={editDraft.preview}
-                    alt="preview"
-                    width={300}
-                    height={120}
-                    className="rounded-xl object-contain"
-                    unoptimized
-                  />
-                ) : (
-                  <>
-                    <Upload size={14} />
-                    <span>تغيير الصورة (اختياري)</span>
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleEditFile(e.target.files?.[0] || null)}
-                />
-              </label>
-              <input
-                type="text"
-                value={editDraft.title}
-                onChange={(e) =>
-                  setEditDraft((d) => ({ ...d, title: e.target.value }))
-                }
-                placeholder="العنوان"
-                maxLength={60}
-                className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-800"
-              />
-              <input
-                type="text"
-                value={editDraft.subtitle}
-                onChange={(e) =>
-                  setEditDraft((d) => ({ ...d, subtitle: e.target.value }))
-                }
-                placeholder="نص فرعي"
-                maxLength={100}
-                className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-800"
-              />
-              <input
-                type="text"
-                value={editDraft.link}
-                onChange={(e) =>
-                  setEditDraft((d) => ({ ...d, link: e.target.value }))
-                }
-                placeholder="رابط عند الضغط"
-                dir="ltr"
-                className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-800"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="mb-1 block text-[11px] font-bold text-slate-500">
-                    تاريخ البدء
-                  </span>
-                  <input
-                    type="date"
-                    value={editDraft.startDate}
-                    onChange={(e) =>
-                      setEditDraft((d) => ({ ...d, startDate: e.target.value }))
-                    }
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-[11px] font-bold text-slate-500">
-                    تاريخ الانتهاء
-                  </span>
-                  <input
-                    type="date"
-                    value={editDraft.endDate}
-                    onChange={(e) =>
-                      setEditDraft((d) => ({ ...d, endDate: e.target.value }))
-                    }
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditId(null)}
-                className="rounded-2xl border border-slate-200 px-4 py-2 text-xs font-black text-slate-600 dark:border-slate-700 dark:text-slate-300"
-              >
-                إلغاء
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveEdit}
-                disabled={savingEdit}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-action-500 px-4 py-2 text-xs font-black text-white transition hover:bg-action-600 disabled:opacity-50"
-              >
-                {savingEdit ? (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <Save size={12} />
-                )}
-                حفظ
-              </button>
-            </div>
-          </div>
-        </div>
+      {modal && (
+        <CampaignForm
+          variant="modal"
+          form={modal}
+          busy={busy}
+          onChange={(patch) => change("modal", patch)}
+          onPick={(kind, file) => pick("modal", kind, file)}
+          onToggle={() => switchForm("modal", modal)}
+          onSave={() => save("modal")}
+          onClose={() => setModal(null)}
+        />
       )}
+    </div>
+  );
+}
+
+function BannerThumb({ src, alt }: { src?: string; alt: string }) {
+  return (
+    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+      {src && <Image src={src} alt={alt} fill sizes="96px" className="object-cover" />}
+    </div>
+  );
+}
+
+/** نموذج البنر: جديد في أعلى التبويب (inline)، أو تعديل محفوظ في نافذة (modal). */
+function CampaignForm({
+  variant,
+  form,
+  busy,
+  onChange,
+  onPick,
+  onToggle,
+  onSave,
+  onClose,
+}: {
+  variant: Slot;
+  form: OpenForm;
+  busy: Busy | null;
+  onChange: (patch: Partial<BannerForm>) => void;
+  onPick: (kind: ImageKind, file: File | null) => void;
+  onToggle: () => void;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const modal = variant === "modal";
+  const { base, values } = form;
+  const working = busy !== null;
+  const mine = busy !== null && busy.id === form.id;
+  const saving = mine && busy.kind === "save";
+  const switching = mine && busy.kind === "state";
+  const uploading = mine && busy.kind === "upload" ? busy.image : undefined;
+  // المحفوظة: حالتها المخزّنة؛ الجديدة: ما يُرسل مع الحفظ.
+  const on = base ? base.state === "published" : values.enabled;
+  // المحفوظة بلا تغيير: لا شيء يُحفظ.
+  const changed =
+    !base ||
+    Object.keys(buildSavePayload(base, values, form.id)).some(
+      (k) => k !== "id" && k !== "expectedUpdatedAt"
+    );
+  const field = `w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-action-400 dark:border-slate-700 ${
+    modal ? "dark:bg-slate-800" : "dark:bg-slate-900"
+  }`;
+  const caption = "mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400";
+
+  const fields = (
+    <div className="space-y-2">
+      <ImagePicker
+        label="صورة الهاتف (مطلوبة)"
+        url={values.mobileImageUrl}
+        uploading={uploading === "phone"}
+        disabled={working}
+        modal={modal}
+        onPick={(file) => onPick("phone", file)}
+      />
+      <ImagePicker
+        label="الصورة العريضة للحاسوب (اختيارية)"
+        url={values.imageUrl}
+        uploading={uploading === "wide"}
+        disabled={working}
+        modal={modal}
+        onPick={(file) => onPick("wide", file)}
+      />
+      <div className={modal ? "space-y-2" : "grid grid-cols-1 gap-2 sm:grid-cols-2"}>
+        <input
+          type="text"
+          value={values.title}
+          onChange={(e) => onChange({ title: e.target.value })}
+          placeholder={modal ? "العنوان" : "العنوان (اختياري)"}
+          maxLength={60}
+          className={field}
+        />
+        <input
+          type="text"
+          value={values.subtitle}
+          onChange={(e) => onChange({ subtitle: e.target.value })}
+          placeholder={modal ? "نص فرعي" : "نص فرعي (اختياري)"}
+          maxLength={100}
+          className={field}
+        />
+      </div>
+      <input
+        type="text"
+        value={values.linkText}
+        onChange={(e) => onChange({ linkText: e.target.value })}
+        placeholder={modal ? "رابط عند الضغط" : "رابط عند الضغط (اختياري) - مثلاً /categories"}
+        dir="ltr"
+        className={field}
+      />
+      {/* تواريخ العرض: يوم كامل بتوقيت ليبيا */}
+      <div className={`grid gap-2 ${modal ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
+        <label className="block">
+          <span className={caption}>{modal ? "تاريخ البدء" : "تاريخ البدء (اختياري)"}</span>
+          <input
+            type="date"
+            value={values.startDay}
+            onChange={(e) => onChange({ startDay: e.target.value })}
+            className={field}
+          />
+        </label>
+        <label className="block">
+          <span className={caption}>{modal ? "تاريخ الانتهاء" : "تاريخ الانتهاء (اختياري)"}</span>
+          <input
+            type="date"
+            value={values.endDay}
+            onChange={(e) => onChange({ endDay: e.target.value })}
+            className={field}
+          />
+        </label>
+      </div>
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <span className="text-xs font-black text-slate-700 dark:text-slate-300">التفعيل</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="التفعيل"
+          onClick={onToggle}
+          disabled={working}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
+            on ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+          }`}
+        >
+          <span
+            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+              on ? "-translate-x-6" : "-translate-x-1"
+            }`}
+          />
+          {switching && (
+            <span className="absolute inset-0 grid place-items-center">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            </span>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+
+  if (!modal) {
+    return (
+      <div className="rounded-2xl border border-action-200 bg-action-50/30 p-4 dark:border-action-900/40 dark:bg-action-900/10">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-black text-slate-900 dark:text-white">
+            {base ? "تعديل البنر" : "بنر جديد"}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <X size={14} />
+          </button>
+        </div>
+
+        {fields}
+
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={working || !changed}
+            className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-action-500 px-4 text-xs font-black text-white shadow-sm transition hover:bg-action-600 disabled:opacity-50"
+          >
+            {saving ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                جارٍ الحفظ…
+              </>
+            ) : (
+              <>
+                <Save size={12} />
+                {base ? "حفظ" : "إضافة"}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl dark:bg-slate-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-base font-black text-slate-900 dark:text-white">
+            تعديل البنر
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {fields}
+
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-2xl border border-slate-200 px-4 py-2 text-xs font-black text-slate-600 dark:border-slate-700 dark:text-slate-300"
+          >
+            إلغاء
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={working || !changed}
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-action-500 px-4 py-2 text-xs font-black text-white transition hover:bg-action-600 disabled:opacity-50"
+          >
+            {saving ? (
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              <Save size={12} />
+            )}
+            {saving ? "جارٍ الحفظ…" : "حفظ"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ImagePicker({
+  label,
+  url,
+  uploading,
+  disabled,
+  modal,
+  onPick,
+}: {
+  label: string;
+  url: string;
+  uploading: boolean;
+  disabled: boolean;
+  modal: boolean;
+  onPick: (file: File | null) => void;
+}) {
+  return (
+    <div>
+      <span className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        {label}
+      </span>
+      <label
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-xs font-bold text-slate-500 transition hover:border-action-400 dark:border-slate-700 dark:text-slate-400 ${
+          modal ? "p-3 dark:bg-slate-800" : "p-4 dark:bg-slate-900"
+        }`}
+      >
+        {uploading ? (
+          <>
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
+            <span>جارٍ الرفع…</span>
+          </>
+        ) : url ? (
+          <Image
+            src={url}
+            alt={label}
+            width={400}
+            height={160}
+            className="max-h-40 w-auto rounded-xl object-contain"
+            unoptimized
+          />
+        ) : (
+          <>
+            <Upload size={14} />
+            <span>اختر صورة (حتى 3MB)</span>
+          </>
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          disabled={disabled}
+          onChange={(e) => {
+            onPick(e.target.files?.[0] || null);
+            e.target.value = "";
+          }}
+        />
+      </label>
     </div>
   );
 }
