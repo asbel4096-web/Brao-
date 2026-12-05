@@ -182,3 +182,22 @@ test("rebaseForm keeps the admin's edits and takes the rest from the fresh campa
   deepEqual(m.rebaseForm(sent, sent, saved), m.formOf(saved));
   equal(m.rebaseForm(sent, sent, saved).linkText, "/traders/u1");
 });
+
+test("rebaseForm: a field changed here and elsewhere keeps the old base (S3); a one-sided edit rebases", () => {
+  const was = m.formOf(original);
+  const typed = { ...was, title: "عنوان جديد", endDay: "2027-01-15" };
+  // Another admin changed the typed title to something else: no rebase, so the next save gets S3.
+  const theirs = { ...original, title: "عنوان آخر", updatedAt: UPDATED + 5 };
+  equal(m.rebaseForm(typed, was, theirs), null);
+  // The same for a cleared field, and for one conflicting field among others.
+  equal(m.rebaseForm(typed, was, { ...original, endAt: undefined, updatedAt: UPDATED + 5 }), null);
+  equal(m.rebaseForm({ ...was, subtitle: "نص" }, was, { ...original, subtitle: "", updatedAt: UPDATED + 5 }), null);
+  // Elsewhere the same value was typed: nothing is lost, so the form rebases.
+  const same = { ...theirs, title: "عنوان جديد" };
+  deepEqual(m.rebaseForm(typed, was, same), { ...m.formOf(same), endDay: "2027-01-15" });
+  // One-sided: the admin's title, another admin's subtitle and pause; the fresh base comes in.
+  const other = { ...original, subtitle: "نص آخر", state: "paused", displayState: "paused", updatedAt: UPDATED + 7 };
+  deepEqual(m.rebaseForm(typed, was, other), { ...m.formOf(other), title: "عنوان جديد", endDay: "2027-01-15" });
+  // Nothing typed (switch or reorder): the fresh campaign as it is.
+  deepEqual(m.rebaseForm(was, was, theirs), m.formOf(theirs));
+});

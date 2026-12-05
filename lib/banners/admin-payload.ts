@@ -98,11 +98,15 @@ export function moveInOrder(ids: string[], id: string, dir: -1 | 1): string[] {
 /**
  * النموذج على أساس حملة أحدث: ما عدّله المسؤول منذ `was` يبقى كما كتبه، والباقي من الحملة
  * الأحدث (فلا يُعاد حفظ قيمة قديمة فوق تغيير جاء من مكان آخر).
+ * null = تعارض: حقل عدّله المسؤول وتغيّر في مكان آخر إلى قيمة أخرى. يبقى الأساس القديم، فيرفض
+ * الخادم الحفظ التالي (S3) بدل أن يكتب فوق ذلك التغيير.
  */
-export function rebaseForm(form: BannerForm, was: BannerForm, fresh: CampaignView): BannerForm {
+export function rebaseForm(form: BannerForm, was: BannerForm, fresh: CampaignView): BannerForm | null {
   const out = formOf(fresh);
   for (const k of KEYS) {
-    if (form[k] !== was[k]) out[k] = form[k];
+    if (form[k] === was[k]) continue;
+    if (out[k] !== was[k] && out[k] !== form[k]) return null;
+    out[k] = form[k];
   }
   return out;
 }

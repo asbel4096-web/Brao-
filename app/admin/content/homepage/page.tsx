@@ -223,7 +223,9 @@ function BannersTab() {
       if (!f || (p.id === null ? !f.base : f.id !== p.id)) return f;
       const c = fresh.get(f.id);
       if (!c) return f;
-      return { id: f.id, base: c, values: rebaseForm(f.values, p.was ?? formOf(f.base), c) };
+      const values = rebaseForm(f.values, p.was ?? formOf(f.base), c);
+      // تعارض: يبقى الأساس القديم، فيُرفض الحفظ التالي «تغيّر البانر منذ فتحته. أعد فتحه».
+      return values ? { id: f.id, base: c, values } : f;
     };
     setInline(rebuild);
     setModal(rebuild);
