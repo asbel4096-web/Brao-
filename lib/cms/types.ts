@@ -77,12 +77,22 @@ export interface HomepageBanner {
   /** ترتيب العرض - الأصغر يظهر أولاً. */
   order: number;
   /** متاح للعرض؟ false = مخفي مؤقتاً دون حذف. */
-  active: boolean;
+  active?: boolean;
   /** تاريخ بدء العرض (اختياري) - قبله لا يظهر البانر. */
   startDate?: Timestamp | null;
   /** تاريخ انتهاء العرض (اختياري) - بعده يُخفى البانر تلقائياً. */
   endDate?: Timestamp | null;
   createdAt?: Timestamp | null;
+  /** مخطط v2 (حملات البانر). */
+  schemaVersion?: number;
+  startAt?: Timestamp | null;
+  endAt?: Timestamp | null;
+  destination?: { type: string; id?: string; url?: string } | null;
+  placements?: string[];
+  countries?: string[];
+  mobileFocus?: { x: number; y: number } | null;
+  focus?: { x: number; y: number } | null;
+  updatedAt?: Timestamp | null;
 }
 
 /**
