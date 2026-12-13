@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     if (item.media?.height) size.height = item.media.height;
 
     return {
-      title,
+      title: { absolute: title },
       description,
       alternates: { canonical: `${SITE_URL}/reels/watch/${id}` },
       openGraph: {
