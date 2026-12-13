@@ -46,7 +46,7 @@ test("isWatchable refuses testersOnly and non-ready items, and visibleComments d
   assert.deepEqual(w.visibleComments(list).map((c) => c.id), [1, 3]);
 });
 
-test("watchMeta titles, the 160-character cut and its fallback", () => {
+test("watchMeta titles, the 160-code-point cut and its fallback", () => {
   const url = "https://www.bratshocar.com";
   const m = w.watchMeta(item(), url);
   assert.equal(m.title, "سالم على براتشو كار");
@@ -56,7 +56,15 @@ test("watchMeta titles, the 160-character cut and its fallback", () => {
   const noName = w.watchMeta(item({ owner: { uid: "u", name: "", photoURL: null, verified: false }, caption: "" }), url);
   assert.equal(noName.title, "ريلز على براتشو كار");
   assert.equal(noName.description, "شاهد هذا الريلز على براتشو كار");
-  assert.equal(w.watchMeta(item({ caption: "x".repeat(200) }), url).description.length, 160);
+  const cut = (caption) => w.watchMeta(item({ caption }), url).description;
+  assert.equal(cut("x".repeat(200)), "x".repeat(160));
+  // The cut counts code points, so an emoji (two UTF-16 units) is never split into a lone surrogate.
+  const car = "\u{1F697}";
+  assert.equal(cut("a".repeat(159) + car + "b".repeat(10)), "a".repeat(159) + car);
+  assert.equal(cut("a".repeat(158) + car + car + "b"), "a".repeat(158) + car + car);
+  assert.equal(cut(car.repeat(200)), car.repeat(160));
+  assert.equal(cut(car.repeat(160)), car.repeat(160), "160 code points are not cut");
+  assert.equal(cut("سيارة " + car + " ".repeat(3) + "ج".repeat(170)), "سيارة " + car + "   " + "ج".repeat(150));
   assert.equal(w.watchMeta(item({ playback: null }), url).image, null);
 });
 

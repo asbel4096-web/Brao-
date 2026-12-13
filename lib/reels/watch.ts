@@ -34,7 +34,8 @@ export function watchMeta(
   const caption = (item.caption ?? "").trim();
   return {
     title: name ? `${name} على براتشو كار` : "ريلز على براتشو كار",
-    description: caption ? caption.slice(0, 160) : "شاهد هذا الريلز على براتشو كار",
+    // 160 code points, never half an emoji: Array.from walks the caption by code point.
+    description: caption ? Array.from(caption).slice(0, 160).join("") : "شاهد هذا الريلز على براتشو كار",
     image: item.playback ? item.playback.base + item.playback.files.poster : null,
     url: `${siteUrl.replace(/\/+$/, "")}/reels/watch/${item.reelId}`,
   };
