@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
  *   - "/terms" "/privacy"  صفحات قانونية (مرتبطة من صفحة الدخول)
  *   - "/delete-account"    صفحة حذف الحساب (شرط Google Play: رابط عام يُقرأ دون دخول)
  *   - "/contact"           التواصل — لمن لا يستطيع الدخول (مرتبطة من صفحة الحذف)
+ *   - "/reels/watch/<id>"  مشاهدة ريلز مُشارَك (للقراءة فقط، تُفتح من الرابط المُشارَك دون دخول)
  *
  * ملاحظة: البوّابة عميل-side لأن حالة Firebase Auth تُقرأ في المتصفح.
  * المستخدم المسجَّل يمرّ في كل الصفحات بشكل طبيعي.
@@ -26,7 +27,7 @@ import { useAuth } from "@/contexts/AuthContext";
 // عدّل هذه القائمة للتحكّم فيما يراه الزائر دون تسجيل دخول.
 const GUEST_ALLOWED_EXACT = ["/", "/login", "/verify-phone", "/terms", "/privacy", "/delete-account", "/contact"];
 // أي مسار يبدأ بهذه البادئات يُسمح به أيضاً (للمسارات الفرعية).
-const GUEST_ALLOWED_PREFIXES = ["/login/", "/verify-phone/", "/terms/", "/privacy/"];
+const GUEST_ALLOWED_PREFIXES = ["/login/", "/verify-phone/", "/terms/", "/privacy/", "/reels/watch/"];
 
 function isGuestAllowed(pathname: string): boolean {
   if (GUEST_ALLOWED_EXACT.includes(pathname)) return true;
