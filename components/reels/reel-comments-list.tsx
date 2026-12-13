@@ -145,6 +145,7 @@ export function ReelCommentsList({
   return (
     <section className="space-y-4">
       <h2 className="text-base font-black text-slate-900 dark:text-slate-100">التعليقات ({total})</h2>
+      <p className="text-sm text-slate-500">للإعجاب والتعليق: افتح التطبيق</p>
       <ul className="space-y-4">
         {items.map((c) => {
           const t = threads[c.commentId];

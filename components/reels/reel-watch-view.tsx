@@ -59,7 +59,6 @@ export function ReelWatchView({
           </Link>
         )}
         <OpenInAppButton reelId={item.reelId} />
-        <p className="text-sm text-slate-500">للإعجاب والتعليق: افتح التطبيق</p>
         <ReelCommentsList reelId={item.reelId} onTotal={onTotal} />
       </div>
     </div>
