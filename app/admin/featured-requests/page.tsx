@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Timestamp,
   collection,
   doc,
   onSnapshot,
@@ -21,7 +20,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -98,22 +97,24 @@ function AdminFeaturedRequestsPageContent() {
     if (!approveTarget || !profile) return;
     setSubmitting(true);
     try {
-      // 1) تحديث الإعلان نفسه - يضع featured=true ومدّة الانتهاء.
-      const untilMs = Date.now() + duration * 24 * 60 * 60 * 1000;
-      await updateDoc(doc(db, "listings", approveTarget.listingId), {
-        featured: true,
-        featuredAt: serverTimestamp(),
-        featuredUntil: Timestamp.fromMillis(untilMs),
-        featuredBy: profile.uid,
-      });
-
-      // 2) تحديث وثيقة الطلب - status="approved" + المدة المختارة.
-      await updateDoc(doc(db, "featuredRequests", approveTarget.id), {
-        status: "approved",
-        durationDays: duration,
-        reviewedBy: profile.uid,
-        reviewedAt: serverTimestamp(),
-      });
+      // 2026-12-15: الاعتماد يمرّ عبر الخادم (يمنح التمييز + يحدّث الطلب في معاملة واحدة،
+      // بصلاحية listings.feature، ويُسجَّل). القواعد تمنع كتابة حقول الترويج من المتصفح.
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch(
+        `/api/admin/featured-requests/${encodeURIComponent(approveTarget.id)}/approve`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken || ""}`,
+          },
+          body: JSON.stringify({ days: duration }),
+        }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok !== true) {
+        throw new Error(json?.error || "تعذّر الموافقة على الطلب.");
+      }
 
       toast.success(`تمت الموافقة على التمييز لمدة ${duration} أيام.`);
       setApproveTarget(null);
