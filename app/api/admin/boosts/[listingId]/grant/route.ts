@@ -1,151 +1,68 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
-import { BOOST_SERVICES, type BoostServiceKey } from "@/lib/wallet/boost";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/wallet/call-function";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 /**
  * POST /api/admin/boosts/[listingId]/grant
  * body: { service: BoostServiceKey, days?: number, reason?: string }
+ * response: { ok, service, expiresAt (ISO|null) }
  *
- * يمنح أدمن boost/featured مجاناً لإعلان.
- *  - لا يخصم BC
- *  - يكتب walletTransactions بـamount=0 للـaudit
- *  - يُسجّل في adminLogs
+ * يمنح أدمن boost/featured/VIP مجاناً لإعلان:
+ *  - لا يخصم من الرصيد؛ يمدّد فترة نشطة من نهايتها؛ days (1–365) بدل المدة الافتراضية إن أُرسل؛
+ *  - يُسجّل في adminLogs.
+ *
+ * Wallet Task 9c (2026-12-18, R46): a proxy to the walletGrantBoost callable (money staff, recent
+ * sign-in, never one's own listing). No money moves, so no walletTransactions entry is written any
+ * more; the callable writes an auditLogs entry, and this route keeps adminLogs.
  */
-
 export async function POST(
   request: Request,
   { params }: { params: { listingId: string } }
 ) {
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const listingId = params.listingId;
-  if (!listingId) return jsonError("Missing listingId", 400);
+  if (!listingId) return jsonError("الإعلان مطلوب", 400);
 
-  let body: { service?: string; days?: number; reason?: string } = {};
+  let body: { service?: unknown; days?: unknown; reason?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     return jsonError("Invalid JSON", 400);
   }
+  const reason = (typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : "") || "منح من الأدمن";
 
-  const serviceKey = body.service as BoostServiceKey;
-  const service = BOOST_SERVICES[serviceKey];
-  if (!service) return jsonError("Service غير صالحة", 400);
+  const r = await callWalletFunction("walletGrantBoost", idToken, {
+    listingId,
+    service: body?.service,
+    ...(typeof body?.days === "number" ? { days: body.days } : {}),
+    reason,
+  });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  const durationDays =
-    typeof body.days === "number" && body.days > 0 && body.days <= 365
-      ? Math.floor(body.days)
-      : service.durationDays || 7;
-
-  const reason = (body.reason || "").trim().slice(0, 300) || "منح من الأدمن";
-
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-  const listingRef = fs.collection("listings").doc(listingId);
-  const txRef = fs.collection("walletTransactions").doc();
-
-  let res: { ownerId: string; title: string; expiresAt?: Date };
-
-  try {
-    res = await fs.runTransaction(async (tx) => {
-      const listingSnap = await tx.get(listingRef);
-      if (!listingSnap.exists) throw new Error("الإعلان غير موجود");
-      const listingData = listingSnap.data() || {};
-      const ownerId = listingData.ownerId as string;
-      // Phase 0 (2026-12-17): staff never grant a free promotion to their own listing.
-      if (ownerId === caller.uid) throw new Error(SELF_DEALING_MESSAGE);
-      const title = listingData.title || "";
-
-      const now = Date.now();
-      let expiresAt: Date | undefined;
-      const updates: Record<string, any> = {
-        updatedAt: FieldValue.serverTimestamp(),
-      };
-
-      if (serviceKey === "vip") {
-        // VIP: أعلى أولوية + ظهور في الصفحة الرئيسية
-        const existingMs = listingData.vipUntil?.toMillis?.() || 0;
-        const baseMs = existingMs > now ? existingMs : now;
-        expiresAt = new Date(baseMs + durationDays * 24 * 60 * 60 * 1000);
-        updates.vipUntil = expiresAt;
-        updates.vipAt = FieldValue.serverTimestamp();
-        updates.featured = true;
-        updates.featuredUntil = expiresAt;
-        updates.featuredBy = "admin_grant_vip";
-      } else if (serviceKey === "boost") {
-        const existingMs = listingData.boostedUntil?.toMillis?.() || 0;
-        const baseMs = existingMs > now ? existingMs : now;
-        expiresAt = new Date(baseMs + durationDays * 24 * 60 * 60 * 1000);
-        updates.boostedUntil = expiresAt;
-        updates.boostedAt = FieldValue.serverTimestamp();
-      } else if (serviceKey === "featured") {
-        const existingMs = listingData.featuredUntil?.toMillis?.() || 0;
-        const baseMs = existingMs > now ? existingMs : now;
-        expiresAt = new Date(baseMs + durationDays * 24 * 60 * 60 * 1000);
-        updates.featured = true;
-        updates.featuredUntil = expiresAt;
-        updates.featuredAt = FieldValue.serverTimestamp();
-        updates.featuredBy = "admin_grant";
-      }
-
-      tx.update(listingRef, updates);
-
-      // معاملة بـamount=0 (audit)
-      tx.set(txRef, {
-        userId: ownerId,
-        amount: 0,
-        type: serviceKey === "featured" ? "featured_listing" : "boost",
-        reason: `${service.label} مجاني (أدمن) - ${reason}`,
-        balanceAfter: 0, // ليس صحيحاً تماماً لكن amount=0 يدلّ على عدم تأثير
-        createdBy: caller.uid,
-        createdByEmail: caller.email,
-        metadata: {
-          listingId,
-          service: serviceKey,
-          durationDays,
-          granted: true,
-          adminReason: reason,
-        },
-        createdAt: FieldValue.serverTimestamp(),
-      });
-
-      return { ownerId, title, expiresAt };
-    });
-  } catch (err: any) {
-    return jsonError(err?.message || "فشل المنح", 400);
-  }
-
+  const out = r.body as { service?: string; expiresAt?: string | null; ownerId?: string; durationDays?: number };
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid: uidOfAcceptedToken(idToken) ?? "",
     action: "boost_grant",
     targetType: "listing",
     targetId: listingId,
     reason,
     after: {
-      service: serviceKey,
-      durationDays,
-      ownerId: res.ownerId,
-      expiresAt: res.expiresAt?.toISOString(),
+      service: out.service,
+      durationDays: out.durationDays,
+      ownerId: out.ownerId,
+      expiresAt: out.expiresAt ?? undefined,
     },
   });
 
   return NextResponse.json({
     ok: true,
-    service: serviceKey,
-    expiresAt: res.expiresAt?.toISOString() || null,
+    service: out.service,
+    expiresAt: out.expiresAt ?? null,
   });
 }

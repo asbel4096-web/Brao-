@@ -10,7 +10,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 15;
+export const maxDuration = 30;
 
 const AWAITING_SECOND_MESSAGE = "بانتظار موافقة ثانية";
 const REASON_MAX = 300;

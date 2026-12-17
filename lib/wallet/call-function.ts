@@ -15,7 +15,7 @@ export interface FunctionResult {
   body: unknown;
 }
 
-/** Callable error status (protocol form, e.g. "INVALID_ARGUMENT") -> HTTP status. Anything else is 500. */
+/** Callable error status (protocol form, e.g. "INVALID_ARGUMENT") -> HTTP status. Anything else is 500 (R40: not-found is 404). */
 const HTTP_BY_CODE: Record<string, number> = {
   UNAUTHENTICATED: 401,
   PERMISSION_DENIED: 403,
@@ -23,6 +23,7 @@ const HTTP_BY_CODE: Record<string, number> = {
   FAILED_PRECONDITION: 409,
   RESOURCE_EXHAUSTED: 429,
   ALREADY_EXISTS: 409,
+  NOT_FOUND: 404,
 };
 
 export function httpStatusForCode(code: string): number {
@@ -30,6 +31,13 @@ export function httpStatusForCode(code: string): number {
 }
 
 const GENERIC_ERROR = "تعذّر تنفيذ العملية، حاول مجدداً";
+/**
+ * Task 9c: the callable may still have run (and moved money) when the wait ends, so the user is told
+ * to check the result first. A retry with the same idempotency key is safe; one without a key is not.
+ */
+export const TIMEOUT_ERROR = "انتهت مهلة الطلب، تحقّق من النتيجة قبل إعادة المحاولة";
+/** How long a proxy waits for the callable (below the routes' maxDuration of 30 s). */
+export const CALL_TIMEOUT_MS = 25_000;
 const SIGN_IN_ERROR = "يجب تسجيل الدخول";
 const ARABIC = /[؀-ۿ]/;
 
@@ -44,6 +52,12 @@ function userMessage(message: unknown, status: number): string {
 function errorResult(status: number, code: string, message: unknown): FunctionResult {
   return { status, body: { ok: false, error: userMessage(message, status), code } };
 }
+
+const isTimeout = (e: unknown): boolean =>
+  (e as { name?: string } | null)?.name === "TimeoutError" || (e as { name?: string } | null)?.name === "AbortError";
+
+const timeoutResult = (): FunctionResult =>
+  ({ status: 504, body: { ok: false, error: TIMEOUT_ERROR, code: "deadline-exceeded" } });
 
 /**
  * `process.env.FUNCTIONS_BASE_URL` (the emulator in tests), else the production callables of the
@@ -68,15 +82,18 @@ export async function callWalletFunction(name: string, idToken: string, data: un
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
       body: JSON.stringify({ data: data ?? null }),
       cache: "no-store",
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) return timeoutResult();
     return errorResult(500, "unavailable", null);
   }
 
   let json: any = null;
   try {
     json = await res.json();
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) return timeoutResult();
     json = null;
   }
   if (res.ok && json && typeof json === "object" && "result" in json) {

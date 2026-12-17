@@ -44,6 +44,9 @@ const R = {
   reject: route("admin/topup/[requestId]/reject"),
   adjust: route("admin/wallet/[uid]/adjust"),
   cancel: route("admin/subscriptions/[uid]/cancel"),
+  referralClaim: route("wallet/referrals/claim"),
+  grantVerification: route("admin/subscriptions/[uid]/grant"),
+  grantBoost: route("admin/boosts/[listingId]/grant"),
 };
 const CF = require(path.join(BUILD, "lib/wallet/call-function.js"));
 
@@ -112,7 +115,7 @@ describe("error mapping (callWalletFunction)", () => {
       FAILED_PRECONDITION: 409,
       RESOURCE_EXHAUSTED: 429,
       ALREADY_EXISTS: 409,
-      NOT_FOUND: 500,
+      NOT_FOUND: 404,
       INTERNAL: 500,
       UNKNOWN: 500,
       "": 500,
@@ -143,10 +146,28 @@ describe("error mapping (callWalletFunction)", () => {
     assert.equal(await bal("alice"), 100);
   });
 
-  test("a callable not-found surfaces as 500 with its Arabic message", async () => {
+  test("a callable not-found surfaces as 404 with its Arabic message (R40)", async () => {
     const r = await post(R.boost, { auth: ALICE, body: { listingId: "NOPE", service: "featured" } });
-    assert.equal(r.status, 500);
-    assert.equal(r.json.error, "الإعلان غير موجود");
+    assert.equal(r.status, 404);
+    assert.deepEqual(r.json, { ok: false, error: "الإعلان غير موجود", code: "not-found" });
+  });
+
+  test("a callable that does not answer in 25 s is 504 with the check-first message; the fetch carries a timeout signal", async () => {
+    const realFetch = globalThis.fetch;
+    let signal = null;
+    globalThis.fetch = async (_url, init) => {
+      signal = init.signal;
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    };
+    try {
+      const r = await CF.callWalletFunction("purchaseService", ALICE, {});
+      assert.equal(r.status, 504);
+      assert.deepEqual(r.body, { ok: false, error: "انتهت مهلة الطلب، تحقّق من النتيجة قبل إعادة المحاولة", code: "deadline-exceeded" });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    assert.ok(signal instanceof AbortSignal);
+    assert.equal(CF.CALL_TIMEOUT_MS, 25000);
   });
 });
 
@@ -367,5 +388,71 @@ describe("admin adjust -> walletAdjust; subscription cancel -> walletVerificatio
     assert.deepEqual(r.json, { ok: true, refunded: false, refundAmount: 0, balanceAfter: 100 });
     assert.equal((await doc("users/alice")).verificationStatus, "cancelled");
     assert.equal((await adminLogs("verification_cancel"))[0].targetId, "alice");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe("Task 9c: referral claim and staff grants -> callables", () => {
+  const BOB = token("bob");
+  beforeEach(async () => {
+    await db.doc("featureFlags/referrals").set({ enabled: true });
+    await db.doc("users/bob").set({ balance: 0, heldBalance: 0, name: "Bob", referredBy: "BRAT-ALICE-AAAA", referredByUid: "alice" });
+    await db.doc("listings/LB").set({ ownerId: "bob", status: "approved", title: "Car" });
+    await db.doc("referrals/RB").set({ referrerUid: "alice", referredUid: "bob", status: "pending" });
+  });
+
+  test("referral claim pays both parties once through the ledger; the answer passes through", async () => {
+    const rs = await Promise.all([1, 2, 3].map(() => post(R.referralClaim, { auth: BOB, body: { listingId: "LB" } })));
+    for (const r of rs) assert.equal(r.status, 200, JSON.stringify(r.json));
+    const paid = rs.filter((r) => r.json.rewarded === true);
+    assert.equal(paid.length, 1);
+    assert.deepEqual(paid[0].json, { ok: true, rewarded: true, rewardBC: 10, referrerUid: "alice" });
+    assert.equal(await bal("bob"), 10);
+    assert.equal(await bal("alice"), 110);
+    const e = await entries("bob");
+    assert.equal(e.length, 1);
+    assert.equal(e[0].type, "referral_bonus");
+    assert.equal((await entries("alice")).length, 1);
+    assert.equal((await doc("referrals/RB")).status, "completed");
+  });
+
+  test("referral claim: flag off answers rewarded:false; a missing listing is 404; no listingId is 400", async () => {
+    let r = await post(R.referralClaim, { auth: BOB, body: { listingId: "NOPE" } });
+    assert.equal(r.status, 404);
+    assert.equal(r.json.error, "الإعلان غير موجود");
+    r = await post(R.referralClaim, { auth: BOB, body: {} });
+    assert.equal(r.status, 400);
+    await db.doc("featureFlags/referrals").set({ enabled: false });
+    r = await post(R.referralClaim, { auth: BOB, body: { listingId: "LB" } });
+    assert.deepEqual(r.json, { ok: true, rewarded: false, reason: "disabled" });
+    assert.equal(await bal("bob"), 0);
+  });
+
+  test("verification grant keeps its response keys, writes no ledger doc, logs adminLogs", async () => {
+    const r = await post(R.grantVerification, { auth: ADMIN1, params: { uid: "bob" }, body: { plan: "gold", days: 10 } });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(keys(r.json), ["extended", "ok", "plan", "verifiedUntil"]);
+    assert.equal(r.json.plan, "gold");
+    assert.equal((await doc("users/bob")).verificationStatus, "granted");
+    assert.equal((await db.collection("walletTransactions").get()).size, 0);
+    const [log] = await adminLogs("verification_grant");
+    assert.equal(log.targetId, "bob");
+    assert.equal(log.adminUid, "admin1");
+  });
+
+  test("boost grant keeps its response keys, writes no ledger doc, logs adminLogs; own listing 403; unknown 404", async () => {
+    const r = await post(R.grantBoost, { auth: ADMIN1, params: { listingId: "LB" }, body: { service: "boost", days: 3 } });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(keys(r.json), ["expiresAt", "ok", "service"]);
+    assert.equal((await doc("listings/LB")).boostedUntil.toDate().toISOString(), r.json.expiresAt);
+    assert.equal((await db.collection("walletTransactions").get()).size, 0);
+    const [log] = await adminLogs("boost_grant");
+    assert.equal(log.targetId, "LB");
+
+    await db.doc("listings/MINE").set({ ownerId: "admin1", status: "approved" });
+    assert.equal((await post(R.grantBoost, { auth: ADMIN1, params: { listingId: "MINE" }, body: { service: "boost" } })).status, 403);
+    assert.equal((await post(R.grantBoost, { auth: ADMIN1, params: { listingId: "NOPE" }, body: { service: "boost" } })).status, 404);
+    assert.equal((await post(R.grantVerification, { auth: ALICE, params: { uid: "bob" }, body: { plan: "gold" } })).status, 403);
+    assert.equal((await adminLogs("boost_grant")).length, 1);
   });
 });

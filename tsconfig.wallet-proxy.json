@@ -27,6 +27,9 @@
     "app/api/admin/topup/[requestId]/approve/route.ts",
     "app/api/admin/topup/[requestId]/reject/route.ts",
     "app/api/admin/wallet/[uid]/adjust/route.ts",
-    "app/api/admin/subscriptions/[uid]/cancel/route.ts"
+    "app/api/admin/subscriptions/[uid]/cancel/route.ts",
+    "app/api/wallet/referrals/claim/route.ts",
+    "app/api/admin/subscriptions/[uid]/grant/route.ts",
+    "app/api/admin/boosts/[listingId]/grant/route.ts"
   ]
 }

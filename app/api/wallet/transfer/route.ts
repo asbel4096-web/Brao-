@@ -6,7 +6,7 @@ import { recipientPhoneVariants } from "@/lib/wallet/transfer";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 20;
+export const maxDuration = 30;
 
 const NO_RECIPIENT = "لا يوجد مستخدم بهذا الرقم";
 

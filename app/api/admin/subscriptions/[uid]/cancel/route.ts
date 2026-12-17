@@ -4,7 +4,7 @@ import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/walle
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 /**
  * POST /api/admin/subscriptions/[uid]/cancel

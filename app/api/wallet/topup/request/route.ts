@@ -5,7 +5,7 @@ import { matchTopupMethodId } from "@/lib/wallet/topup";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 15;
+export const maxDuration = 30;
 
 const SENDER_REF_MAX = 64;
 const METHOD_UNAVAILABLE = "طريقة الشحن غير متاحة";
@@ -50,12 +50,12 @@ export async function POST(request: Request) {
   // An empty list = top-up unavailable: the callable gives its own message for that.
   if (!methodId && list.length > 0) return jsonError(METHOD_UNAVAILABLE, 409);
 
-  const senderRef = typeof body.senderRef === "string"
+  const senderRef = (typeof body.senderRef === "string"
     ? body.senderRef
     : [String(body.contactNumber ?? "").trim(), String(body.note ?? "").trim()]
         .filter(Boolean)
         .join(" - ")
-        .slice(0, SENDER_REF_MAX);
+  ).slice(0, SENDER_REF_MAX);
 
   const r = await callWalletFunction("requestTopup", idToken, {
     amount,

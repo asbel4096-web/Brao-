@@ -4,7 +4,7 @@ import { bearerToken, callWalletFunction, idempotencyKeyOf, INVALID_IDEMPOTENCY_
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 15;
+export const maxDuration = 30;
 
 /**
  * POST /api/wallet/verification/purchase

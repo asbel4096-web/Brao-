@@ -1,149 +1,71 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
-import { VERIFICATION_PLANS } from "@/lib/wallet/types";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/wallet/call-function";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 /**
  * POST /api/admin/subscriptions/[uid]/grant
  * body: { plan: VerificationPlanKey, days?: number, reason?: string }
+ * response: { ok, plan, verifiedUntil (ISO), extended }
  *
- * يمنح أدمن توثيقاً مجاناً لمستخدم.
- *  - لا يخصم BC من الرصيد
- *  - verificationStatus = "granted" (نُفرّق عن "active" للإحصاءات)
- *  - يمدّد إذا كان مشتركاً
- *  - يكتب walletTransactions/{txId} بـamount=0 للـaudit
- *  - يُسجّل في adminLogs
+ * يمنح أدمن توثيقاً مجاناً لمستخدم:
+ *  - لا يخصم من الرصيد؛
+ *  - verificationStatus = "granted" (نُفرّق عن "active" للإحصاءات)؛
+ *  - يمدّد إذا كان مشتركاً؛ days (1–730) بدل مدة الخطة إن أُرسل؛
+ *  - يُسجّل في adminLogs.
  *
- * days اختياري: لو مرفق، يُستخدم بدل plan.durationDays.
- * مفيد لحالات مثل "أعطه شهرين" بـplan basic.
+ * Wallet Task 9c (2026-12-18, R46): a proxy to the walletGrantVerification callable (money staff,
+ * recent sign-in, never one's own account). No money moves, so no walletTransactions entry is
+ * written any more; the callable writes an auditLogs entry, and this route keeps adminLogs.
  */
-
 export async function POST(
   request: Request,
   { params }: { params: { uid: string } }
 ) {
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const targetUid = params.uid;
-  if (!targetUid) return jsonError("Missing user id", 400);
-  // Phase 0 (2026-12-17): staff never grant, cancel or refund their own subscription.
-  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
+  if (!targetUid) return jsonError("المستخدم مطلوب", 400);
 
-  let body: { plan?: string; days?: number; reason?: string } = {};
+  let body: { plan?: unknown; days?: unknown; reason?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     return jsonError("Invalid JSON", 400);
   }
+  const reason = (typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : "") || "توثيق مجاني من الأدمن";
 
-  const plan = VERIFICATION_PLANS.find((p) => p.key === body.plan);
-  if (!plan) {
-    return jsonError("Plan غير صالحة", 400);
-  }
+  const r = await callWalletFunction("walletGrantVerification", idToken, {
+    uid: targetUid,
+    plan: body?.plan,
+    ...(typeof body?.days === "number" ? { days: body.days } : {}),
+    reason,
+  });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  const durationDays =
-    typeof body.days === "number" && body.days > 0 && body.days <= 730
-      ? Math.floor(body.days)
-      : plan.durationDays;
-
-  const reason = (body.reason || "").trim().slice(0, 300) || "توثيق مجاني من الأدمن";
-
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-  const userRef = fs.collection("users").doc(targetUid);
-  const txRef = fs.collection("walletTransactions").doc();
-
-  let res: {
-    verifiedUntil: Date;
-    balanceBefore: number;
-    extended: boolean;
-  };
-
-  try {
-    res = await fs.runTransaction(async (tx) => {
-      const userSnap = await tx.get(userRef);
-      if (!userSnap.exists) throw new Error("المستخدم غير موجود");
-
-      const userData = userSnap.data() || {};
-      const currentBalance = Number(userData.balance) || 0;
-
-      const existingUntilMs = userData.verifiedUntil?.toMillis?.();
-      const now = Date.now();
-      const baseMs = existingUntilMs && existingUntilMs > now ? existingUntilMs : now;
-      const newUntilMs = baseMs + durationDays * 24 * 60 * 60 * 1000;
-      const newUntil = new Date(newUntilMs);
-      const extended = !!(existingUntilMs && existingUntilMs > now);
-
-      // كتابة معاملة بـamount=0 (audit، لا أثر على الرصيد)
-      tx.set(txRef, {
-        userId: targetUid,
-        amount: 0,
-        type: "verification",
-        reason: `توثيق مجاني (${plan.label}) - ${reason}`,
-        balanceAfter: currentBalance,
-        createdBy: caller.uid,
-        createdByEmail: caller.email,
-        metadata: {
-          plan: plan.key,
-          durationDays,
-          granted: true,
-          newVerifiedUntil: newUntilMs,
-          extended,
-        },
-        createdAt: FieldValue.serverTimestamp(),
-      });
-
-      const updates: Record<string, any> = {
-        verifiedUntil: newUntil,
-        verificationPlan: plan.key,
-        verificationStatus: "granted",
-      };
-      if (!extended) {
-        updates.verifiedSince = FieldValue.serverTimestamp();
-      }
-      tx.update(userRef, updates);
-
-      return {
-        verifiedUntil: newUntil,
-        balanceBefore: currentBalance,
-        extended,
-      };
-    });
-  } catch (err: any) {
-    return jsonError(err?.message || "فشل المنح", 400);
-  }
-
+  const out = r.body as { plan?: string; verifiedUntil?: string; extended?: boolean; durationDays?: number };
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid: uidOfAcceptedToken(idToken) ?? "",
     action: "verification_grant",
     targetType: "user",
     targetId: targetUid,
     reason,
     after: {
-      plan: plan.key,
-      durationDays,
-      verifiedUntil: res.verifiedUntil.toISOString(),
-      extended: res.extended,
+      plan: out.plan,
+      durationDays: out.durationDays,
+      verifiedUntil: out.verifiedUntil,
+      extended: out.extended === true,
     },
   });
 
   return NextResponse.json({
     ok: true,
-    plan: plan.key,
-    verifiedUntil: res.verifiedUntil.toISOString(),
-    extended: res.extended,
+    plan: out.plan,
+    verifiedUntil: out.verifiedUntil,
+    extended: out.extended === true,
   });
 }
