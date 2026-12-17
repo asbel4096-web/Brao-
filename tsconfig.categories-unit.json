@@ -9,7 +9,9 @@
     "declaration": false,
     "noEmit": false,
     "incremental": false,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "outDir": ".categories-unit-build",
     "rootDir": "."
   },
@@ -17,6 +19,9 @@
     "lib/categories.ts",
     "lib/subcategories.ts",
     "lib/category-config.ts",
-    "tests/categories/taxonomy.test.ts"
+    "lib/listing-payload.ts",
+    "lib/category-settings.ts",
+    "tests/categories/taxonomy.test.ts",
+    "tests/categories/add-listing-payload.test.ts"
   ]
 }
