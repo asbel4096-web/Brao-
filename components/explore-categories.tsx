@@ -19,6 +19,14 @@ import {
   Plug,
   ShieldAlert,
   FileText,
+  Construction,
+  Ship,
+  Caravan,
+  Tractor,
+  RectangleHorizontal,
+  Accessibility,
+  Lightbulb,
+  Disc,
   LayoutGrid,
   ChevronLeft,
   type LucideIcon,
@@ -56,6 +64,14 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Plug,
   ShieldAlert,
   FileText,
+  Construction,
+  Ship,
+  Caravan,
+  Tractor,
+  RectangleHorizontal,
+  Accessibility,
+  Lightbulb,
+  Disc,
 };
 
 // ألوان حسب المجموعة (سلاسل كاملة حتى يلتقطها Tailwind JIT).
@@ -67,6 +83,7 @@ const GROUP_STYLE: Record<
   parts: { iconWrap: "bg-amber-500 text-white" },
   services: { iconWrap: "bg-emerald-600 text-white" },
   special: { iconWrap: "bg-rose-600 text-white" },
+  equipment: { iconWrap: "bg-yellow-600 text-white" },
 };
 
 export function ExploreCategories() {

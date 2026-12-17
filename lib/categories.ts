@@ -8,11 +8,18 @@ export const libyaCities = [
   "القلعة", "الأصابعة", "الرياينة", "مزدة", "العربان", "الجميل", "رقدالين", "الماية",
 ];
 
+export interface SubcategoryDef {
+  slug: string;
+  name: string;
+}
+
 export interface CategoryDef {
   slug: string;
   name: string;
   icon: string;
-  group: "vehicles" | "parts" | "services" | "special";
+  group: "vehicles" | "parts" | "services" | "special" | "equipment";
+  /** الأقسام الفرعية (اختيارية). القيمة المخزَّنة في الإعلان هي الـslug. */
+  subcategories?: SubcategoryDef[];
 }
 
 export const categories: CategoryDef[] = [
@@ -25,7 +32,21 @@ export const categories: CategoryDef[] = [
   { slug: "truck-parts", name: "قطع غيار شاحنات", icon: "Cog", group: "parts" },
   { slug: "electric-parts", name: "قطع غيار كهربائية", icon: "Zap", group: "parts" },
   { slug: "used-parts", name: "قطع غيار مستعملة", icon: "Recycle", group: "parts" },
-  { slug: "accessories", name: "كماليات سيارات", icon: "Sparkles", group: "parts" },
+  {
+    slug: "accessories",
+    name: "كماليات سيارات",
+    icon: "Sparkles",
+    group: "parts",
+    subcategories: [
+      { slug: "screens", name: "شاشات" },
+      { slug: "audio", name: "أنظمة صوت" },
+      { slug: "seat-covers", name: "فرش وتنجيد" },
+      { slug: "cameras-sensors", name: "كاميرات وحساسات" },
+      { slug: "interior", name: "إكسسوارات داخلية" },
+      { slug: "exterior", name: "إكسسوارات خارجية" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
   { slug: "oils", name: "زيوت ومواد مضافة", icon: "Droplet", group: "parts" },
   { slug: "tires", name: "إطارات وجنوط", icon: "CircleDot", group: "parts" },
   { slug: "mobile-mechanic", name: "ميكانيكي متنقل", icon: "Wrench", group: "services" },
@@ -35,6 +56,169 @@ export const categories: CategoryDef[] = [
   { slug: "auto-electric", name: "فني كهربائي سيارات", icon: "Plug", group: "services" },
   { slug: "accident-cars", name: "سيارات بها حوادث", icon: "ShieldAlert", group: "special" },
   { slug: "vehicle-services", name: "خدمات وتقارير المركبات", icon: "FileText", group: "special" },
+  {
+    slug: "heavy-machinery",
+    name: "معدات ثقيلة وإنشائية",
+    icon: "Construction",
+    group: "equipment",
+    subcategories: [
+      { slug: "excavators", name: "حفارات" },
+      { slug: "bulldozers", name: "بلدوزرات" },
+      { slug: "wheel-loaders", name: "لوادر (شيولات)" },
+      { slug: "cranes", name: "رافعات (كرينات)" },
+      { slug: "road-equipment", name: "معدات طرق" },
+      { slug: "concrete-equipment", name: "معدات خرسانة" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "marine",
+    name: "مركبات بحرية",
+    icon: "Ship",
+    group: "vehicles",
+    subcategories: [
+      { slug: "boats", name: "قوارب" },
+      { slug: "jet-skis", name: "دراجات مائية" },
+      { slug: "marine-engines", name: "محركات بحرية" },
+      { slug: "fishing-boats", name: "قوارب صيد" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "caravans-trailers",
+    name: "كرفانات ومقطورات",
+    icon: "Caravan",
+    group: "vehicles",
+    subcategories: [
+      { slug: "motorhomes", name: "بيوت متنقلة" },
+      { slug: "camping-caravans", name: "كرفانات تخييم" },
+      { slug: "transport-trailers", name: "مقطورات نقل" },
+      { slug: "car-trailers", name: "مقطورات نقل سيارات" },
+      { slug: "containers", name: "حاويات شحن" },
+      { slug: "tanker-trailers", name: "مقطورات صهاريج" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "agricultural",
+    name: "معدات زراعية",
+    icon: "Tractor",
+    group: "equipment",
+    subcategories: [
+      { slug: "tractors", name: "جرارات زراعية" },
+      { slug: "harvesters", name: "حصادات" },
+      { slug: "irrigation", name: "معدات ري" },
+      { slug: "ag-machinery", name: "آلات زراعية" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "number-plates",
+    name: "لوحات أرقام مميزة",
+    icon: "RectangleHorizontal",
+    group: "special",
+    subcategories: [
+      { slug: "special-numbers", name: "أرقام مميزة" },
+      { slug: "premium", name: "لوحات فاخرة" },
+      { slug: "other", name: "لوحات أخرى" },
+    ],
+  },
+  {
+    slug: "e-mobility",
+    name: "سكوترات ودراجات كهربائية",
+    icon: "Zap",
+    group: "vehicles",
+    subcategories: [
+      { slug: "e-scooters", name: "سكوترات كهربائية" },
+      { slug: "e-bikes", name: "دراجات هوائية كهربائية" },
+      { slug: "e-motorcycles", name: "دراجات نارية كهربائية" },
+      { slug: "batteries", name: "بطاريات احتياطية" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "accessible-vehicles",
+    name: "مركبات ذوي الاحتياجات الخاصة",
+    icon: "Accessibility",
+    group: "vehicles",
+    subcategories: [
+      { slug: "wheelchair-accessible", name: "مركبات للكراسي المتحركة" },
+      { slug: "modified", name: "سيارات معدّلة" },
+      { slug: "adapted", name: "مركبات تنقّل مهيّأة" },
+      { slug: "equipment", name: "معدات وتجهيزات" },
+    ],
+  },
+  {
+    slug: "workshop-equipment",
+    name: "معدات ورش وفحص",
+    icon: "Wrench",
+    group: "equipment",
+    subcategories: [
+      { slug: "scanners", name: "أجهزة فحص كمبيوتر" },
+      { slug: "lifts", name: "روافع هيدروليكية" },
+      { slug: "compressors", name: "ضواغط هواء" },
+      { slug: "tools", name: "عدد ورش" },
+      { slug: "garage", name: "معدات كراجات" },
+      { slug: "tire-equipment", name: "معدات خدمة الإطارات" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "moto-bus-parts",
+    name: "قطع غيار دراجات نارية وحافلات",
+    icon: "Bike",
+    group: "parts",
+    subcategories: [
+      { slug: "moto-engine", name: "محركات وقطع دراجات نارية" },
+      { slug: "moto-body", name: "هيكل دراجات نارية" },
+      { slug: "moto-electrical", name: "كهرباء دراجات نارية" },
+      { slug: "bus-engine", name: "محركات وقطع حافلات" },
+      { slug: "bus-body", name: "هيكل حافلات" },
+      { slug: "other", name: "أخرى" },
+    ],
+  },
+  {
+    slug: "lighting",
+    name: "إضاءة السيارات",
+    icon: "Lightbulb",
+    group: "parts",
+    subcategories: [
+      { slug: "led", name: "إضاءة LED" },
+      { slug: "xenon", name: "زينون" },
+      { slug: "headlights", name: "مصابيح أمامية" },
+      { slug: "taillights", name: "مصابيح خلفية" },
+      { slug: "fog", name: "مصابيح ضباب" },
+      { slug: "interior-lighting", name: "إضاءة داخلية" },
+    ],
+  },
+  {
+    slug: "body-parts",
+    name: "قطع الهيكل الخارجي",
+    icon: "Car",
+    group: "parts",
+    subcategories: [
+      { slug: "doors", name: "أبواب" },
+      { slug: "bumpers", name: "صدامات" },
+      { slug: "mirrors", name: "مرايا" },
+      { slug: "glass", name: "زجاج ونوافذ" },
+      { slug: "fenders", name: "رفارف" },
+      { slug: "panels", name: "ألواح هيكل" },
+    ],
+  },
+  {
+    slug: "suspension-brakes",
+    name: "التعليق والفرامل",
+    icon: "Disc",
+    group: "parts",
+    subcategories: [
+      { slug: "shocks", name: "مساعدات" },
+      { slug: "arms", name: "مقصات وأذرع" },
+      { slug: "brake-discs", name: "أقراص فرامل" },
+      { slug: "brake-pads", name: "فحمات فرامل" },
+      { slug: "brake-systems", name: "أنظمة فرامل" },
+      { slug: "steering", name: "قطع التوجيه" },
+    ],
+  },
 ];
 
 export const listingCategories: string[] = categories.map((c) => c.name);
@@ -88,6 +272,11 @@ export const marketplaceSections = [
     title: "ورش وخدمات الصيانة",
     accent: "from-slate-800 to-slate-500",
     items: categories.filter((c) => c.group === "services"),
+  },
+  {
+    title: "معدات وآليات",
+    accent: "from-yellow-600 to-amber-400",
+    items: categories.filter((c) => c.group === "equipment"),
   },
   {
     title: "خدمات خاصة",
@@ -154,6 +343,12 @@ export const addListingConfigByGroup: Record<
     showVehicleSpecs: false,
     entityType: "listing",
   },
+  equipment: {
+    helper:
+      "أدخل بيانات المعدّة بوضوح: النوع، الماركة، الموديل، سنة الصنع، الحالة، السعر، المدينة، ورقم التواصل.",
+    showVehicleSpecs: false,
+    entityType: "listing",
+  },
 };
 
 /**
@@ -179,6 +374,10 @@ const addListingConfigBySlug: Partial<Record<string, Partial<AddListingCategoryC
       "أدخل بيانات الدراجة الهوائية: النوع (جبلية/سباق/مدينة/كهربائية)، الماركة، الحالة، السعر، والمدينة.",
     showVehicleSpecs: false,
   },
+  // أقسام المركبات الجديدة بحقولها الخاصة (لا وقود/ناقل/مسافة السيارات).
+  marine: { showVehicleSpecs: false },
+  "caravans-trailers": { showVehicleSpecs: false },
+  "e-mobility": { showVehicleSpecs: false },
 };
 
 /** يرجع إعدادات النموذج المناسبة لاسم القسم العربي. */

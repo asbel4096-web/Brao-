@@ -1,4 +1,4 @@
-import { categories, type CategoryDef } from "@/lib/categories";
+import { categories, type CategoryDef } from "./categories";
 
 /**
  * ============================================================
@@ -170,6 +170,124 @@ const F = {
       "شاشة لمس",
       "مثبت سرعة",
     ],
+  } as FieldDef,
+  descriptionOptional: {
+    key: "description",
+    label: "الوصف",
+    type: "textarea",
+    placeholder: "الحالة، الصيانة، أي ملاحظات تهمّ المشتري…",
+  } as FieldDef,
+  partTitle: {
+    key: "title",
+    label: "اسم القطعة",
+    type: "text",
+    required: true,
+  } as FieldDef,
+  operatingHours: { key: "operatingHours", label: "ساعات التشغيل", type: "number" } as FieldDef,
+  engineType: {
+    key: "engineType",
+    label: "نوع المحرك",
+    type: "select",
+    options: ["ديزل", "بنزين", "كهربائي", "هجين"],
+  } as FieldDef,
+  operatingWeight: { key: "operatingWeight", label: "وزن التشغيل (طن)", type: "number" } as FieldDef,
+  enginePower: { key: "enginePower", label: "قوة المحرك (حصان)", type: "number" } as FieldDef,
+  lengthMeters: { key: "lengthMeters", label: "الطول (متر)", type: "number" } as FieldDef,
+  axles: { key: "axles", label: "عدد المحاور", type: "number" } as FieldDef,
+  loadCapacity: { key: "loadCapacity", label: "السعة التحميلية (طن)", type: "number" } as FieldDef,
+  plateNumber: {
+    key: "plateNumber",
+    label: "رقم اللوحة",
+    type: "text",
+    required: true,
+  } as FieldDef,
+  plateType: {
+    key: "plateType",
+    label: "نوع اللوحة",
+    type: "select",
+    options: ["خصوصي", "نقل", "أجرة", "دراجة نارية"],
+  } as FieldDef,
+  plateCity: { key: "plateCity", label: "مدينة اللوحة", type: "city" } as FieldDef,
+  batteryCapacity: {
+    key: "batteryCapacity",
+    label: "سعة البطارية",
+    type: "text",
+    placeholder: "مثال: 48V 20Ah",
+  } as FieldDef,
+  rangeKm: { key: "rangeKm", label: "المدى (كم)", type: "number" } as FieldDef,
+  topSpeed: { key: "topSpeed", label: "السرعة القصوى (كم/س)", type: "number" } as FieldDef,
+  bodyType: {
+    key: "bodyType",
+    label: "نوع الهيكل",
+    type: "select",
+    options: [
+      "سيدان", "دفع رباعي", "كروس أوفر", "هاتشباك", "بيك أب", "كوبيه",
+      "كشف", "فان", "ميني فان", "ستيشن واغن",
+    ],
+  } as FieldDef,
+  importSource: {
+    key: "importSource",
+    label: "بلد الاستيراد",
+    type: "select",
+    options: ["خليجي", "أمريكي", "كندي", "أوروبي", "ياباني", "كوري", "صيني", "محلي", "أخرى"],
+  } as FieldDef,
+  registration: {
+    key: "registration",
+    label: "حالة الترخيص",
+    type: "select",
+    options: ["مسجلة", "غير مسجلة"],
+  } as FieldDef,
+  customsStatus: {
+    key: "customsStatus",
+    label: "حالة الجمرك",
+    type: "select",
+    options: ["جمرك مدفوع", "جمرك غير مدفوع", "ترانزيت"],
+  } as FieldDef,
+  paintStatus: {
+    key: "paintStatus",
+    label: "حالة الدهان",
+    type: "select",
+    options: ["وكالة (بدون دهان)", "رشّة", "دهان جزئي", "دهان كامل"],
+  } as FieldDef,
+  modificationType: {
+    key: "modificationType",
+    label: "نوع التعديل",
+    type: "select",
+    options: ["منحدر كرسي", "رافعة كرسي", "تحكم يدوي", "أخرى"],
+  } as FieldDef,
+  modificationNotes: {
+    key: "modificationNotes",
+    label: "ملاحظات التعديل",
+    type: "textarea",
+  } as FieldDef,
+  technicalSpecs: {
+    key: "technicalSpecs",
+    label: "المواصفات الفنية",
+    type: "textarea",
+  } as FieldDef,
+  compatibleBrand: {
+    key: "compatibleBrand",
+    label: "الماركة المتوافقة",
+    type: "text",
+    placeholder: "مثال: تويوتا",
+  } as FieldDef,
+  compatibleModel: {
+    key: "compatibleModel",
+    label: "الموديل المتوافق",
+    type: "text",
+    placeholder: "مثال: كامري",
+  } as FieldDef,
+  compatibleYear: {
+    key: "compatibleYear",
+    label: "سنة التوافق",
+    type: "text",
+    placeholder: "مثال: 2015-2020",
+  } as FieldDef,
+  originalAftermarket: {
+    key: "originalAftermarket",
+    label: "أصلي / تجاري",
+    type: "select",
+    options: ["أصلي", "تجاري (Aftermarket)"],
   } as FieldDef,
   address: {
     key: "address",
@@ -450,6 +568,72 @@ const BICYCLE_FIELDS: FieldDef[] = [
   F.phone,
 ];
 
+/* ===== الأقسام الجديدة (مطابقة لحقول التطبيق — تُفحص في tests/categories) ===== */
+
+const HEAVY_MACHINERY_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.year, F.operatingHours, F.condition,
+  F.engineType, F.operatingWeight, F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const MARINE_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.year, F.enginePower, F.lengthMeters,
+  F.condition, F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const CARAVANS_TRAILERS_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.year, F.condition, F.axles, F.loadCapacity,
+  F.lengthMeters, F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const AGRICULTURAL_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.year, F.enginePower, F.operatingHours,
+  F.condition, F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const NUMBER_PLATES_FIELDS: FieldDef[] = [
+  F.title, F.plateNumber, F.plateType, F.plateCity, F.descriptionOptional,
+  F.price, F.phone,
+];
+
+const E_MOBILITY_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.year, F.condition, F.batteryCapacity,
+  F.rangeKm, F.topSpeed, F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const ACCESSIBLE_VEHICLES_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.condition, F.year,
+  { key: "mileage", label: "المسافة المقطوعة", type: "number" },
+  F.bodyType,
+  { key: "engine", label: "حجم المحرك (لتر)", type: "text", placeholder: "مثال: 2.5" },
+  {
+    key: "fuel",
+    label: "نوع الوقود",
+    type: "select",
+    options: ["بنزين", "ديزل", "كهرباء", "هجين"],
+  },
+  {
+    key: "transmission",
+    label: "ناقل الحركة",
+    type: "select",
+    options: ["أوتوماتيك", "عادي"],
+  },
+  F.color, F.importSource, F.registration, F.vin, F.customsStatus,
+  F.paintStatus, F.features, F.modificationType, F.modificationNotes,
+  F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+const WORKSHOP_EQUIPMENT_FIELDS: FieldDef[] = [
+  F.title, F.brand, F.model, F.condition, F.technicalSpecs,
+  F.descriptionOptional, F.price, F.city, F.phone,
+];
+
+/* قطع الدراجات النارية والحافلات + الإضاءة + الهيكل + التعليق والفرامل */
+const NEW_PARTS_FIELDS: FieldDef[] = [
+  F.partTitle, F.compatibleBrand, F.compatibleModel, F.compatibleYear,
+  F.condition, F.originalAftermarket, F.descriptionOptional, F.price,
+  F.city, F.phone,
+];
+
 const BY_SLUG: Record<string, Omit<CategoryFieldConfig, "slug">> = {
   // مركبات
   cars: { fields: VEHICLE_FIELDS, entityType: "listing", homeBucket: "cars" },
@@ -501,6 +685,20 @@ const BY_SLUG: Record<string, Omit<CategoryFieldConfig, "slug">> = {
     entityType: "listing",
     homeBucket: "special",
   },
+
+  // أقسام جديدة
+  "heavy-machinery": { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "special" },
+  marine: { fields: MARINE_FIELDS, entityType: "listing", homeBucket: "special" },
+  "caravans-trailers": { fields: CARAVANS_TRAILERS_FIELDS, entityType: "listing", homeBucket: "special" },
+  agricultural: { fields: AGRICULTURAL_FIELDS, entityType: "listing", homeBucket: "special" },
+  "number-plates": { fields: NUMBER_PLATES_FIELDS, entityType: "listing", homeBucket: "special" },
+  "e-mobility": { fields: E_MOBILITY_FIELDS, entityType: "listing", homeBucket: "special" },
+  "accessible-vehicles": { fields: ACCESSIBLE_VEHICLES_FIELDS, entityType: "listing", homeBucket: "special" },
+  "workshop-equipment": { fields: WORKSHOP_EQUIPMENT_FIELDS, entityType: "listing", homeBucket: "special" },
+  "moto-bus-parts": { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
+  lighting: { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
+  "body-parts": { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
+  "suspension-brakes": { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
 };
 
 /** إعداد افتراضي حسب group لأي قسم غير مذكور صراحةً. */
@@ -508,6 +706,8 @@ function defaultForGroup(group: CategoryDef["group"]): Omit<CategoryFieldConfig,
   switch (group) {
     case "vehicles":
       return { fields: VEHICLE_FIELDS, entityType: "listing", homeBucket: "cars" };
+    case "equipment":
+      return { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "special" };
     case "parts":
       return { fields: PARTS_FIELDS, entityType: "listing", homeBucket: "parts" };
     case "services":

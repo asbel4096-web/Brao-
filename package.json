@@ -9,6 +9,7 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "test:reels": "tsc -p tsconfig.reels-unit.json && node --test tests/reels/",
+    "test:categories": "tsc -p tsconfig.categories-unit.json && node --test .categories-unit-build/tests/categories/",
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios"
