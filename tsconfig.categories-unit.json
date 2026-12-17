@@ -25,6 +25,7 @@
     "tests/categories/add-listing-payload.test.ts",
     "lib/listings-query.ts",
     "lib/category-mapping.ts",
-    "tests/categories/listings-query.test.ts"
+    "tests/categories/listings-query.test.ts",
+    "tests/categories/admin-subcategory-filter.test.ts"
   ]
 }
