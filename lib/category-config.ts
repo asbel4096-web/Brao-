@@ -61,6 +61,7 @@ export type HomeBucket =
   | "cars"
   | "motorcycles"
   | "bicycles"
+  | "equipment"
   | "parts"
   | "services"
   | "tow"
@@ -687,14 +688,14 @@ const BY_SLUG: Record<string, Omit<CategoryFieldConfig, "slug">> = {
   },
 
   // أقسام جديدة
-  "heavy-machinery": { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "special" },
+  "heavy-machinery": { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "equipment" },
   marine: { fields: MARINE_FIELDS, entityType: "listing", homeBucket: "special" },
   "caravans-trailers": { fields: CARAVANS_TRAILERS_FIELDS, entityType: "listing", homeBucket: "special" },
-  agricultural: { fields: AGRICULTURAL_FIELDS, entityType: "listing", homeBucket: "special" },
+  agricultural: { fields: AGRICULTURAL_FIELDS, entityType: "listing", homeBucket: "equipment" },
   "number-plates": { fields: NUMBER_PLATES_FIELDS, entityType: "listing", homeBucket: "special" },
   "e-mobility": { fields: E_MOBILITY_FIELDS, entityType: "listing", homeBucket: "special" },
   "accessible-vehicles": { fields: ACCESSIBLE_VEHICLES_FIELDS, entityType: "listing", homeBucket: "special" },
-  "workshop-equipment": { fields: WORKSHOP_EQUIPMENT_FIELDS, entityType: "listing", homeBucket: "special" },
+  "workshop-equipment": { fields: WORKSHOP_EQUIPMENT_FIELDS, entityType: "listing", homeBucket: "equipment" },
   "moto-bus-parts": { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
   lighting: { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
   "body-parts": { fields: NEW_PARTS_FIELDS, entityType: "listing", homeBucket: "parts" },
@@ -707,7 +708,7 @@ function defaultForGroup(group: CategoryDef["group"]): Omit<CategoryFieldConfig,
     case "vehicles":
       return { fields: VEHICLE_FIELDS, entityType: "listing", homeBucket: "cars" };
     case "equipment":
-      return { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "special" };
+      return { fields: HEAVY_MACHINERY_FIELDS, entityType: "listing", homeBucket: "equipment" };
     case "parts":
       return { fields: PARTS_FIELDS, entityType: "listing", homeBucket: "parts" };
     case "services":

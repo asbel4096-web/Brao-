@@ -15,6 +15,8 @@ import { db } from "@/lib/firebase";
 import type { Listing } from "@/lib/types";
 import { DynamicListingCard } from "@/components/cards/dynamic-listing-card";
 import { resolveCategorySlug } from "@/lib/categories";
+import { isCategoryVisible } from "@/lib/category-settings";
+import { useCategorySettings } from "@/hooks/useCategorySettings";
 
 /**
  * ============================================================
@@ -82,6 +84,7 @@ function toMs(v: any): number {
 
 export function DynamicCategorySections() {
   const [groups, setGroups] = useState<Group[] | null>(null);
+  const settings = useCategorySettings();
 
   useEffect(() => {
     // كاش جلسة
@@ -182,11 +185,16 @@ export function DynamicCategorySections() {
     );
   }
 
-  if (groups.length === 0) return null;
+  // الأقسام التي أخفاها الأدمن لا تظهر في الرئيسية (الإعلانات القديمة ببقاء الرابط المباشر).
+  // فئة غير معروفة في التصنيف (قديمة) تبقى ظاهرة كما كانت.
+  const shown = groups.filter(
+    (g) => !resolveCategorySlug(g.name) || isCategoryVisible(g.name, settings)
+  );
+  if (shown.length === 0) return null;
 
   return (
     <>
-      {groups.map((g, idx) => (
+      {shown.map((g, idx) => (
         <CategorySection key={g.name} group={g} eager={idx === 0} />
       ))}
     </>

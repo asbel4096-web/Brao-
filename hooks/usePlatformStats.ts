@@ -11,6 +11,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { PARTS_STATS_CATEGORIES } from "@/lib/category-mapping";
 
 export interface PlatformStatsData {
   cars: number;
@@ -25,14 +26,8 @@ interface State {
   error: boolean;
 }
 
-// فئات قطع الغيار (كما تُخزَّن في حقل category بالاسم العربي).
-const PARTS_CATEGORIES = [
-  "قطع غيار سيارات",
-  "قطع غيار شاحنات",
-  "قطع غيار كهربائية",
-  "قطع غيار مستعملة",
-  "كماليات سيارات",
-];
+// فئات قطع الغيار (كما تُخزَّن في حقل category بالاسم العربي) — مصدر واحد في category-mapping.
+const PARTS_CATEGORIES = PARTS_STATS_CATEGORIES;
 
 const CACHE_KEY = "bratsho:platform-stats:v1";
 const CACHE_TTL = 10 * 60 * 1000; // 10 دقائق

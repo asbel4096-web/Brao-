@@ -3,6 +3,7 @@
 import type { Listing } from "@/lib/types";
 import { getCategoryConfig, type HomeBucket } from "@/lib/category-config";
 import { fuelTypes, transmissionTypes } from "@/lib/categories";
+import { fieldDrivenFilterDefs } from "@/lib/listings-query";
 
 /**
  * ============================================================
@@ -73,6 +74,10 @@ export function filtersForCategory(categoryNameOrSlug: string): DynamicFilterDef
       { key: "available24h", label: "خدمة 24 ساعة", type: "toggle" },
     ];
   }
+
+  // الأقسام الجديدة: الفلاتر من حقول القسم نفسها (select + السنة) لا من الدلو.
+  const driven = fieldDrivenFilterDefs(slug);
+  if (driven.length > 0) return driven;
 
   // فلاتر حسب نوع الدلو (bucket)
   if (bucket === "cars") {

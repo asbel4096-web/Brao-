@@ -22,6 +22,9 @@
     "lib/listing-payload.ts",
     "lib/category-settings.ts",
     "tests/categories/taxonomy.test.ts",
-    "tests/categories/add-listing-payload.test.ts"
+    "tests/categories/add-listing-payload.test.ts",
+    "lib/listings-query.ts",
+    "lib/category-mapping.ts",
+    "tests/categories/listings-query.test.ts"
   ]
 }
