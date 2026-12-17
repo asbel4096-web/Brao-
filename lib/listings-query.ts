@@ -57,11 +57,24 @@ export function shouldAutoFill(s: {
   loading: boolean;
   clientFiltersActive: boolean;
   autoFills: number;
+  /** فشل آخر جلب: لا إعادة محاولة تلقائية (المستخدم يعيد يدوياً). */
+  failed?: boolean;
 }): boolean {
-  if (s.loading || !s.hasMore) return false;
+  if (s.loading || !s.hasMore || s.failed) return false;
   if (s.visibleCount >= MIN_VISIBLE_BEFORE_AUTOFILL) return false;
   return !s.clientFiltersActive || s.autoFills < MAX_AUTO_FILLS;
 }
+
+/** تلميح «الفلاتر على المحمَّل فقط»: عند فلاتر عميل أو ترتيب غير الافتراضي (الترتيب يعمل على الصفحات المحمَّلة). */
+export function showLoadedOnlyHint(s: {
+  clientFiltersActive: boolean;
+  sort: string;
+}): boolean {
+  return s.clientFiltersActive || s.sort !== "newest";
+}
+
+export const LOAD_ERROR_MESSAGE = "تعذّر تحميل الإعلانات، حاول مرة أخرى";
+export const LOAD_MORE_ERROR_MESSAGE = "تعذّر تحميل المزيد";
 
 /* ---------- فلاتر/مواصفات مشتقّة من حقول القسم (الأقسام الجديدة) ---------- */
 

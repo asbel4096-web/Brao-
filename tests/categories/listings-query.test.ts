@@ -7,6 +7,9 @@ import {
   fieldDrivenSpecs,
   isFieldDriven,
   MAX_AUTO_FILLS,
+  showLoadedOnlyHint,
+  LOAD_ERROR_MESSAGE,
+  LOAD_MORE_ERROR_MESSAGE,
 } from "../../lib/listings-query";
 import {
   getHomeBuckets,
@@ -162,4 +165,23 @@ test("field-driven specs show only filled field values", () => {
   );
   assert.deepEqual(fieldDrivenSpecs("cars", { year: 2020 }), []);
   assert.deepEqual(fieldDrivenSpecs("marine", {}), []);
+});
+
+test("auto-fill never retries after a failed fetch", () => {
+  assert.equal(
+    shouldAutoFill({ visibleCount: 0, hasMore: true, loading: false, clientFiltersActive: false, autoFills: 0, failed: true }),
+    false
+  );
+});
+
+test("loaded-only hint shows with client filters or a non-default sort", () => {
+  assert.equal(showLoadedOnlyHint({ clientFiltersActive: false, sort: "newest" }), false);
+  assert.equal(showLoadedOnlyHint({ clientFiltersActive: true, sort: "newest" }), true);
+  assert.equal(showLoadedOnlyHint({ clientFiltersActive: false, sort: "price_asc" }), true);
+  assert.equal(showLoadedOnlyHint({ clientFiltersActive: false, sort: "price_desc" }), true);
+});
+
+test("public error messages are fixed Arabic strings", () => {
+  assert.equal(LOAD_ERROR_MESSAGE, "تعذّر تحميل الإعلانات، حاول مرة أخرى");
+  assert.equal(LOAD_MORE_ERROR_MESSAGE, "تعذّر تحميل المزيد");
 });

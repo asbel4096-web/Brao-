@@ -55,6 +55,9 @@ import {
 import {
   buildListingsQueryParts,
   shouldAutoFill,
+  showLoadedOnlyHint,
+  LOAD_ERROR_MESSAGE,
+  LOAD_MORE_ERROR_MESSAGE,
 } from "@/lib/listings-query";
 
 const MAX_LISTINGS = 200;
@@ -238,8 +241,11 @@ function ListingsContent() {
         });
       } catch (err: any) {
         if (id !== reqRef.current) return;
-        setPageError(err?.message || "تعذّر تحميل الإعلانات.");
-        setHasMore(false);
+        // لا نعرض رسالة Firebase الخام للعامّة؛ نسجّل الكود فقط.
+        console.warn("listings page load failed", err?.code);
+        setPageError(reset ? LOAD_ERROR_MESSAGE : LOAD_MORE_ERROR_MESSAGE);
+        // فشل «تحميل المزيد» يُبقي hasMore لتعاد المحاولة.
+        if (reset) setHasMore(false);
       } finally {
         if (id === reqRef.current) {
           busyRef.current = false;
@@ -365,12 +371,13 @@ function ListingsContent() {
         loading: pageLoading,
         clientFiltersActive,
         autoFills,
+        failed: !!pageError,
       })
     ) {
       setAutoFills((n) => n + 1);
       loadMore();
     }
-  }, [serverMode, filtered.length, hasMore, pageLoading, clientFiltersActive, autoFills, loadMore]);
+  }, [serverMode, filtered.length, hasMore, pageLoading, clientFiltersActive, autoFills, pageError, loadMore]);
 
   // تسجيل عمليات البحث التي لا تُرجع نتائج (لرؤى الأدمن — ماذا يطلب الناس
   // ولا يجدونه). يُسجَّل صامتاً عبر API (Admin SDK) بلا قواعد إضافية.
@@ -763,7 +770,16 @@ function ListingsContent() {
                 dark:text-rose-300
               "
             >
-              {loadError}
+              <p>{loadError}</p>
+              {serverMode && (
+                <button
+                  type="button"
+                  onClick={() => void fetchPage(true)}
+                  className="btn-secondary mt-3"
+                >
+                  إعادة المحاولة
+                </button>
+              )}
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState onClear={clearAll} />
@@ -778,7 +794,12 @@ function ListingsContent() {
           {/* تحميل المزيد (وضع القسم): يدوي، والفلاتر تُطبَّق على ما حُمّل فقط */}
           {serverMode && !isLoading && !loadError && hasMore && (
             <div className="mt-5 flex flex-col items-center gap-2">
-              {clientFiltersActive && (
+              {pageError && (
+                <p className="text-center text-xs font-bold text-rose-600 dark:text-rose-400">
+                  {pageError}
+                </p>
+              )}
+              {showLoadedOnlyHint({ clientFiltersActive, sort }) && (
                 <p className="text-center text-xs text-slate-500 dark:text-slate-400">
                   الفلاتر تُطبَّق على الإعلانات المحمَّلة فقط — حمّل المزيد للبحث في نتائج أقدم.
                 </p>
@@ -789,7 +810,7 @@ function ListingsContent() {
                 disabled={pageLoading}
                 className="btn-secondary min-w-[160px] disabled:opacity-60"
               >
-                {pageLoading ? "جارٍ التحميل..." : "تحميل المزيد"}
+                {pageLoading ? "جارٍ التحميل..." : pageError ? "إعادة المحاولة" : "تحميل المزيد"}
               </button>
             </div>
           )}
