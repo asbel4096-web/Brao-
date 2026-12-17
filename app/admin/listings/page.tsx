@@ -11,7 +11,7 @@ import { createNotification } from "@/lib/notifications";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { formatPrice, timeAgo } from "@/lib/utils";
-import { categories } from "@/lib/categories";
+import { categories, resolveCategoryName } from "@/lib/categories";
 import {
   NO_SUBCATEGORY,
   filterBySubcategory,
@@ -53,7 +53,7 @@ function AdminListingsPageContent() {
   }, []);
 
   const byStatus = filter === "all" ? items : items.filter((i) => i.status === filter);
-  const byCategory = catFilter ? byStatus.filter((i) => i.category === catFilter) : byStatus;
+  const byCategory = catFilter ? byStatus.filter((i) => resolveCategoryName(i.category) === catFilter) : byStatus;
   const subOptions = catFilter ? subcategoriesOf(catFilter) : [];
   const filtered = subOptions.length > 0 ? filterBySubcategory(byCategory, subFilter) : byCategory;
 
