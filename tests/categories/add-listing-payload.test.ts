@@ -159,6 +159,19 @@ test("plate document path and validation", () => {
   assert.ok(validatePlateDoc({ type: "image/jpeg", size: 0 }));
 });
 
+test("plate document: HEIC/HEIF rejected with the invalid-type error", () => {
+  const typeErr = "نوع الصورة غير مدعوم (المسموح: JPG أو PNG أو WebP).";
+  assert.equal(validatePlateDoc({ type: "image/heic", size: 1000 }), typeErr);
+  assert.equal(validatePlateDoc({ type: "image/heif", size: 1000 }), typeErr);
+  assert.equal(validatePlateDoc({ type: "image/webp", size: 1000 }), null);
+  assert.equal(validatePlateDoc({ type: "image/jpeg", size: 1000 }), null);
+});
+
+test("plate document size boundary matches storage (size < 15 MiB)", () => {
+  assert.equal(validatePlateDoc({ type: "image/jpeg", size: 15728640 }), PLATE_DOC_TOO_LARGE);
+  assert.equal(validatePlateDoc({ type: "image/jpeg", size: 15728639 }), null);
+});
+
 test("e-mobility hint for bicycles and motorcycles only", () => {
   assert.equal(EBIKE_HINT, "للدراجات الكهربائية اختر قسم سكوترات ودراجات كهربائية");
   assert.equal(showsEbikeHint("دراجات هوائية"), true);

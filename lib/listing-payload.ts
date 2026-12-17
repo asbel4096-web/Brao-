@@ -363,11 +363,15 @@ export const PLATE_DOC_ERROR = "أرفق صورة وثيقة الملكية";
 export const PLATE_DOC_TOO_LARGE = "حجم الصورة يجب أن يكون أقل من 15 ميغابايت";
 export const PLATE_DOC_MAX_BYTES = 15 * 1024 * 1024;
 
-const PLATE_DOC_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+// JPG/PNG/WebP فقط: الموقع يرفع الملف كما هو، وHEIC/HEIF لا تُعرض في Chrome (لوحة الإدارة).
+const PLATE_DOC_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-/** تحقّق صورة الوثيقة بنفس ترتيب التطبيق: الحجم أولاً ثم النوع ثم الملف الفارغ. */
+/**
+ * تحقّق صورة الوثيقة بنفس ترتيب التطبيق: الحجم أولاً ثم النوع ثم الملف الفارغ.
+ * الحجم: قاعدة Storage هي size < 15 MiB، لذا 15 MiB بالضبط مرفوضة (>=).
+ */
 export function validatePlateDoc(file: { type: string; size: number }): string | null {
-  if (file.size > PLATE_DOC_MAX_BYTES) return PLATE_DOC_TOO_LARGE;
+  if (file.size >= PLATE_DOC_MAX_BYTES) return PLATE_DOC_TOO_LARGE;
   if (!PLATE_DOC_TYPES.includes((file.type || "").toLowerCase())) {
     return "نوع الصورة غير مدعوم (المسموح: JPG أو PNG أو WebP).";
   }
