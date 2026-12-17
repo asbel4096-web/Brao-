@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { approveTopupRequest, MoneyError, type ApproveTopupResult } from "@/lib/wallet/server-money";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -49,82 +50,13 @@ export async function POST(
   const app = getAdminApp();
   const fs = getAdminFirestore(app);
 
-  const reqRef = fs.collection("topupRequests").doc(requestId);
-
-  let txData: {
-    userId: string;
-    amount: number;
-    balanceBefore: number;
-    balanceAfter: number;
-    txId: string;
-  };
-
+  // Phase 0 (2026-12-17): one transaction + no approving a top-up into your own wallet.
+  let txData: ApproveTopupResult;
   try {
-    txData = await fs.runTransaction(async (tx) => {
-      const reqSnap = await tx.get(reqRef);
-      if (!reqSnap.exists) throw new Error("الطلب غير موجود");
-
-      const reqData = reqSnap.data() || {};
-      if (reqData.status !== "pending") {
-        throw new Error(`الطلب ليس قيد المراجعة (الحالة: ${reqData.status})`);
-      }
-
-      const userId = reqData.userId as string;
-      const amount = Number(reqData.amount) || 0;
-      if (amount <= 0) throw new Error("مبلغ غير صالح");
-
-      const userRef = fs.collection("users").doc(userId);
-      const userSnap = await tx.get(userRef);
-      if (!userSnap.exists) throw new Error("المستخدم غير موجود");
-
-      const userData = userSnap.data() || {};
-      const balanceBefore = Number(userData.balance) || 0;
-      const balanceAfter = balanceBefore + amount;
-
-      // walletTransactions
-      const walletTxRef = fs.collection("walletTransactions").doc();
-      tx.set(walletTxRef, {
-        userId,
-        amount,
-        type: "credit",
-        reason: `شحن رصيد - ${reqData.paymentMethodLabel || reqData.paymentMethod}`,
-        balanceAfter,
-        createdBy: caller.uid,
-        createdByEmail: caller.email,
-        metadata: {
-          topupRequestId: requestId,
-          paymentMethod: reqData.paymentMethod,
-          contactNumber: reqData.contactNumber,
-        },
-        createdAt: FieldValue.serverTimestamp(),
-      });
-
-      // users update
-      tx.update(userRef, {
-        balance: balanceAfter,
-        walletUpdatedAt: FieldValue.serverTimestamp(),
-      });
-
-      // request update
-      tx.update(reqRef, {
-        status: "approved",
-        reviewedBy: caller.uid,
-        reviewedByEmail: caller.email,
-        reviewedAt: FieldValue.serverTimestamp(),
-        reviewNote: note,
-        txId: walletTxRef.id,
-      });
-
-      return {
-        userId,
-        amount,
-        balanceBefore,
-        balanceAfter,
-        txId: walletTxRef.id,
-      };
-    });
+    txData = await approveTopupRequest(fs, caller, requestId, note);
   } catch (err: any) {
-    return jsonError(err?.message || "فشلت الموافقة", 400);
+    const status = err instanceof MoneyError ? err.status : 400;
+    return jsonError(err?.message || "فشلت الموافقة", status);
   }
 
   // Notification (خارج الـtransaction، best-effort)

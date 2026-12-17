@@ -1,4 +1,5 @@
 "use client";
+import { newIdempotencyKey } from "@/lib/wallet/idempotency-client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -286,7 +287,7 @@ export default function AdsManagerPage() {
               extendFor,
               "/api/wallet/boost/extend",
               `تم تمديد الحملة +${days} يوم ✨`,
-              { days }
+              { days, idempotencyKey: newIdempotencyKey() }
             )
           }
         />

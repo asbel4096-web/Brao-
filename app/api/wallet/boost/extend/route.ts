@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertNotReplay, idempotencyRef, parseIdempotencyKey, rememberResponse, Replay } from "@/lib/wallet/server-money";
 import {
   getAdminApp,
   getAdminFirestore,
@@ -55,6 +56,21 @@ export async function POST(request: Request) {
   const ext = getExtension(Number(body.days));
   if (!ext) return jsonError("عدد أيام غير صالح (المتاح: 3، 7، 15، 30)", 400);
 
+  // Phase 0 (2026-12-17): extending is a paid boost, so it obeys the same switch as buying one.
+  const flagSnap = await fs.collection("featureFlags").doc("boosts").get();
+  if (!flagSnap.exists || flagSnap.data()?.enabled !== true) {
+    return jsonError("خدمة التمويل غير مفعَّلة حالياً", 403);
+  }
+
+  // Phase 0 (2026-12-17): optional idempotency key -> a retry returns the first result, never a 2nd charge.
+  let idemRef: ReturnType<typeof idempotencyRef> | null = null;
+  try {
+    const idemKey = parseIdempotencyKey(request, body);
+    if (idemKey) idemRef = idempotencyRef(fs, "boost_extend", uid, idemKey);
+  } catch (err: any) {
+    return jsonError(err?.message || "مفتاح العملية غير صالح", err?.status || 400);
+  }
+
   const userRef = fs.collection("users").doc(uid);
   const listingRef = fs.collection("listings").doc(listingId);
   const txRef = fs.collection("walletTransactions").doc();
@@ -63,6 +79,7 @@ export async function POST(request: Request) {
 
   try {
     result = await fs.runTransaction(async (tx) => {
+      await assertNotReplay(tx, idemRef, uid);
       const [userSnap, listingSnap] = await Promise.all([
         tx.get(userRef),
         tx.get(listingRef),
@@ -130,6 +147,11 @@ export async function POST(request: Request) {
       }
 
       tx.update(listingRef, updates);
+      rememberResponse(tx, idemRef, uid, "boost_extend", {
+        ok: true,
+        addedDays: ext.days,
+        balanceAfter: newBalance,
+      });
 
       return {
         balanceAfter: newBalance,
@@ -138,6 +160,7 @@ export async function POST(request: Request) {
       };
     });
   } catch (err: any) {
+    if (err instanceof Replay) return NextResponse.json(err.response);
     return jsonError(err?.message || "فشل التمديد", 400);
   }
 

@@ -11,6 +11,7 @@ import {
   TRANSACTION_TYPES,
   type TransactionType,
 } from "@/lib/wallet/types";
+import { adjustWalletBalance, MoneyError, SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -56,6 +57,8 @@ export async function POST(
 
   const targetUid = params.uid;
   if (!targetUid) return jsonError("Missing user id", 400);
+  // Phase 0 (2026-12-17): staff never adjust their own balance.
+  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
 
   let body: {
     amount?: number;
@@ -104,59 +107,12 @@ export async function POST(
   // 3) Transaction (atomic)
   const app = getAdminApp();
   const fs = getAdminFirestore(app);
-  const userRef = fs.collection("users").doc(targetUid);
-  const txRef = fs.collection("walletTransactions").doc();
-
-  let resultData: {
-    balanceBefore: number;
-    balanceAfter: number;
-    txId: string;
-  };
-
+  let resultData: { balanceBefore: number; balanceAfter: number; txId: string };
   try {
-    resultData = await fs.runTransaction(async (tx) => {
-      const userSnap = await tx.get(userRef);
-      if (!userSnap.exists) {
-        throw new Error("المستخدم غير موجود");
-      }
-      const userData = userSnap.data() || {};
-      const currentBalance = Number(userData.balance) || 0;
-      const newBalance = currentBalance + amount;
-
-      // فحص: لا رصيد سالب
-      if (newBalance < 0) {
-        throw new Error(
-          `الرصيد غير كافٍ. الحالي: ${currentBalance} BC، المطلوب: ${Math.abs(amount)} BC`
-        );
-      }
-
-      // كتابة المعاملة
-      tx.set(txRef, {
-        userId: targetUid,
-        amount,
-        type,
-        reason,
-        balanceAfter: newBalance,
-        createdBy: caller.uid,
-        createdByEmail: caller.email,
-        metadata,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-
-      // تحديث الرصيد + counter
-      tx.update(userRef, {
-        balance: newBalance,
-        walletUpdatedAt: FieldValue.serverTimestamp(),
-      });
-
-      return {
-        balanceBefore: currentBalance,
-        balanceAfter: newBalance,
-        txId: txRef.id,
-      };
-    });
+    resultData = await adjustWalletBalance(fs, caller, targetUid, amount, type, reason, metadata);
   } catch (err: any) {
-    return jsonError(err?.message || "فشل تعديل الرصيد", 400);
+    const status = err instanceof MoneyError ? err.status : 400;
+    return jsonError(err?.message || "فشل تعديل الرصيد", status);
   }
 
   // 4) Log

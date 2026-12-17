@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { rejectTopupRequest, MoneyError } from "@/lib/wallet/server-money";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -51,22 +52,15 @@ export async function POST(
   const app = getAdminApp();
   const fs = getAdminFirestore(app);
 
-  const reqRef = fs.collection("topupRequests").doc(requestId);
-  const reqSnap = await reqRef.get();
-  if (!reqSnap.exists) return jsonError("الطلب غير موجود", 404);
-
-  const reqData = reqSnap.data() || {};
-  if (reqData.status !== "pending") {
-    return jsonError(`الطلب ليس قيد المراجعة (الحالة: ${reqData.status})`, 400);
+  // Phase 0 (2026-12-17): read + update in ONE transaction, so an approve landing at the same
+  // moment can never leave a request marked "rejected" whose money was credited.
+  let reqData: { userId: string; amount: number };
+  try {
+    reqData = await rejectTopupRequest(fs, caller, requestId, reason);
+  } catch (err: any) {
+    const status = err instanceof MoneyError ? err.status : 400;
+    return jsonError(err?.message || "فشل الرفض", status);
   }
-
-  await reqRef.update({
-    status: "rejected",
-    reviewedBy: caller.uid,
-    reviewedByEmail: caller.email,
-    reviewedAt: FieldValue.serverTimestamp(),
-    reviewNote: reason,
-  });
 
   // Notification
   try {

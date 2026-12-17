@@ -13,6 +13,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { PendingKeys } from "@/lib/wallet/idempotency-client";
 import { useWallet } from "@/hooks/wallet/use-wallet";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { useToast } from "@/contexts/ToastContext";
@@ -64,6 +65,9 @@ const SERVICE_ICONS: Record<BoostServiceKey, any> = {
   vip: Crown,
   urgent: Zap,
 };
+
+// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
+const purchaseKeys = new PendingKeys();
 
 export function BoostSheet({
   open,
@@ -141,6 +145,7 @@ export function BoostSheet({
     setBuying(serviceKey);
     try {
       const idToken = await auth.currentUser?.getIdToken();
+      const keyName = `boost:${listingId}:${serviceKey}`;
       const res = await fetch("/api/wallet/boost/purchase", {
         method: "POST",
         headers: {
@@ -150,8 +155,10 @@ export function BoostSheet({
         body: JSON.stringify({
           listingId,
           service: serviceKey,
+          idempotencyKey: purchaseKeys.get(keyName),
         }),
       });
+      purchaseKeys.settle(keyName); // the server answered
       const data = await res.json();
       if (!res.ok || !data.ok) {
         toast.error(data.error || "فشل الشراء");

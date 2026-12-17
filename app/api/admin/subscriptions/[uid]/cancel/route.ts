@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -40,6 +41,8 @@ export async function POST(
 
   const targetUid = params.uid;
   if (!targetUid) return jsonError("Missing user id", 400);
+  // Phase 0 (2026-12-17): staff never grant, cancel or refund their own subscription.
+  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
 
   let body: { reason?: string; refund?: boolean } = {};
   try {
@@ -88,6 +91,13 @@ export async function POST(
       const userSnap = await tx.get(userRef);
       if (!userSnap.exists) throw new Error("المستخدم غير موجود");
 
+      // Phase 0 (2026-12-17): the charge is refunded once only (re-read inside the transaction).
+      const chargeRef = lastTxId ? fs.collection("walletTransactions").doc(lastTxId) : null;
+      const chargeSnap = chargeRef ? await tx.get(chargeRef) : null;
+      if (wantRefund && refundAmount > 0 && chargeSnap?.data()?.refunded === true) {
+        throw new Error("تم استرداد هذا الاشتراك مسبقاً");
+      }
+
       const userData = userSnap.data() || {};
       beforeStatus = userData.verificationStatus || null;
       beforeUntil = userData.verifiedUntil?.toMillis?.() || null;
@@ -108,6 +118,13 @@ export async function POST(
           metadata: { refundFor: lastTxId },
           createdAt: FieldValue.serverTimestamp(),
         });
+        if (chargeRef) {
+          tx.update(chargeRef, {
+            refunded: true,
+            refundTxId: refundTxRef.id,
+            refundedAt: FieldValue.serverTimestamp(),
+          });
+        }
         tx.update(userRef, {
           balance: newBalance,
           walletUpdatedAt: FieldValue.serverTimestamp(),

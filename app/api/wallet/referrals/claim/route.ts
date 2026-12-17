@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MoneyError, readDailySlot, takeDailySlot } from "@/lib/wallet/server-money";
 import {
   getAdminApp,
   getAdminFirestore,
@@ -222,6 +223,8 @@ export async function POST(request: Request) {
 
   try {
     await fs.runTransaction(async (tx) => {
+      // Phase 0 (2026-12-17): the referrer's daily limit is counted here, so parallel claims cannot pass it.
+      const slot = await readDailySlot(tx, fs, "web_referral_reward", referrerUid, MAX_REFERRALS_PER_DAY, "rate_limit");
       // إعادة قراءة كل شيء
       const [u1, u2, ref] = await Promise.all([
         tx.get(userRef),         // المُحال
@@ -287,6 +290,8 @@ export async function POST(request: Request) {
         referralsCount: (Number(u2.data()?.referralsCount) || 0) + 1,
       });
 
+      takeDailySlot(tx, slot, "web_referral_reward", referrerUid);
+
       // تحديث referral doc
       tx.update(referralRef, {
         status: "completed",
@@ -297,6 +302,9 @@ export async function POST(request: Request) {
   } catch (err: any) {
     if (err?.message === "already_claimed") {
       return NextResponse.json({ ok: true, rewarded: false, reason: "already_claimed" });
+    }
+    if (err instanceof MoneyError && err.status === 429) {
+      return NextResponse.json({ ok: true, rewarded: false, reason: "rate_limit", maxPerDay: MAX_REFERRALS_PER_DAY });
     }
     if (err?.message === "not_pending") {
       return NextResponse.json({ ok: true, rewarded: false, reason: "not_pending" });

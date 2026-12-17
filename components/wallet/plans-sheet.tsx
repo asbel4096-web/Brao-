@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { PendingKeys } from "@/lib/wallet/idempotency-client";
 import { useWallet } from "@/hooks/wallet/use-wallet";
 import { useMyVerification } from "@/hooks/wallet/use-verification";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
@@ -77,6 +78,9 @@ interface Props {
   onClose: () => void;
 }
 
+// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
+const planKeys = new PendingKeys();
+
 export function PlansSheet({ open, onClose }: Props) {
   const enabled = useFeatureFlag("verification_paid");
   const { balance } = useWallet();
@@ -119,8 +123,9 @@ export function PlansSheet({ open, onClose }: Props) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${idToken || ""}`,
         },
-        body: JSON.stringify({ plan: planKey }),
+        body: JSON.stringify({ plan: planKey, idempotencyKey: planKeys.get(`plan:${planKey}`) }),
       });
+      planKeys.settle(`plan:${planKey}`); // the server answered
       const data = await res.json();
       if (!res.ok || !data.ok) {
         toast.error(data.error || "فشل الشراء");

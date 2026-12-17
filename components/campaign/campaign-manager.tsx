@@ -1,4 +1,5 @@
 "use client";
+import { newIdempotencyKey } from "@/lib/wallet/idempotency-client";
 
 import { useState, type ReactNode } from "react";
 import {
@@ -196,7 +197,7 @@ export function CampaignManager({ listing }: Props) {
                   action(
                     "/api/wallet/boost/extend",
                     `تم تمديد الحملة +${ext.days} يوم ✨`,
-                    { days: ext.days }
+                    { days: ext.days, idempotencyKey: newIdempotencyKey() }
                   )
                 }
                 disabled={!!busy}

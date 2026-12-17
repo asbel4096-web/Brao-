@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertNotReplay, idempotencyRef, parseIdempotencyKey, rememberResponse, Replay } from "@/lib/wallet/server-money";
 import {
   getAdminApp,
   getAdminFirestore,
@@ -71,6 +72,15 @@ export async function POST(request: Request) {
     );
   }
 
+  // Phase 0 (2026-12-17): optional idempotency key -> a retry returns the first result, never a 2nd charge.
+  let idemRef: ReturnType<typeof idempotencyRef> | null = null;
+  try {
+    const idemKey = parseIdempotencyKey(request, body);
+    if (idemKey) idemRef = idempotencyRef(fs, "verification_purchase", uid, idemKey);
+  } catch (err: any) {
+    return jsonError(err?.message || "مفتاح العملية غير صالح", err?.status || 400);
+  }
+
   // 3) Feature flag check
   const flagSnap = await fs.collection("featureFlags").doc("verification_paid").get();
   if (!flagSnap.exists || flagSnap.data()?.enabled !== true) {
@@ -90,6 +100,7 @@ export async function POST(request: Request) {
 
   try {
     result = await fs.runTransaction(async (tx) => {
+      await assertNotReplay(tx, idemRef, uid);
       const userSnap = await tx.get(userRef);
       if (!userSnap.exists) {
         throw new Error("الحساب غير موجود");
@@ -153,6 +164,14 @@ export async function POST(request: Request) {
         updates.verifiedSince = FieldValue.serverTimestamp();
       }
       tx.update(userRef, updates);
+      rememberResponse(tx, idemRef, uid, "verification_purchase", {
+        ok: true,
+        plan: plan.key,
+        balanceBefore: currentBalance,
+        balanceAfter: newBalance,
+        verifiedUntil: newUntil.toISOString(),
+        extended,
+      });
 
       return {
         balanceBefore: currentBalance,
@@ -162,6 +181,7 @@ export async function POST(request: Request) {
       };
     });
   } catch (err: any) {
+    if (err instanceof Replay) return NextResponse.json(err.response);
     return jsonError(err?.message || "فشل الشراء", 400);
   }
 

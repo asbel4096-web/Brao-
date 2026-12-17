@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
 import { BOOST_SERVICES, type BoostServiceKey } from "@/lib/wallet/boost";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,8 @@ export async function POST(
       if (!listingSnap.exists) throw new Error("الإعلان غير موجود");
       const listingData = listingSnap.data() || {};
       const ownerId = listingData.ownerId as string;
+      // Phase 0 (2026-12-17): staff never grant a free promotion to their own listing.
+      if (ownerId === caller.uid) throw new Error(SELF_DEALING_MESSAGE);
       const title = listingData.title || "";
 
       const now = Date.now();

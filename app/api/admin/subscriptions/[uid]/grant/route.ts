@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
 import { VERIFICATION_PLANS } from "@/lib/wallet/types";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,8 @@ export async function POST(
 
   const targetUid = params.uid;
   if (!targetUid) return jsonError("Missing user id", 400);
+  // Phase 0 (2026-12-17): staff never grant, cancel or refund their own subscription.
+  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
 
   let body: { plan?: string; days?: number; reason?: string } = {};
   try {

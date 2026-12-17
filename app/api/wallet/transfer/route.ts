@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { assertNotReplay, idempotencyRef, MoneyError, parseIdempotencyKey, readDailySlot, rememberResponse, Replay, takeDailySlot } from "@/lib/wallet/server-money";
 import { getAuth } from "firebase-admin/auth";
 import {
   getAdminApp,
@@ -87,6 +88,16 @@ export async function POST(req: NextRequest) {
     getAdminApp();
     const db = getAdminFirestore();
 
+    // Phase 0 (2026-12-17): transfers obey the wallet switch.
+    const walletFlag = await db.collection("featureFlags").doc("wallet").get();
+    if (!walletFlag.exists || walletFlag.data()?.enabled !== true) {
+      return jsonError("التحويل غير متاح حالياً", 403);
+    }
+
+    // Phase 0: optional idempotency key -> a retried transfer is never sent twice.
+    const idemKey = parseIdempotencyKey(req, body);
+    const idemRef = idemKey ? idempotencyRef(db, "transfer", senderUid, idemKey) : null;
+
     // 4. البحث عن المستلم بالهاتف
     // نبحث عن كل الصيغ الممكنة (التطبيع قد يختلف عن المخزَّن)
     const recipientQuery = await db
@@ -113,34 +124,27 @@ export async function POST(req: NextRequest) {
       return jsonError("لا يمكنك التحويل لنفسك", 400);
     }
 
-    // 6. فحص الحد اليومي (5 تحويلات)
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const todayTransfers = await db
-      .collection("walletTransfers")
-      .where("senderUid", "==", senderUid)
-      .where("createdAt", ">=", startOfDay)
-      .get();
-
-    if (todayTransfers.size >= MAX_TRANSFERS_PER_DAY) {
-      return jsonError(
-        `تجاوزت الحد اليومي (${MAX_TRANSFERS_PER_DAY} تحويلات)`,
-        429
-      );
-    }
+    // 6. The daily limit is now counted inside the transaction (Phase 0).
 
     // 7. Transaction atomic
     const senderRef = db.collection("users").doc(senderUid);
     const recipientRef = db.collection("users").doc(recipientUid);
 
     const result = await db.runTransaction(async (tx) => {
+      await assertNotReplay(tx, idemRef, senderUid);
+      const slot = await readDailySlot(
+        tx, db, "web_transfer", senderUid, MAX_TRANSFERS_PER_DAY,
+        `تجاوزت الحد اليومي (${MAX_TRANSFERS_PER_DAY} تحويلات)`
+      );
       const senderSnap = await tx.get(senderRef);
       if (!senderSnap.exists) {
         throw new Error("حساب المرسِل غير موجود");
       }
 
       const senderData = senderSnap.data() || {};
+      if (senderData.banned === true || senderData.disabled === true || senderData.deleted === true) {
+        throw new MoneyError("الحساب موقوف", 403);
+      }
       const senderBalance = Number(senderData.balance || 0);
 
       // فحص الرصيد
@@ -222,6 +226,14 @@ export async function POST(req: NextRequest) {
         createdAt: FieldValue.serverTimestamp(),
       });
 
+      takeDailySlot(tx, slot, "web_transfer", senderUid);
+      rememberResponse(tx, idemRef, senderUid, "transfer", {
+        success: true,
+        amount,
+        recipientName,
+        newBalance: senderBalance - amount,
+      });
+
       return {
         recipientName,
         newSenderBalance: senderBalance - amount,
@@ -235,6 +247,8 @@ export async function POST(req: NextRequest) {
       newBalance: result.newSenderBalance,
     });
   } catch (err: any) {
+    if (err instanceof Replay) return Response.json(err.response);
+    if (err instanceof MoneyError) return jsonError(err.message, err.status);
     const msg = err?.message || "فشل التحويل";
     // أخطاء معروفة → 400، غيرها → 500
     const known = [

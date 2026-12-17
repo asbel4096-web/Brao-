@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { PendingKeys } from "@/lib/wallet/idempotency-client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import {
@@ -39,6 +40,9 @@ interface Props {
 }
 
 type Step = "form" | "confirm" | "success";
+
+// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
+const transferKeys = new PendingKeys();
 
 export function TransferSheet({
   open,
@@ -96,6 +100,7 @@ export function TransferSheet({
     setSubmitting(true);
     try {
       const token = await auth.currentUser?.getIdToken();
+      const keyName = `transfer:${phone}:${amountNum}`;
       const res = await fetch("/api/wallet/transfer", {
         method: "POST",
         headers: {
@@ -106,8 +111,10 @@ export function TransferSheet({
           recipientPhone: phone,
           amount: amountNum,
           note: note.trim() || undefined,
+          idempotencyKey: transferKeys.get(keyName),
         }),
       });
+      transferKeys.settle(keyName); // the server answered
 
       const data = await res.json();
 
