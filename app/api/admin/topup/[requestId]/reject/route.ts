@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { rejectTopupRequest, MoneyError } from "@/lib/wallet/server-money";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/wallet/call-function";
+import { readTopupRequest } from "@/lib/wallet/server-reads";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,75 +9,44 @@ export const maxDuration = 10;
 
 /**
  * POST /api/admin/topup/[requestId]/reject
- * body: { reason: string }
+ * body: { reason: string }   // 3–300 characters
+ * response: { ok: true }
  *
- * يرفض طلب شحن:
- *  - يُحدّث status=rejected + reviewNote
- *  - لا يُغيّر الرصيد
- *  - يُرسل إشعاراً للمستخدم بالرفض + السبب
+ * Wallet Task 9 (2026-12-17, R12/Task 4): a proxy to the rejectTopup callable (money staff, recent
+ * sign-in, not their own request; pending or awaiting_second -> rejected in one transaction; it
+ * notifies the user). The balance never changes. adminLogs keeps its entry after success.
  */
-
 export async function POST(
   request: Request,
   { params }: { params: { requestId: string } }
 ) {
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const requestId = params.requestId;
   if (!requestId) return jsonError("Missing requestId", 400);
 
-  let body: { reason?: string } = {};
+  let body: { reason?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     body = {};
   }
+  const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+  if (reason.length < 3) return jsonError("اكتب سبب الرفض", 400);
+  if (reason.length > 300) return jsonError("السبب طويل جداً", 400);
 
-  const reason = (body.reason || "").trim();
-  if (!reason || reason.length < 3) {
-    return jsonError("اكتب سبب الرفض", 400);
-  }
-  if (reason.length > 300) {
-    return jsonError("السبب طويل جداً", 400);
-  }
+  const r = await callWalletFunction("rejectTopup", idToken, { requestId, reason });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-
-  // Phase 0 (2026-12-17): read + update in ONE transaction, so an approve landing at the same
-  // moment can never leave a request marked "rejected" whose money was credited.
-  let reqData: { userId: string; amount: number };
-  try {
-    reqData = await rejectTopupRequest(fs, caller, requestId, reason);
-  } catch (err: any) {
-    const status = err instanceof MoneyError ? err.status : 400;
-    return jsonError(err?.message || "فشل الرفض", status);
-  }
-
-  // Notification
-  try {
-    await fs.collection("notifications").add({
-      userId: reqData.userId,
-      type: "wallet_topup_rejected",
-      title: "تم رفض طلب الشحن",
-      body: `سبب الرفض: ${reason}`,
-      link: "/profile",
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-  } catch {
-    /* تجاهل */
-  }
-
+  const rq = await readTopupRequest(requestId);
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid: uidOfAcceptedToken(idToken) ?? "",
     action: "topup_reject",
     targetType: "user",
-    targetId: reqData.userId,
+    targetId: rq?.userId ?? "",
     reason,
-    after: { requestId, amount: reqData.amount },
+    after: { requestId, amount: rq?.amount ?? null },
   });
 
   return NextResponse.json({ ok: true });

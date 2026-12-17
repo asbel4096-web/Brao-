@@ -1,13 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/wallet/call-function";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,151 +9,59 @@ export const maxDuration = 10;
 /**
  * POST /api/admin/subscriptions/[uid]/cancel
  * body: { reason?: string, refund?: boolean }
+ * response: { ok, refunded, refundAmount, balanceAfter }
  *
- * يُلغي اشتراك توثيق فوراً (دون انتظار انتهاء المدة).
- *  - يضع verificationStatus = "cancelled"
- *  - verifiedUntil يصبح الآن (الشارة تختفي)
- *  - refund اختياري: يُعيد BC للمستخدم
- *    (مفيد لحالات مثل "خطأ شراء" - الأدمن يلغي ويسترد)
+ * يُلغي اشتراك توثيق فوراً: verificationStatus = "cancelled"، verifiedUntil = الآن.
+ * refund=true يُعيد آخر خصم توثيق مرة واحدة فقط (type="refund").
  *
- * مع refund=true:
- *  - نقرأ آخر معاملة verification للمستخدم
- *  - نُعيد الـamount (ما كان مخصوماً)
- *  - نكتب transaction جديدة type="refund"
- *
- * بدون refund: نُلغي فقط بدون لمس الرصيد.
+ * Wallet Task 9 (2026-12-17, R32): a proxy to the walletVerificationCancel callable (money staff,
+ * recent sign-in, never their own subscription; the refund goes through the ledger in the same
+ * transaction). adminLogs keeps its entry after success.
  */
-
 export async function POST(
   request: Request,
   { params }: { params: { uid: string } }
 ) {
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const targetUid = params.uid;
   if (!targetUid) return jsonError("Missing user id", 400);
-  // Phase 0 (2026-12-17): staff never grant, cancel or refund their own subscription.
-  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
 
-  let body: { reason?: string; refund?: boolean } = {};
+  let body: { reason?: unknown; refund?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     body = {};
   }
+  const reason = (typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : "") || "إلغاء من الأدمن";
+  const wantRefund = body?.refund === true;
 
-  const reason = (body.reason || "").trim().slice(0, 300) || "إلغاء من الأدمن";
-  const wantRefund = body.refund === true;
+  const r = await callWalletFunction("walletVerificationCancel", idToken, {
+    uid: targetUid,
+    refund: wantRefund,
+    reason,
+  });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-  const userRef = fs.collection("users").doc(targetUid);
-
-  // لو refund: نبحث عن آخر معاملة verification (خارج transaction)
-  let refundAmount = 0;
-  let lastTxId: string | null = null;
-  if (wantRefund) {
-    const txSnap = await fs
-      .collection("walletTransactions")
-      .where("userId", "==", targetUid)
-      .where("type", "==", "verification")
-      .orderBy("createdAt", "desc")
-      .limit(1)
-      .get();
-    if (!txSnap.empty) {
-      const lastTx = txSnap.docs[0];
-      const data = lastTx.data();
-      // amount سالب أصلاً (خصم)، الـrefund يكون موجباً
-      if (typeof data.amount === "number" && data.amount < 0) {
-        refundAmount = -data.amount;
-        lastTxId = lastTx.id;
-      }
-    }
-  }
-
-  const refundTxRef = fs.collection("walletTransactions").doc();
-
-  let beforeStatus: string | null = null;
-  let beforeUntil: number | null = null;
-  let balanceAfter = 0;
-
-  try {
-    await fs.runTransaction(async (tx) => {
-      const userSnap = await tx.get(userRef);
-      if (!userSnap.exists) throw new Error("المستخدم غير موجود");
-
-      // Phase 0 (2026-12-17): the charge is refunded once only (re-read inside the transaction).
-      const chargeRef = lastTxId ? fs.collection("walletTransactions").doc(lastTxId) : null;
-      const chargeSnap = chargeRef ? await tx.get(chargeRef) : null;
-      if (wantRefund && refundAmount > 0 && chargeSnap?.data()?.refunded === true) {
-        throw new Error("تم استرداد هذا الاشتراك مسبقاً");
-      }
-
-      const userData = userSnap.data() || {};
-      beforeStatus = userData.verificationStatus || null;
-      beforeUntil = userData.verifiedUntil?.toMillis?.() || null;
-      const currentBalance = Number(userData.balance) || 0;
-
-      // لو refund: نُضيف للرصيد
-      if (wantRefund && refundAmount > 0) {
-        const newBalance = currentBalance + refundAmount;
-        balanceAfter = newBalance;
-        tx.set(refundTxRef, {
-          userId: targetUid,
-          amount: refundAmount,
-          type: "refund",
-          reason: `استرداد إلغاء توثيق - ${reason}`,
-          balanceAfter: newBalance,
-          createdBy: caller.uid,
-          createdByEmail: caller.email,
-          metadata: { refundFor: lastTxId },
-          createdAt: FieldValue.serverTimestamp(),
-        });
-        if (chargeRef) {
-          tx.update(chargeRef, {
-            refunded: true,
-            refundTxId: refundTxRef.id,
-            refundedAt: FieldValue.serverTimestamp(),
-          });
-        }
-        tx.update(userRef, {
-          balance: newBalance,
-          walletUpdatedAt: FieldValue.serverTimestamp(),
-        });
-      } else {
-        balanceAfter = currentBalance;
-      }
-
-      // إلغاء الاشتراك
-      tx.update(userRef, {
-        verificationStatus: "cancelled",
-        verifiedUntil: new Date(), // ينتهي الآن
-      });
-    });
-  } catch (err: any) {
-    return jsonError(err?.message || "فشل الإلغاء", 400);
-  }
-
+  const out = r.body as { refunded?: boolean; refundAmount?: number; balanceAfter?: number };
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid: uidOfAcceptedToken(idToken) ?? "",
     action: "verification_cancel",
     targetType: "user",
     targetId: targetUid,
     reason,
-    before: { status: beforeStatus, verifiedUntilMs: beforeUntil },
     after: {
       status: "cancelled",
-      refundIssued: wantRefund && refundAmount > 0,
-      refundAmount: refundAmount,
+      refundIssued: out.refunded === true,
+      refundAmount: out.refundAmount ?? 0,
     },
   });
 
   return NextResponse.json({
     ok: true,
-    refunded: wantRefund && refundAmount > 0,
-    refundAmount,
-    balanceAfter,
+    refunded: out.refunded === true,
+    refundAmount: out.refundAmount ?? 0,
+    balanceAfter: out.balanceAfter,
   });
 }

@@ -106,3 +106,13 @@ export function isValidLibyanPhone(phone: string): boolean {
   const p = normalizePhoneForSearch(phone);
   return /^09[1-9]\d{7}$/.test(p);
 }
+
+/**
+ * Wallet Task 9 (2026-12-17): the spellings sent to the findWalletRecipient callable (at most 3,
+ * each +?digits 6–15): E.164 first (Firebase Auth phone lookup), then 09…, then 218…
+ */
+export function recipientPhoneVariants(phone: string): string[] {
+  const p = normalizePhoneForSearch(phone);
+  const all = p.startsWith("0") ? ["+218" + p.slice(1), p, "218" + p.slice(1)] : [p];
+  return Array.from(new Set(all)).filter((v) => /^\+?[0-9]{6,15}$/.test(v));
+}

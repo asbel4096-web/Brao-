@@ -1,141 +1,74 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { getAuth } from "firebase-admin/auth";
-import {
-  findPaymentMethod,
-  MAX_PENDING_PER_USER,
-  PAYMENT_METHODS,
-  TOPUP_MAX_AMOUNT,
-  TOPUP_MIN_AMOUNT,
-  type PaymentMethodKey,
-} from "@/lib/wallet/topup";
-import { verifyActiveUserToken } from "@/lib/server/active-user";
+import { jsonError } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, idempotencyKeyOf, INVALID_IDEMPOTENCY_KEY } from "@/lib/wallet/call-function";
+import { matchTopupMethodId } from "@/lib/wallet/topup";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 10;
+export const maxDuration = 15;
+
+const SENDER_REF_MAX = 64;
+const METHOD_UNAVAILABLE = "طريقة الشحن غير متاحة";
 
 /**
  * POST /api/wallet/topup/request
  * Auth: المستخدم نفسه
- * body: { amount, paymentMethod, contactNumber, note? }
+ * body (old clients): { amount, paymentMethod, contactNumber, note? }
+ * body (new clients): { amount, methodId, senderRef, idempotencyKey? }
+ * response: { ok, requestId, amount, status: "pending" }
  *
- * يُنشئ طلب شحن جديد:
- *  1. فحوص feature flag (wallet)
- *  2. validation: amount, method, contact
- *  3. anti-spam: لا أكثر من 3 طلبات pending
- *  4. كتابة الـrequest doc بحالة "pending"
- *
- * لا يُضاف رصيد هنا - فقط طلب. الرصيد يُضاف عند الموافقة.
+ * Wallet Task 9 (2026-12-17): a proxy to the requestTopup callable (Functions is the only money
+ * backend). The old fields are mapped:
+ *  - paymentMethod -> methodId: a panel method id as is; otherwise the panel method whose label
+ *    matches it (or the label of the old website key, e.g. "bank_transfer" -> "تحويل بنكي");
+ *    no match -> 409 "طريقة الشحن غير متاحة". With no enabled method the callable answers 409.
+ *  - contactNumber (+ " - " + note) -> senderRef, cut to 64 characters.
+ * لا يُضاف رصيد هنا - فقط طلب. الرصيد يُضاف عند موافقة طاقم المال.
  */
-
 export async function POST(request: Request) {
-  // Auth
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return jsonError("Unauthorized", 401);
-  }
-  const idToken = authHeader.slice(7);
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Unauthorized", 401);
 
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-
-  let decoded;
-  try {
-    decoded = await verifyActiveUserToken(idToken);
-  } catch {
-    return jsonError("Invalid token", 401);
-  }
-  const uid = decoded.uid;
-
-  // Body
-  let body: {
-    amount?: number;
-    paymentMethod?: string;
-    contactNumber?: string;
-    note?: string;
-  } = {};
+  let body: Record<string, unknown> = {};
   try {
     body = await request.json();
   } catch {
     return jsonError("Invalid JSON", 400);
   }
+  if (!body || typeof body !== "object") body = {};
 
-  // Validation
+  const idempotencyKey = idempotencyKeyOf(request, body);
+  if (idempotencyKey === false) return jsonError(INVALID_IDEMPOTENCY_KEY, 400);
+
   const amount = Number(body.amount);
-  if (!Number.isFinite(amount) || amount < TOPUP_MIN_AMOUNT) {
-    return jsonError(`الحد الأدنى للشحنة: ${TOPUP_MIN_AMOUNT} BC`, 400);
-  }
-  if (amount > TOPUP_MAX_AMOUNT) {
-    return jsonError(`الحد الأقصى للشحنة الواحدة: ${TOPUP_MAX_AMOUNT} BC`, 400);
-  }
+  const sentMethod = String(body.methodId ?? body.paymentMethod ?? "");
 
-  const method = findPaymentMethod(body.paymentMethod || "");
-  if (!method) {
-    return jsonError("طريقة الدفع غير صالحة", 400);
-  }
+  const methods = await callWalletFunction("walletGetTopupMethods", idToken, {});
+  if (methods.status !== 200) return NextResponse.json(methods.body, { status: methods.status });
+  const list = (methods.body as { methods?: Array<{ id: string; label: string }> } | null)?.methods ?? [];
+  const methodId = matchTopupMethodId(sentMethod, list);
+  // An empty list = top-up unavailable: the callable gives its own message for that.
+  if (!methodId && list.length > 0) return jsonError(METHOD_UNAVAILABLE, 409);
 
-  const contactNumber = (body.contactNumber || "").trim();
-  if (contactNumber.length < 6 || contactNumber.length > 30) {
-    return jsonError("رقم التواصل غير صالح", 400);
-  }
+  const senderRef = typeof body.senderRef === "string"
+    ? body.senderRef
+    : [String(body.contactNumber ?? "").trim(), String(body.note ?? "").trim()]
+        .filter(Boolean)
+        .join(" - ")
+        .slice(0, SENDER_REF_MAX);
 
-  const note = (body.note || "").trim().slice(0, 500) || null;
-
-  // Feature flag check
-  const flagSnap = await fs.collection("featureFlags").doc("wallet").get();
-  if (!flagSnap.exists || flagSnap.data()?.enabled !== true) {
-    return jsonError("نظام المحفظة غير مفعَّل حالياً", 403);
-  }
-
-  // فحص الحساب
-  const userRef = fs.collection("users").doc(uid);
-  const userSnap = await userRef.get();
-  if (!userSnap.exists) return jsonError("الحساب غير موجود", 404);
-  const userData = userSnap.data() || {};
-  if (userData.banned === true || userData.disabled === true) {
-    return jsonError("الحساب موقوف", 403);
-  }
-
-  // Anti-spam: عدد الطلبات المعلَّقة
-  const pendingSnap = await fs
-    .collection("topupRequests")
-    .where("userId", "==", uid)
-    .where("status", "==", "pending")
-    .limit(MAX_PENDING_PER_USER + 1)
-    .get();
-
-  if (pendingSnap.size >= MAX_PENDING_PER_USER) {
-    return jsonError(
-      `لديك ${pendingSnap.size} طلبات قيد المراجعة. انتظر مراجعتها أولاً.`,
-      400
-    );
-  }
-
-  // إنشاء الطلب
-  const reqRef = fs.collection("topupRequests").doc();
-  await reqRef.set({
-    userId: uid,
-    userEmail: userData.email || "",
-    userName: userData.businessName || userData.name || "",
-    userPhone: userData.phone || "",
+  const r = await callWalletFunction("requestTopup", idToken, {
     amount,
-    paymentMethod: method.key,
-    paymentMethodLabel: method.label,
-    contactNumber,
-    note,
-    status: "pending",
-    createdAt: FieldValue.serverTimestamp(),
+    methodId: methodId ?? sentMethod,
+    senderRef,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
+  const out = r.body as { requestId?: string };
   return NextResponse.json({
     ok: true,
-    requestId: reqRef.id,
+    requestId: out.requestId,
     amount,
     status: "pending",
   });

@@ -1,98 +1,92 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { approveTopupRequest, MoneyError, type ApproveTopupResult } from "@/lib/wallet/server-money";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction, uidOfAcceptedToken } from "@/lib/wallet/call-function";
+import { readLedgerEntry, readTopupRequest } from "@/lib/wallet/server-reads";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
+const AWAITING_SECOND_MESSAGE = "بانتظار موافقة ثانية";
+
 /**
  * POST /api/admin/topup/[requestId]/approve
  * body: { note?: string }
+ * response: { ok, requestId, amount, balanceAfter, status, txId? , message? }
  *
- * يقبل طلب شحن:
- *  - يقرأ الطلب + يفحص status=pending
- *  - transactional:
- *      - يكتب walletTransactions/{txId} بـtype=credit
- *      - يُحدّث users/{uid}.balance += amount
- *      - يُحدّث topupRequests/{id}.status=approved, reviewedBy, txId
- *  - يُنشئ notifications/{} للمستخدم بقبول الطلب
- *  - يُسجّل في adminLogs
+ * Wallet Task 9 (2026-12-17, R12/Task 4): a proxy to the approveTopup callable — money staff only,
+ * signed in within config/wallet.recentLoginSec, never their own request; it credits through the
+ * ledger in one transaction and notifies the user.
+ *  - status "approved": amount and balanceAfter come from the ledger entry.
+ *  - status "awaiting_second" (amount over the second-approval threshold): 200 with the request
+ *    amount, balanceAfter null (no money moved) and the message «بانتظار موافقة ثانية».
+ * adminLogs keeps its entry (the app's and website's audit-log screens read it) after success.
  */
-
 export async function POST(
   request: Request,
   { params }: { params: { requestId: string } }
 ) {
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const requestId = params.requestId;
   if (!requestId) return jsonError("Missing requestId", 400);
 
-  let body: { note?: string } = {};
+  let body: { note?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     body = {};
   }
+  const note = typeof body?.note === "string" ? body.note.trim().slice(0, 300) : "";
 
-  const note = (body.note || "").trim().slice(0, 300) || null;
+  const r = await callWalletFunction("approveTopup", idToken, { requestId, ...(note ? { note } : {}) });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
+  const out = r.body as { status?: string; txId?: string };
+  const adminUid = uidOfAcceptedToken(idToken) ?? "";
 
-  // Phase 0 (2026-12-17): one transaction + no approving a top-up into your own wallet.
-  let txData: ApproveTopupResult;
-  try {
-    txData = await approveTopupRequest(fs, caller, requestId, note);
-  } catch (err: any) {
-    const status = err instanceof MoneyError ? err.status : 400;
-    return jsonError(err?.message || "فشلت الموافقة", status);
-  }
-
-  // Notification (خارج الـtransaction، best-effort)
-  try {
-    await fs.collection("notifications").add({
-      userId: txData.userId,
-      type: "wallet_topup_approved",
-      title: "تمت الموافقة على طلب الشحن",
-      body: `تم إضافة ${txData.amount} BC إلى رصيدك`,
-      link: "/profile",
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
+  if (out.status === "awaiting_second") {
+    const rq = await readTopupRequest(requestId);
+    await logAdminAction({
+      adminUid,
+      action: "topup_first_approve",
+      targetType: "user",
+      targetId: rq?.userId ?? "",
+      reason: note || undefined,
+      after: { requestId, amount: rq?.amount ?? null, status: "awaiting_second" },
     });
-  } catch {
-    /* تجاهل - فشل الإشعار لا يُفشل الموافقة */
+    return NextResponse.json({
+      ok: true,
+      requestId,
+      amount: rq?.amount ?? null,
+      balanceAfter: null,
+      status: "awaiting_second",
+      message: AWAITING_SECOND_MESSAGE,
+    });
   }
 
+  const entry = await readLedgerEntry(out.txId);
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid,
     action: "topup_approve",
     targetType: "user",
-    targetId: txData.userId,
+    targetId: entry?.userId ?? "",
     reason: note || undefined,
     after: {
       requestId,
-      amount: txData.amount,
-      balanceBefore: txData.balanceBefore,
-      balanceAfter: txData.balanceAfter,
-      txId: txData.txId,
+      amount: entry?.amount ?? null,
+      balanceAfter: entry?.balanceAfter ?? null,
+      txId: out.txId ?? null,
     },
   });
 
   return NextResponse.json({
     ok: true,
     requestId,
-    amount: txData.amount,
-    balanceAfter: txData.balanceAfter,
+    amount: entry?.amount ?? null,
+    balanceAfter: entry?.balanceAfter ?? null,
+    status: "approved",
+    txId: out.txId ?? null,
   });
 }

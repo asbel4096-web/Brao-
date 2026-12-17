@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import { getAuth } from "firebase-admin/auth";
-import { verifyActiveUserToken } from "@/lib/server/active-user";
+import { jsonError } from "@/lib/admin/api-helpers";
+import { bearerToken, callWalletFunction } from "@/lib/wallet/call-function";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,66 +10,29 @@ export const maxDuration = 15;
  * POST /api/wallet/boost/resume
  * Auth: مالك الإعلان.
  * body: { listingId }
+ * response: { ok, status: "active", boostedUntil (ISO) }
  *
- * يستأنف الحملة الممولة من الوقت المتبقي المجمّد:
- *  - boostedUntil = الآن + boostPausedRemainingMs.
- *  - يُلغي boostPaused + boostPausedRemainingMs.
+ * Wallet Task 9 (2026-12-17, R30): a proxy to the resumeBoost callable (boostedUntil = now + the
+ * frozen remainder; no money moves).
  */
 export async function POST(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) return jsonError("Unauthorized", 401);
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Unauthorized", 401);
 
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-
-  let uid: string;
-  try {
-    uid = (await verifyActiveUserToken(authHeader.slice(7))).uid;
-  } catch {
-    return jsonError("Invalid token", 401);
-  }
-
-  let body: { listingId?: string } = {};
+  let body: { listingId?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     return jsonError("Invalid JSON", 400);
   }
-  const listingId = (body.listingId || "").trim();
-  if (!listingId) return jsonError("Missing listingId", 400);
 
-  const listingRef = fs.collection("listings").doc(listingId);
-  let newUntil: Date | undefined;
+  const r = await callWalletFunction("resumeBoost", idToken, { listingId: String(body?.listingId ?? "").trim() });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
 
-  try {
-    await fs.runTransaction(async (tx) => {
-      const snap = await tx.get(listingRef);
-      if (!snap.exists) throw new Error("الإعلان غير موجود");
-      const d = snap.data() || {};
-      if (d.ownerId !== uid) throw new Error("هذا الإعلان لا يخصّك");
-      if (d.boostPaused !== true) throw new Error("الحملة ليست متوقفة");
-
-      const remaining = Number(d.boostPausedRemainingMs) || 0;
-      if (remaining <= 0) throw new Error("لا يوجد وقت متبقٍ للاستئناف");
-
-      newUntil = new Date(Date.now() + remaining);
-      tx.update(listingRef, {
-        boostedUntil: newUntil,
-        boostPaused: false,
-        boostPausedRemainingMs: FieldValue.delete(),
-        boostNotif3d: FieldValue.delete(),
-        boostNotif1d: FieldValue.delete(),
-        boostNotifExpired: FieldValue.delete(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-    });
-  } catch (err: any) {
-    return jsonError(err?.message || "فشل الاستئناف", 400);
-  }
-
+  const out = r.body as { boostedUntil?: string };
   return NextResponse.json({
     ok: true,
     status: "active",
-    boostedUntil: newUntil?.toISOString() || null,
+    boostedUntil: out.boostedUntil ?? null,
   });
 }

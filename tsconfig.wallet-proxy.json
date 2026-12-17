@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "outDir": ".wallet-proxy-build",
+    "rootDir": ".",
+    "baseUrl": ".",
+    "paths": { "@/*": ["./*"] }
+  },
+  "include": [
+    "lib/wallet/call-function.ts",
+    "app/api/wallet/topup/request/route.ts",
+    "app/api/wallet/transfer/route.ts",
+    "app/api/wallet/boost/purchase/route.ts",
+    "app/api/wallet/boost/extend/route.ts",
+    "app/api/wallet/boost/pause/route.ts",
+    "app/api/wallet/boost/resume/route.ts",
+    "app/api/wallet/verification/purchase/route.ts",
+    "app/api/admin/topup/[requestId]/approve/route.ts",
+    "app/api/admin/topup/[requestId]/reject/route.ts",
+    "app/api/admin/wallet/[uid]/adjust/route.ts",
+    "app/api/admin/subscriptions/[uid]/cancel/route.ts"
+  ]
+}

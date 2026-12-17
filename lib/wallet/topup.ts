@@ -91,3 +91,22 @@ export const TOPUP_STATUS_META: Record<
 export function findPaymentMethod(key: PaymentMethodKey | string) {
   return PAYMENT_METHODS.find((m) => m.key === key) || null;
 }
+
+/**
+ * Wallet Task 9 (2026-12-17): the top-up methods are now set in the panel (walletGetTopupMethods).
+ * Older clients send one of the website's PAYMENT_METHODS keys or labels in `paymentMethod`.
+ * Returns the panel method id that matches `sent` (its id, its label, or the label of the old
+ * website key), else null.
+ */
+export function matchTopupMethodId(
+  sent: string,
+  methods: ReadonlyArray<{ id: string; label: string }>
+): string | null {
+  const s = sent.trim();
+  if (!s) return null;
+  const byId = methods.find((m) => m.id === s);
+  if (byId) return byId.id;
+  const legacyLabel = findPaymentMethod(s)?.label;
+  const byLabel = methods.find((m) => m.label.trim() === s || (legacyLabel && m.label.trim() === legacyLabel));
+  return byLabel ? byLabel.id : null;
+}

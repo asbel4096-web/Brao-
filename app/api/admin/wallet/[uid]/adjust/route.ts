@@ -1,140 +1,115 @@
 import { NextResponse } from "next/server";
+import { jsonError, logAdminAction } from "@/lib/admin/api-helpers";
 import {
-  getAdminApp,
-  getAdminFirestore,
-  jsonError,
-  logAdminAction,
-  verifyAdminRequest,
-  FieldValue,
-} from "@/lib/admin/api-helpers";
-import {
-  TRANSACTION_TYPES,
-  type TransactionType,
-} from "@/lib/wallet/types";
-import { adjustWalletBalance, MoneyError, SELF_DEALING_MESSAGE } from "@/lib/wallet/server-money";
+  bearerToken,
+  callWalletFunction,
+  idempotencyKeyOf,
+  INVALID_IDEMPOTENCY_KEY,
+  uidOfAcceptedToken,
+} from "@/lib/wallet/call-function";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
+const AWAITING_SECOND_MESSAGE = "بانتظار موافقة ثانية";
+const REASON_MAX = 300;
+
 /**
  * POST /api/admin/wallet/[uid]/adjust
  * body: {
- *   amount: number,      // الموجب=إيداع، السالب=خصم
- *   type: TransactionType,
- *   reason: string,      // مطلوب - لـaudit trail
- *   metadata?: object
+ *   amount: number,      // integer: الموجب=إيداع، السالب=خصم
+ *   reason: string,      // 3–300 characters, for the audit trail
+ *   type?, metadata?     // accepted and ignored (the history type is always "admin_adjust")
  * }
+ * response (posted):          { ok, txId, balanceBefore, balanceAfter, status: "posted" }
+ * response (awaiting_second): { ok, txId: null, balanceBefore: null, balanceAfter: null,
+ *                               status: "awaiting_second", requestId, message }
  *
- * يُعدّل رصيد مستخدم + يُسجّل المعاملة. transactional لضمان atomicity.
- *
- * تدفقات:
- *  - أدمن يضيف هدية (100 BC): { amount: 100, type: "admin_adjust", reason: "هدية ترحيب" }
- *  - أدمن يخصم (تصحيح خطأ): { amount: -50, type: "admin_adjust", reason: "تصحيح" }
- *  - شراء خدمة (server-side): { amount: -150, type: "featured_listing", reason: "..." }
- *
- * الصلاحية: wallet.manage (نُضيفها لاحقاً) أو من إجراء داخلي
- *
- * حماية:
- *  - amount يجب أن يكون رقم صالح، ليس 0
- *  - المحفظة لن تذهب لرصيد سالب (يرفض الـAPI الخصم لو الرصيد غير كافٍ)
- *  - معاملة atomic (Firestore transaction) - لا race conditions
- *  - كل عملية تُسجّل في walletTransactions + adminLogs
- *  - حد أقصى للـadjust (100,000 BC) لمنع أخطاء الكتابة
+ * Wallet Task 9 (2026-12-17, R37): a proxy to the walletAdjust callable — money staff, recent
+ * sign-in, never their own balance, |amount| ≤ 100,000, never below zero. An amount that brings the
+ * staff member's day total to config/wallet.secondApprovalAt waits for a second money-staff
+ * approver (walletAdjustApprove) and raises a `large_adjust` alert. adminLogs keeps its entry.
  */
-
-const MAX_SINGLE_ADJUST = 100_000;
-
 export async function POST(
   request: Request,
   { params }: { params: { uid: string } }
 ) {
-  // 1) Auth: نستخدم نفس permission كـusers.ban (أدمن قوي)
-  // يمكن تعديلها لاحقاً لـwallet.manage مخصصة
-  const result = await verifyAdminRequest(request, "finance.manage");
-  if (result instanceof NextResponse) return result;
-  const caller = result;
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Missing Authorization Bearer token", 401);
 
   const targetUid = params.uid;
   if (!targetUid) return jsonError("Missing user id", 400);
-  // Phase 0 (2026-12-17): staff never adjust their own balance.
-  if (targetUid === caller.uid) return jsonError(SELF_DEALING_MESSAGE, 403);
 
-  let body: {
-    amount?: number;
-    type?: string;
-    reason?: string;
-    metadata?: Record<string, any>;
-  } = {};
+  let body: { amount?: unknown; reason?: unknown } = {};
   try {
     body = await request.json();
   } catch {
     return jsonError("Invalid JSON body", 400);
   }
 
-  // 2) Validation
-  const amount = Number(body.amount);
-  if (!Number.isFinite(amount) || amount === 0) {
-    return jsonError("amount يجب أن يكون رقماً غير صفر", 400);
+  const amount = Number(body?.amount);
+  if (!Number.isSafeInteger(amount) || amount === 0) {
+    return jsonError("المبلغ يجب أن يكون عدداً صحيحاً غير صفر", 400);
   }
-  if (Math.abs(amount) > MAX_SINGLE_ADJUST) {
-    return jsonError(
-      `الحد الأقصى للعملية الواحدة: ${MAX_SINGLE_ADJUST} BC`,
-      400
-    );
+  const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+  if (reason.length > REASON_MAX) return jsonError("السبب طويل جداً", 400);
+
+  const idempotencyKey = idempotencyKeyOf(request, body);
+  if (idempotencyKey === false) return jsonError(INVALID_IDEMPOTENCY_KEY, 400);
+
+  const r = await callWalletFunction("walletAdjust", idToken, {
+    uid: targetUid,
+    amount,
+    reason,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  });
+  if (r.status !== 200) return NextResponse.json(r.body, { status: r.status });
+
+  const out = r.body as {
+    status?: string;
+    txId?: string;
+    balanceBefore?: number;
+    balanceAfter?: number;
+    requestId?: string;
+  };
+  const adminUid = uidOfAcceptedToken(idToken) ?? "";
+
+  if (out.status === "awaiting_second") {
+    await logAdminAction({
+      adminUid,
+      action: "wallet_adjust_request",
+      targetType: "user",
+      targetId: targetUid,
+      reason,
+      after: { amount, requestId: out.requestId ?? null, status: "awaiting_second" },
+    });
+    return NextResponse.json({
+      ok: true,
+      txId: null,
+      balanceBefore: null,
+      balanceAfter: null,
+      status: "awaiting_second",
+      requestId: out.requestId,
+      message: AWAITING_SECOND_MESSAGE,
+    });
   }
 
-  const type = body.type as TransactionType;
-  if (!TRANSACTION_TYPES.includes(type)) {
-    return jsonError(
-      `نوع عملية غير صالح. المسموح: ${TRANSACTION_TYPES.join(", ")}`,
-      400
-    );
-  }
-
-  const reason = (body.reason || "").trim();
-  if (!reason || reason.length < 3) {
-    return jsonError("اكتب سبباً للعملية (3 أحرف على الأقل)", 400);
-  }
-  if (reason.length > 500) {
-    return jsonError("السبب طويل جداً", 400);
-  }
-
-  const metadata = body.metadata && typeof body.metadata === "object"
-    ? body.metadata
-    : null;
-
-  // 3) Transaction (atomic)
-  const app = getAdminApp();
-  const fs = getAdminFirestore(app);
-  let resultData: { balanceBefore: number; balanceAfter: number; txId: string };
-  try {
-    resultData = await adjustWalletBalance(fs, caller, targetUid, amount, type, reason, metadata);
-  } catch (err: any) {
-    const status = err instanceof MoneyError ? err.status : 400;
-    return jsonError(err?.message || "فشل تعديل الرصيد", status);
-  }
-
-  // 4) Log
   await logAdminAction({
-    adminUid: caller.uid,
+    adminUid,
     action: "wallet_adjust",
     targetType: "user",
     targetId: targetUid,
     reason,
-    before: { balance: resultData.balanceBefore },
-    after: {
-      balance: resultData.balanceAfter,
-      amount,
-      type,
-      txId: resultData.txId,
-    },
+    before: { balance: out.balanceBefore },
+    after: { balance: out.balanceAfter, amount, type: "admin_adjust", txId: out.txId },
   });
 
   return NextResponse.json({
     ok: true,
-    txId: resultData.txId,
-    balanceBefore: resultData.balanceBefore,
-    balanceAfter: resultData.balanceAfter,
+    txId: out.txId,
+    balanceBefore: out.balanceBefore,
+    balanceAfter: out.balanceAfter,
+    status: "posted",
   });
 }
