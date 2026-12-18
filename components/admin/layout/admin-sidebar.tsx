@@ -255,15 +255,15 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/wallet",
-        label: "إدارة المحافظ",
+        label: "المركز المالي",
         Icon: WalletIcon,
-        permission: "users.edit",
+        permission: "finance.manage",
       },
       {
         href: "/admin/topup-requests",
         label: "طلبات الشحن",
         Icon: CreditCard,
-        permission: "users.edit",
+        permission: "finance.manage",
       },
       {
         href: "/admin/referrals",
@@ -293,7 +293,7 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/wallet-settings",
         label: "إعدادات المحفظة",
         Icon: Settings,
-        permission: "features.toggle",
+        permission: "system.manage", // super_admin only (walletSaveConfig)
       },
       {
         href: "/admin/transfers",

@@ -1,73 +1,547 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import {
-  collection,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-} from "firebase/firestore";
-import {
-  Wallet as WalletIcon,
-  Search,
-  TrendingUp,
-  Users as UsersIcon,
+  AlertTriangle,
+  ArrowLeftRight,
+  Check,
   Coins,
+  CreditCard,
+  Lock,
+  RefreshCw,
+  Search,
+  ShoppingBag,
+  Wallet as WalletIcon,
+  X,
+  XCircle,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { useAdminRole } from "@/hooks/admin/use-admin-role";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/contexts/ToastContext";
 import { formatBC } from "@/lib/wallet/types";
+import {
+  ALERT_TYPE_LABELS,
+  SERVICE_LABELS,
+  SUMMARY_DAYS,
+  type SummaryDays,
+  type WalletSummary,
+  closeNoteError,
+} from "@/lib/wallet/admin-finance";
+import {
+  type AdjustRequestItem,
+  type AlertItem,
+  listAwaitingAdjusts,
+  listOpenAlerts,
+  walletAdjustApprove,
+  walletAdjustReject,
+  walletAdminSummary,
+  walletCloseAlert,
+} from "@/lib/wallet/admin-callables";
+import { FinanceGate } from "@/components/admin/modules/finance/finance-gate";
+import { useFinanceError } from "@/components/admin/modules/finance/use-finance-error";
+import { AdjustForm } from "@/components/admin/modules/finance/adjust-form";
+import { AwaitingBadge } from "@/components/admin/modules/finance/awaiting-badge";
 
 /**
- * صفحة إدارة المحافظ.
- *
- * - يعرض المستخدمين الأعلى رصيداً (top 50)
- * - بحث (client-side)
- * - الضغط على مستخدم → /admin/wallet/[uid]
- *
- * ملاحظة: لا نُنشئ index على balance لأن قد لا يكون كل المستخدمين
- * لديهم الحقل. نقرأ مرتَّبين حسب createdAt وindex client-side.
- * لمنصات أكبر: نُنشئ field-specific query لاحقاً.
+ * المركز المالي (Wallet Task 10b, 2026-12-18): KPI from walletAdminSummary (1/7/30 days), open
+ * alerts (walletAdminList + walletCloseAlert), adjusts awaiting a second approver
+ * (walletAdjustApprove / walletAdjustReject), the manual adjust form (walletAdjust), and the users
+ * list that opens /admin/wallet/[uid]. Money staff only (super_admin, admin).
  */
 
+export default function AdminWalletPage() {
+  return (
+    <FinanceGate>
+      <FinanceCenter />
+    </FinanceGate>
+  );
+}
+
+const DAY_LABELS: Record<SummaryDays, string> = { 1: "24 ساعة", 7: "7 أيام", 30: "30 يوماً" };
+
+const fmtDate = (ms: number | null) =>
+  ms
+    ? new Date(ms).toLocaleString("ar-LY", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "";
+
+function FinanceCenter() {
+  const { user } = useAuth();
+  const myUid = user?.uid ?? null;
+  const { report, dialog } = useFinanceError();
+  const [days, setDays] = useState<SummaryDays>(1);
+  const [summary, setSummary] = useState<WalletSummary | null>(null);
+  const [alerts, setAlerts] = useState<AlertItem[] | null>(null);
+  const [adjusts, setAdjusts] = useState<AdjustRequestItem[] | null>(null);
+  const [closing, setClosing] = useState<AlertItem | null>(null);
+  const [rejecting, setRejecting] = useState<AdjustRequestItem | null>(null);
+
+  const loadSummary = useCallback(
+    (d: SummaryDays) => {
+      setSummary(null);
+      walletAdminSummary({ days: d }).then(setSummary, report);
+    },
+    [report]
+  );
+
+  const loadLists = useCallback(() => {
+    listOpenAlerts().then((p) => setAlerts(p.items), (e) => { setAlerts([]); report(e); });
+    listAwaitingAdjusts().then((p) => setAdjusts(p.items), (e) => { setAdjusts([]); report(e); });
+  }, [report]);
+
+  useEffect(() => loadSummary(days), [days, loadSummary]);
+  useEffect(() => loadLists(), [loadLists]);
+
+  const refreshAll = () => {
+    loadSummary(days);
+    loadLists();
+  };
+
+  return (
+    <div className="space-y-5" dir="rtl">
+      <header className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-action-50 text-action-700 dark:bg-action-900/30 dark:text-action-300">
+          <WalletIcon size={20} strokeWidth={2.2} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-black text-slate-900 dark:text-white sm:text-xl">المركز المالي</h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            الأرصدة، التنبيهات، الموافقات الثانية، والتعديل اليدوي.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={refreshAll}
+          aria-label="تحديث"
+          className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          <RefreshCw size={15} />
+        </button>
+      </header>
+
+      {/* Period switch */}
+      <div className="flex gap-1.5" role="tablist" aria-label="المدة">
+        {SUMMARY_DAYS.map((d) => (
+          <button
+            key={d}
+            type="button"
+            role="tab"
+            aria-selected={days === d}
+            onClick={() => setDays(d)}
+            className={`rounded-full px-3.5 py-1.5 text-[12px] font-black transition ${
+              days === d
+                ? "bg-action-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            }`}
+          >
+            {DAY_LABELS[d]}
+          </button>
+        ))}
+      </div>
+
+      <KpiGrid summary={summary} />
+
+      {/* Alerts */}
+      <Section title="التنبيهات المفتوحة" count={alerts?.length}>
+        {alerts === null ? (
+          <Skeleton />
+        ) : alerts.length === 0 ? (
+          <Empty text="لا توجد تنبيهات مفتوحة" />
+        ) : (
+          <div className="space-y-2">
+            {alerts.map((a) => (
+              <div
+                key={a.id}
+                className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-white p-3 dark:border-amber-900/40 dark:bg-slate-900"
+              >
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
+                  <AlertTriangle size={15} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-slate-900 dark:text-white">
+                    {ALERT_TYPE_LABELS[a.type] ?? a.type}
+                  </p>
+                  <Link href={`/admin/wallet/${a.uid}`} className="font-mono text-[10px] text-brand-700 hover:underline dark:text-brand-300" dir="ltr">
+                    {a.uid}
+                  </Link>
+                  <MetaLine meta={a.meta} />
+                  <p className="text-[10px] text-slate-400">{fmtDate(a.createdAtMs)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setClosing(a)}
+                  disabled={a.uid === myUid}
+                  title={a.uid === myUid ? "يغلقه موظف آخر" : undefined}
+                  className="shrink-0 rounded-xl border border-slate-200 px-3 py-1.5 text-[11px] font-black text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  إغلاق التنبيه
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Adjusts awaiting a second approver */}
+      <Section title="تعديلات بانتظار موافقة ثانية" count={adjusts?.length}>
+        {adjusts === null ? (
+          <Skeleton />
+        ) : adjusts.length === 0 ? (
+          <Empty text="لا توجد تعديلات بانتظار موافقة" />
+        ) : (
+          <div className="space-y-2">
+            {adjusts.map((r) => (
+              <AdjustRequestRow
+                key={r.id}
+                req={r}
+                myUid={myUid}
+                report={report}
+                onReject={() => setRejecting(r)}
+                onDone={refreshAll}
+              />
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Manual adjust */}
+      <Section title="تعديل رصيد يدوي">
+        <AdjustForm report={report} onDone={refreshAll} />
+      </Section>
+
+      <UsersList />
+
+      {closing && (
+        <TextDialog
+          title="إغلاق التنبيه"
+          subtitle={ALERT_TYPE_LABELS[closing.type] ?? closing.type}
+          label="ملاحظة الإغلاق"
+          confirmLabel="إغلاق"
+          validate={closeNoteError}
+          onClose={() => setClosing(null)}
+          onSubmit={async (note) => {
+            try {
+              const r = await walletCloseAlert({ id: closing.id, note });
+              setClosing(null);
+              return r.alreadyClosed ? "التنبيه مغلق مسبقاً" : "تم إغلاق التنبيه";
+            } finally {
+              refreshAll();
+            }
+          }}
+          report={report}
+        />
+      )}
+
+      {rejecting && (
+        <TextDialog
+          title="رفض التعديل"
+          subtitle={`${formatBC(rejecting.amount)} · ${rejecting.uid}`}
+          label="سبب الرفض"
+          confirmLabel="تأكيد الرفض"
+          validate={(s) => (s.trim().length > 300 ? "السبب طويل جداً (300 حرف كحد أقصى)" : null)}
+          onClose={() => setRejecting(null)}
+          onSubmit={async (reason) => {
+            await walletAdjustReject({ requestId: rejecting.id, reason });
+            setRejecting(null);
+            refreshAll();
+            return "تم رفض التعديل";
+          }}
+          report={report}
+        />
+      )}
+
+      {dialog}
+    </div>
+  );
+}
+
+// ============================================================
+// KPI
+// ============================================================
+function KpiGrid({ summary: s }: { summary: WalletSummary | null }) {
+  if (!s) {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" />
+        ))}
+      </div>
+    );
+  }
+  const services = Object.entries(s.purchases.byService)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${SERVICE_LABELS[k] ?? k}: ${formatBC(v)}`)
+    .join(" · ");
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Kpi label="إجمالي الأرصدة" value={formatBC(s.totalBalances)} icon={Coins} tone="action" />
+      <Kpi label="الرصيد المحجوز" value={formatBC(s.totalHeld)} icon={Lock} tone="slate" />
+      <Kpi
+        label="شحن مقبول"
+        value={formatBC(s.topups.approvedSum)}
+        hint={`${s.topups.approvedCount} عملية`}
+        icon={CreditCard}
+        tone="emerald"
+      />
+      <Kpi
+        label="طلبات شحن مفتوحة"
+        value={String(s.topups.pendingCount + s.topups.awaitingSecond)}
+        hint={`${s.topups.awaitingSecond} بانتظار موافقة ثانية`}
+        icon={CreditCard}
+        tone="amber"
+        href="/admin/topup-requests"
+      />
+      <Kpi label="مشتريات الخدمات" value={formatBC(s.purchases.sum)} hint={services || undefined} icon={ShoppingBag} tone="brand" />
+      <Kpi
+        label="التحويلات"
+        value={formatBC(s.transfers.sum)}
+        hint={`${s.transfers.count} تحويل`}
+        icon={ArrowLeftRight}
+        tone="brand"
+      />
+      <Kpi label="تنبيهات مفتوحة" value={String(s.openAlerts)} icon={AlertTriangle} tone={s.openAlerts > 0 ? "rose" : "slate"} />
+      <Kpi
+        label="المطابقة"
+        value={s.reconcile.mismatches === null ? "—" : `${s.reconcile.mismatches} فرق`}
+        hint={s.reconcile.lastRunAt ? `آخر تشغيل ${fmtDate(s.reconcile.lastRunAt)}` : "لم تُشغَّل بعد"}
+        icon={RefreshCw}
+        tone={s.reconcile.mismatches ? "rose" : "emerald"}
+      />
+    </div>
+  );
+}
+
+const TONES = {
+  action: "bg-action-50 text-action-700 dark:bg-action-900/30 dark:text-action-300",
+  brand: "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300",
+  emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
+  amber: "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+  rose: "bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300",
+  slate: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+};
+
+function Kpi({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone,
+  href,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: any;
+  tone: keyof typeof TONES;
+  href?: string;
+}) {
+  const body = (
+    <div className="h-full rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center gap-2">
+        <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${TONES[tone]}`}>
+          <Icon size={15} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-black text-slate-400">{label}</p>
+          <p className="mt-0.5 text-sm font-black tabular-nums text-slate-900 dark:text-white">{value}</p>
+        </div>
+      </div>
+      {hint && <p className="mt-1.5 line-clamp-2 text-[10px] text-slate-500 dark:text-slate-400">{hint}</p>}
+    </div>
+  );
+  return href ? <Link href={href}>{body}</Link> : body;
+}
+
+// ============================================================
+// Adjust request row
+// ============================================================
+function AdjustRequestRow({
+  req,
+  myUid,
+  report,
+  onReject,
+  onDone,
+}: {
+  req: AdjustRequestItem;
+  myUid: string | null;
+  report: (e: unknown) => void;
+  onReject: () => void;
+  onDone: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const iAmFirst = !!myUid && req.firstApproverId === myUid;
+
+  const approve = async () => {
+    setBusy(true);
+    try {
+      await walletAdjustApprove({ requestId: req.id });
+      toast.success("تمت الموافقة الثانية وتنفيذ التعديل");
+      onDone();
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <p className={`text-base font-black tabular-nums ${req.amount > 0 ? "text-emerald-600" : "text-rose-600"}`} dir="ltr">
+          {req.amount > 0 ? "+" : ""}
+          {req.amount.toLocaleString("en-US")}
+        </p>
+        <AwaitingBadge />
+      </div>
+      <Link href={`/admin/wallet/${req.uid}`} className="font-mono text-[10px] text-brand-700 hover:underline dark:text-brand-300" dir="ltr">
+        {req.uid}
+      </Link>
+      <p className="mt-1 text-[12px] text-slate-700 dark:text-slate-200">«{req.reason}»</p>
+      <p className="text-[10px] text-slate-400">{fmtDate(req.createdAtMs)}</p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={onReject}
+          disabled={busy}
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-rose-300 bg-rose-50 py-2 text-[11px] font-black text-rose-700 disabled:opacity-50 dark:bg-rose-900/20 dark:text-rose-300"
+        >
+          <XCircle size={13} />
+          رفض
+        </button>
+        {iAmFirst ? (
+          <p className="flex-1 self-center text-center text-[10px] text-slate-500">يلزم موافقة موظف آخر</p>
+        ) : (
+          <button
+            type="button"
+            onClick={approve}
+            disabled={busy}
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-600 py-2 text-[11px] font-black text-white disabled:opacity-50"
+          >
+            <Check size={13} />
+            موافقة ثانية
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Text dialog (close note / reject reason)
+// ============================================================
+function TextDialog({
+  title,
+  subtitle,
+  label,
+  confirmLabel,
+  validate,
+  onClose,
+  onSubmit,
+  report,
+}: {
+  title: string;
+  subtitle?: string;
+  label: string;
+  confirmLabel: string;
+  validate: (s: string) => string | null;
+  onClose: () => void;
+  onSubmit: (text: string) => Promise<string>;
+  report: (e: unknown) => void;
+}) {
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const err = validate(text);
+    if (err) {
+      toast.warning(err);
+      return;
+    }
+    setBusy(true);
+    try {
+      toast.success(await onSubmit(text.trim()));
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
+      <div className="fixed inset-x-4 top-1/2 z-40 mx-auto max-w-md -translate-y-1/2 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-950">
+        <div className="mb-3 flex items-start justify-between">
+          <div className="min-w-0">
+            <h2 className="text-base font-black text-slate-900 dark:text-white">{title}</h2>
+            {subtitle && <p className="mt-0.5 truncate text-[12px] text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          </div>
+          {!busy && (
+            <button type="button" onClick={onClose} className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <X size={14} />
+            </button>
+          )}
+        </div>
+        <label className="block text-xs font-black text-slate-700 dark:text-slate-300">{label}</label>
+        <textarea
+          rows={3}
+          maxLength={300}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={busy}
+          className="mt-1.5 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-900"
+        />
+        <p className="text-end text-[10px] text-slate-400">{text.trim().length}/300</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="h-10 rounded-2xl border border-slate-200 px-4 text-xs font-black text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            تراجع
+          </button>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy}
+            className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-xs font-black text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
+          >
+            {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ============================================================
+// Users list (opens /admin/wallet/[uid])
+// ============================================================
 interface UserSummary {
   id: string;
   name?: string;
   email?: string;
   phone?: string;
   balance?: number;
-  walletUpdatedAt?: any;
 }
 
-export default function AdminWalletPage() {
-  const { can } = useAdminRole();
+function UsersList() {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    setLoading(true);
     (async () => {
       try {
-        // نقرأ آخر 200 مستخدم بتاريخ الإنشاء (cap لتجنّب reads زائدة)
-        const snap = await getDocs(
-          query(
-            collection(db, "users"),
-            orderBy("createdAt", "desc"),
-            limit(200)
-          )
-        );
-        const list = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as any),
-        })) as UserSummary[];
-        // فلتر: نُبقي فقط من له balance > 0 + نُرتّب
-        const withBalance = list
-          .filter((u) => typeof u.balance === "number")
-          .sort((a, b) => (b.balance || 0) - (a.balance || 0));
-        setUsers(withBalance);
+        // Latest 200 users by creation (no index on balance; not every user has the field).
+        const snap = await getDocs(query(collection(db, "users"), orderBy("createdAt", "desc"), limit(200)));
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) as UserSummary[];
+        setUsers(list.filter((u) => typeof u.balance === "number").sort((a, b) => (b.balance || 0) - (a.balance || 0)));
       } catch (err: any) {
         // eslint-disable-next-line no-console
         console.error("[admin-wallet]", err?.code);
@@ -77,168 +551,104 @@ export default function AdminWalletPage() {
     })();
   }, []);
 
-  if (!can("users.edit")) {
-    return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
-        لا تملك صلاحية إدارة المحافظ.
-      </div>
-    );
-  }
-
-  // Filter
-  const filtered = users.filter((u) => {
-    if (!search.trim()) return true;
-    const q = search.trim().toLowerCase();
-    return (
-      (u.name || "").toLowerCase().includes(q) ||
-      (u.email || "").toLowerCase().includes(q) ||
-      (u.phone || "").toLowerCase().includes(q) ||
-      u.id.toLowerCase().includes(q)
-    );
-  });
-
-  // Stats
-  const totalBalance = users.reduce((sum, u) => sum + (u.balance || 0), 0);
-  const usersWithBalance = users.filter((u) => (u.balance || 0) > 0).length;
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? users
+    : users.filter(
+        (u) =>
+          (u.name || "").toLowerCase().includes(q) ||
+          (u.email || "").toLowerCase().includes(q) ||
+          (u.phone || "").toLowerCase().includes(q) ||
+          u.id.toLowerCase().includes(q)
+      );
 
   return (
-    <div className="space-y-4">
-      <header className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-action-50 text-action-700 dark:bg-action-900/30 dark:text-action-300">
-          <WalletIcon size={20} strokeWidth={2.2} />
-        </div>
-        <div>
-          <h1 className="text-lg font-black text-slate-900 dark:text-white sm:text-xl">
-            إدارة المحافظ
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            عرض الأرصدة + إضافة/خصم يدوي.
-          </p>
-        </div>
-      </header>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatBox
-          label="إجمالي الأرصدة"
-          value={formatBC(totalBalance)}
-          icon={Coins}
-          tone="action"
-        />
-        <StatBox
-          label="مستخدمون لديهم رصيد"
-          value={String(usersWithBalance)}
-          icon={UsersIcon}
-          tone="brand"
-        />
-        <StatBox
-          label="إجمالي مستخدمين"
-          value={String(users.length)}
-          icon={TrendingUp}
-          tone="emerald"
-        />
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search
-          size={15}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-        />
+    <Section title="محافظ المستخدمين">
+      <div className="relative mb-2">
+        <Search size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="بحث بالاسم، البريد، الهاتف..."
+          placeholder="بحث بالاسم، البريد، الهاتف، المعرّف..."
           className="h-10 w-full rounded-2xl border border-slate-200 bg-white pe-10 ps-3 text-sm outline-none focus:border-action-400 dark:border-slate-700 dark:bg-slate-900"
         />
       </div>
-
-      {/* List */}
       {loading ? (
-        <div className="space-y-2">
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900"
-            />
-          ))}
-        </div>
+        <Skeleton />
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-          <WalletIcon size={36} className="mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-black text-slate-700 dark:text-slate-200">
-            {search ? "لا نتائج للبحث" : "لا يوجد مستخدمون برصيد بعد"}
-          </p>
-        </div>
+        <Empty text={search ? "لا نتائج للبحث" : "لا يوجد مستخدمون برصيد بعد"} />
       ) : (
         <div className="space-y-2">
           {filtered.map((u) => (
             <Link
               key={u.id}
               href={`/admin/wallet/${u.id}`}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-action-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-action-700"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-action-300 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-sm font-black text-white">
                 {(u.name || u.email || "?").charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-black text-slate-900 dark:text-white">
-                  {u.name || u.email || u.id}
-                </p>
+                <p className="truncate text-sm font-black text-slate-900 dark:text-white">{u.name || u.email || u.id}</p>
                 {u.email && (
                   <p className="truncate text-[10px] text-slate-500 dark:text-slate-400" dir="ltr">
                     {u.email}
                   </p>
                 )}
               </div>
-              <div className="text-end">
-                <p className="text-base font-black tabular-nums text-action-600 dark:text-action-400">
-                  {(u.balance || 0).toLocaleString("ar-LY")}
-                </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                  BC
-                </p>
-              </div>
+              <p className="text-base font-black tabular-nums text-action-600 dark:text-action-400">{formatBC(u.balance || 0)}</p>
             </Link>
           ))}
         </div>
       )}
+    </Section>
+  );
+}
+
+// ============================================================
+// Small pieces
+// ============================================================
+function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-xs font-black text-slate-500 dark:text-slate-400">
+        {title}
+        {typeof count === "number" && count > 0 && (
+          <span className="ms-1.5 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            {count}
+          </span>
+        )}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function MetaLine({ meta }: { meta: AlertItem["meta"] }) {
+  const entries = Object.entries(meta).filter(([k]) => k !== "firstApproverId" && k !== "requestId");
+  if (entries.length === 0) return null;
+  return (
+    <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400" dir="ltr">
+      {entries.map(([k, v]) => `${k}: ${v}`).join(" · ")}
+    </p>
+  );
+}
+
+function Skeleton() {
+  return (
+    <div className="space-y-2">
+      {[...Array(2)].map((_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" />
+      ))}
     </div>
   );
 }
 
-function StatBox({
-  label,
-  value,
-  icon: Icon,
-  tone,
-}: {
-  label: string;
-  value: string;
-  icon: any;
-  tone: "action" | "brand" | "emerald";
-}) {
-  const tones = {
-    action: "bg-action-50 text-action-700 dark:bg-action-900/30 dark:text-action-300",
-    brand: "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300",
-    emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
-  };
+function Empty({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-2">
-        <div className={`grid h-9 w-9 place-items-center rounded-xl ${tones[tone]}`}>
-          <Icon size={15} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            {label}
-          </p>
-          <p className="mt-0.5 text-sm font-black tabular-nums text-slate-900 dark:text-white">
-            {value}
-          </p>
-        </div>
-      </div>
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs font-black text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+      {text}
     </div>
   );
 }

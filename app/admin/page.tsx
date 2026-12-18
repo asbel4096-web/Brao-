@@ -377,12 +377,12 @@ function ControlCenter({
     {
       title: "المال والاشتراكات",
       items: [
-        { href: "/admin/wallet", label: "إدارة المحافظ", desc: "أرصدة المستخدمين والمعاملات", Icon: Wallet, tone: "emerald", show: true },
-        { href: "/admin/topup-requests", label: "طلبات الشحن", desc: "مراجعة طلبات شحن الرصيد", Icon: ArrowDownToLine, tone: "amber", show: true },
+        { href: "/admin/wallet", label: "المركز المالي", desc: "الأرصدة والتنبيهات والموافقات", Icon: Wallet, tone: "emerald", show: can("finance.manage") },
+        { href: "/admin/topup-requests", label: "طلبات الشحن", desc: "مراجعة طلبات شحن الرصيد", Icon: ArrowDownToLine, tone: "amber", show: can("finance.manage") },
         { href: "/admin/transfers", label: "التحويلات", desc: "تحويلات الرصيد بين المستخدمين", Icon: ArrowLeftRight, tone: "brand", show: true },
         { href: "/admin/subscriptions", label: "الاشتراكات", desc: "اشتراكات توثيق المعارض", Icon: BadgeCheck, tone: "emerald", show: true },
         { href: "/admin/referrals", label: "الإحالات", desc: "نظام الدعوات والمكافآت", Icon: Gift, tone: "action", show: true },
-        { href: "/admin/wallet-settings", label: "إعدادات المحفظة", desc: "أسعار الباقات والرصيد", Icon: Wallet, tone: "slate", show: true },
+        { href: "/admin/wallet-settings", label: "إعدادات المحفظة", desc: "طرق الشحن والحدود", Icon: Wallet, tone: "slate", show: can("system.manage") },
       ],
     },
     {

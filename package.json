@@ -9,6 +9,7 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "test:reels": "tsc -p tsconfig.reels-unit.json && node --test tests/reels/",
+    "test:wallet-admin": "tsc -p tsconfig.wallet-admin-unit.json && node --test tests/wallet/admin-finance.test.cjs",
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios"

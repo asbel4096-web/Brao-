@@ -15,7 +15,8 @@ import type { Timestamp } from "firebase/firestore";
  *     createdAt
  */
 
-export type TopupStatus = "pending" | "approved" | "rejected";
+/** awaiting_second (Task 4): approved once, waiting for a second money staff member. */
+export type TopupStatus = "pending" | "awaiting_second" | "approved" | "rejected";
 
 export const PAYMENT_METHODS = [
   {
@@ -68,13 +69,25 @@ export interface TopupRequest {
   amount: number;
   paymentMethod: PaymentMethodKey;
   paymentMethodLabel?: string;
-  contactNumber: string;
+  /** Old website docs only; new docs (requestTopup, Task 5) have senderRef instead. */
+  contactNumber?: string;
   note?: string;
   status: TopupStatus;
+  // Old website docs (reviewed by the website route):
   reviewedBy?: string;
   reviewedByEmail?: string;
   reviewedAt?: Timestamp | null;
   reviewNote?: string;
+  // New docs (Cloud Functions requestTopup / approveTopup / rejectTopup):
+  methodId?: string;
+  methodLabel?: string;
+  senderRef?: string;
+  firstApproverId?: string;
+  firstApprovedAt?: Timestamp | null;
+  approveNote?: string;
+  approvedBy?: string;
+  rejectedBy?: string;
+  reason?: string;
   txId?: string;
   createdAt?: Timestamp | null;
 }
@@ -84,6 +97,7 @@ export const TOPUP_STATUS_META: Record<
   { label: string; tone: string }
 > = {
   pending: { label: "قيد المراجعة", tone: "amber" },
+  awaiting_second: { label: "بانتظار موافقة ثانية", tone: "amber" },
   approved: { label: "تمت الموافقة", tone: "emerald" },
   rejected: { label: "مرفوض", tone: "rose" },
 };
