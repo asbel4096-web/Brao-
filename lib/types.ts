@@ -62,6 +62,20 @@ export interface Listing {
   defects?: string[];
   description: string;
   images: string[];
+  /**
+   * فيديو الإعلان — للقراءة فقط. العام الوحيد هو `video.live` (بعد موافقة الإدارة)؛
+   * لا نقرأ ولا نعرض أي حالة معالجة/رفض.
+   */
+  video?: {
+    live?: {
+      url: string;
+      posterUrl: string;
+      uploadId?: string;
+      durationMs?: number;
+      width?: number;
+      height?: number;
+    } | null;
+  } | null;
   sellerName: string;
   phone: string;
   whatsapp?: string;

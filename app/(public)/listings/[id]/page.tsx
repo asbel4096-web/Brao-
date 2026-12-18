@@ -248,7 +248,15 @@ export default function ListingDetailsPage() {
           transition={{ duration: 0.3 }}
           className="relative overflow-hidden rounded-[22px]"
         >
-          <ImageGallery images={listing.images || []} alt={listing.title} />
+          <ImageGallery
+            images={listing.images || []}
+            alt={listing.title}
+            video={
+              listing.video?.live?.url
+                ? { url: listing.video.live.url, posterUrl: listing.video.live.posterUrl || "" }
+                : null
+            }
+          />
 
           {/* شارات فوق الصورة */}
           <div className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col gap-2">

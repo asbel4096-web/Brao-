@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Maximize2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Maximize2, Play, X } from "lucide-react";
 
 const FALLBACK = "/icons/car-card.svg";
 
@@ -20,11 +20,30 @@ const FALLBACK = "/icons/car-card.svg";
 interface Props {
   images: string[];
   alt: string;
+  /**
+   * الفيديو المعتمد للإعلان (listings/{id}.video.live) — الوحيد العام.
+   * العلامة مدموجة في الفيديو نفسه من الخادم، فلا نضيف شيئاً فوقه.
+   */
+  video?: { url: string; posterUrl: string } | null;
 }
 
-export function ImageGallery({ images, alt }: Props) {
-  const list = images?.length ? images : [FALLBACK];
-  const isFallback = !images?.length;
+type Item =
+  | { kind: "image"; src: string }
+  | { kind: "video"; src: string; poster: string };
+
+export function ImageGallery({ images, alt, video }: Props) {
+  const photos = images ?? [];
+  const hasVideo = !!video?.url;
+  const videoItem: Item | null = hasVideo
+    ? { kind: "video", src: video!.url, poster: video!.posterUrl || "" }
+    : null;
+  // الترتيب: [الصورة الأولى، الفيديو، بقية الصور] — والفيديو أولاً إن لم توجد صور.
+  const items: Item[] = photos.map((src) => ({ kind: "image", src }));
+  if (videoItem) items.splice(Math.min(1, items.length), 0, videoItem);
+  const isFallback = items.length === 0;
+  if (isFallback) items.push({ kind: "image", src: FALLBACK });
+  // مصدر الصورة المصغّرة/الحفظ لكل عنصر (الملصق للفيديو).
+  const list = items.map((it) => (it.kind === "video" ? it.poster : it.src));
 
   const [idx, setIdx] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -130,7 +149,27 @@ export function ImageGallery({ images, alt }: Props) {
             role="region"
             aria-label={alt}
           >
-            {list.map((src, i) => (
+            {items.map((item, i) => {
+              if (item.kind === "video") {
+                return (
+                  <div
+                    key={`video-${item.src}`}
+                    className="relative h-full w-full shrink-0 snap-center bg-black"
+                  >
+                    <video
+                      src={item.src}
+                      poster={item.poster || undefined}
+                      controls
+                      playsInline
+                      preload="none"
+                      className="h-full w-full object-contain"
+                      aria-label={`${alt} - فيديو`}
+                    />
+                  </div>
+                );
+              }
+              const src = item.src;
+              return (
               <div
                 key={`${src}-${i}`}
                 className="relative h-full w-full shrink-0 snap-center"
@@ -170,7 +209,8 @@ export function ImageGallery({ images, alt }: Props) {
                   draggable={false}
                 />
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* تظليل تدريجي خفيف لإبراز عناصر التحكم */}
@@ -242,11 +282,11 @@ export function ImageGallery({ images, alt }: Props) {
                   ضغطها مطوّلاً واختيار "حفظ في الصور".
               */}
               <a
-                href={list[idx]}
+                href={items[idx]?.src}
                 download
                 target="_blank"
                 rel="noreferrer"
-                aria-label="حفظ الصورة"
+                aria-label={items[idx]?.kind === "video" ? "حفظ الفيديو" : "حفظ الصورة"}
                 className="
                   inline-flex h-9 w-9
                   items-center justify-center rounded-full border
@@ -337,7 +377,7 @@ export function ImageGallery({ images, alt }: Props) {
                 key={`${src}-thumb-${i}`}
                 type="button"
                 onClick={() => setIdx(i)}
-                aria-label={`صورة ${i + 1}`}
+                aria-label={items[i]?.kind === "video" ? "الفيديو" : `صورة ${i + 1}`}
                 aria-current={i === idx}
                 className={`
                   relative h-16 w-16 shrink-0 overflow-hidden
@@ -357,6 +397,14 @@ export function ImageGallery({ images, alt }: Props) {
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
+                {items[i]?.kind === "video" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-center bg-black/35"
+                  >
+                    <Play size={20} className="fill-white text-white" />
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -376,12 +424,12 @@ export function ImageGallery({ images, alt }: Props) {
             className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 bg-black/90 px-3 backdrop-blur sm:h-16 sm:px-4"
           >
             <a
-              href={list[idx]}
+              href={items[idx]?.src}
               download
               target="_blank"
               rel="noreferrer"
               onClick={(e) => e.stopPropagation()}
-              aria-label="حفظ الصورة"
+              aria-label={items[idx]?.kind === "video" ? "حفظ الفيديو" : "حفظ الصورة"}
               className="
                 inline-flex h-10 w-10 items-center justify-center
                 rounded-full bg-white/10 text-white transition hover:bg-white/20
@@ -391,7 +439,7 @@ export function ImageGallery({ images, alt }: Props) {
             </a>
 
             <div className="text-sm font-black text-white sm:text-base">
-              {list.length.toLocaleString("ar-LY")} صور
+              {list.length.toLocaleString("ar-LY")} {hasVideo ? "عناصر" : "صور"}
             </div>
 
             <button
@@ -413,7 +461,9 @@ export function ImageGallery({ images, alt }: Props) {
             className="flex-1 overflow-y-auto overscroll-contain"
           >
             <div className="mx-auto max-w-3xl">
-              {list.map((src, i) => (
+              {items.map((item, i) => {
+                const src = item.src;
+                return (
                 <div
                   key={`lb-${src}-${i}`}
                   className="relative w-full border-b border-white/5 last:border-b-0"
@@ -422,16 +472,28 @@ export function ImageGallery({ images, alt }: Props) {
                   <div className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-black text-white backdrop-blur-md sm:right-4 sm:top-4">
                     {(i + 1).toLocaleString("ar-LY")} / {list.length.toLocaleString("ar-LY")}
                   </div>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={src}
-                    alt={`${alt}-full-${i + 1}`}
-                    loading={i < 2 ? "eager" : "lazy"}
-                    className="block h-auto w-full select-none"
-                    draggable={false}
-                  />
+                  {item.kind === "video" ? (
+                    <video
+                      src={src}
+                      poster={item.poster || undefined}
+                      controls
+                      playsInline
+                      preload="none"
+                      className="block h-auto max-h-[85vh] w-full bg-black"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={src}
+                      alt={`${alt}-full-${i + 1}`}
+                      loading={i < 2 ? "eager" : "lazy"}
+                      className="block h-auto w-full select-none"
+                      draggable={false}
+                    />
+                  )}
                 </div>
-              ))}
+                );
+              })}
               {/* مسافة سفلية ناعمة لانتهاء التمرير */}
               <div className="h-8" />
             </div>
