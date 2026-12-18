@@ -20,8 +20,12 @@ export function useMyTopupRequests() {
   const { user } = useAuth();
   const [requests, setRequests] = useState<TopupRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  // Wallet Task 12: a failed read is reported (failed) instead of looking like "no requests".
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setFailed(false);
     if (!user?.uid) {
       setRequests([]);
       setLoading(false);
@@ -49,17 +53,23 @@ export function useMyTopupRequests() {
       (err) => {
         // eslint-disable-next-line no-console
         console.warn("[topup-requests] error:", err?.code);
+        setFailed(true);
         setLoading(false);
       }
     );
 
     return () => unsub();
-  }, [user?.uid]);
+  }, [user?.uid, attempt]);
 
   // Task 12: a request awaiting its second approval is still open for the user.
   const pendingCount = requests.filter((r) => r.status === "pending" || r.status === "awaiting_second").length;
 
-  return { requests, loading, pendingCount };
+  const retry = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
+
+  return { requests, loading, failed, retry, pendingCount };
 }
 
 /**

@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePublicNames } from "@/hooks/wallet/use-public-names";
 import { describeTx } from "@/lib/wallet/user-wallet";
 import { WalletTxRow } from "@/components/wallet-page/wallet-tx-row";
+import { WalletLoadError } from "@/components/wallet/wallet-sheet-frame";
 
 /**
  * /wallet/transactions — سجلّ المعاملات الكامل.
@@ -34,6 +35,9 @@ export default function TransactionsPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [txns, setTxns] = useState<any[] | null>(null);
+  // Wallet Task 12: a failed read says so (with a retry) instead of «لا توجد معاملات».
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     if (!user?.uid) return;
+    setFailed(false);
     const q = query(
       collection(db, "walletTransactions"),
       where("userId", "==", user.uid),
@@ -51,10 +56,10 @@ export default function TransactionsPage() {
     const unsub = onSnapshot(
       q,
       (snap) => setTxns(snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }))),
-      () => setTxns([])
+      () => setFailed(true)
     );
     return () => unsub();
-  }, [user?.uid]);
+  }, [user?.uid, attempt]);
 
   const totals = useMemo(() => {
     const list = txns || [];
@@ -77,6 +82,22 @@ export default function TransactionsPage() {
   }, [txns, filter]);
 
   const names = usePublicNames((txns || []).map((t) => describeTx(t).counterpartUid));
+
+  if (failed) {
+    return (
+      <section className="container pb-28 pt-6" dir="rtl">
+        <div className="mx-auto max-w-2xl">
+          <WalletLoadError
+            text="تعذّر تحميل المعاملات"
+            onRetry={() => {
+              setTxns(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        </div>
+      </section>
+    );
+  }
 
   if (authLoading || txns === null) {
     return (

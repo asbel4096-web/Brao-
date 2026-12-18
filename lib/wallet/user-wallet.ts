@@ -214,6 +214,32 @@ export function walletErrorMessage(e: unknown): string {
   }
 }
 
+export const NO_RECIPIENT = "لا يوجد مستخدم بهذا الرقم";
+export const SHARED_PHONE = "هذا الرقم مرتبط بأكثر من حساب، تواصل مع الدعم";
+
+/**
+ * A findWalletRecipient error (the lookup, not the transfer): its resource-exhausted is the lookup
+ * rate limit (the server's own text, not «الحد اليومي للتحويل»); a phone shared by several
+ * accounts gets website wording (the server's "use the username" advice has no input here).
+ */
+export function lookupErrorMessage(e: unknown): string {
+  const err = isObj(e) ? e : {};
+  const code = typeof err.code === "string" ? err.code.replace(/^functions\//, "") : "";
+  const msg = typeof err.message === "string" ? err.message.trim() : "";
+  switch (code) {
+    case "not-found":
+      return NO_RECIPIENT;
+    case "failed-precondition":
+      return SHARED_PHONE;
+    case "resource-exhausted":
+      return ARABIC.test(msg) ? msg : "محاولات كثيرة، حاول بعد دقيقة.";
+    case "invalid-argument":
+      return "رقم هاتف غير صحيح";
+    default:
+      return walletErrorMessage(e);
+  }
+}
+
 // ============================ history ============================
 
 /** Old `type` labels (same table as the app's kTxLabels). */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ChevronLeft, Clock, CreditCard, Landmark, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Clock, CreditCard, Landmark, XCircle } from "lucide-react";
 import { useMyTopupRequests } from "@/hooks/wallet/use-topup-requests";
 import { walletGetTopupMethods } from "@/lib/wallet/user-callables";
 import {
@@ -14,7 +14,7 @@ import {
 } from "@/lib/wallet/user-wallet";
 import { formatBC } from "@/lib/wallet/types";
 import type { TopupRequest } from "@/lib/wallet/topup";
-import { WalletSheetFrame } from "./wallet-sheet-frame";
+import { WalletLoadError, WalletSheetFrame } from "./wallet-sheet-frame";
 import { TopupManualForm } from "./topup-manual-sheet";
 
 /**
@@ -101,18 +101,7 @@ function MethodsList({
     );
   }
   if (load.state === "failed") {
-    return (
-      <div className="rounded-2xl bg-rose-50 p-4 text-center dark:bg-rose-500/10">
-        <p className="text-sm font-black text-rose-700 dark:text-rose-300">تعذّر تحميل طرق الشحن</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-2 inline-flex items-center gap-1 text-[12px] font-black text-brand-600 dark:text-brand-300"
-        >
-          <RefreshCw size={12} /> إعادة المحاولة
-        </button>
-      </div>
-    );
+    return <WalletLoadError text="تعذّر تحميل طرق الشحن" onRetry={onRetry} />;
   }
   const { methods } = load.options;
   if (methods.length === 0) {
@@ -176,7 +165,15 @@ function SentView({ onDone, onMore }: { onDone: () => void; onMore: () => void }
 }
 
 function MyRequests() {
-  const { requests, loading } = useMyTopupRequests();
+  const { requests, loading, failed, retry } = useMyTopupRequests();
+  if (failed) {
+    return (
+      <div>
+        <p className="mb-2 text-xs font-black text-slate-700 dark:text-slate-300">طلباتي</p>
+        <WalletLoadError text="تعذّر تحميل طلباتك" onRetry={retry} />
+      </div>
+    );
+  }
   if (loading || requests.length === 0) return null;
   return (
     <div>

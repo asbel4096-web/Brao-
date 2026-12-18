@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, RefreshCw, X } from "lucide-react";
 
 /**
  * Wallet Task 12: the bottom sheet shell shared by the top-up and transfer sheets
@@ -105,3 +105,19 @@ export const walletInputClass =
 
 export const walletPrimaryButtonClass =
   "inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 py-3.5 text-sm font-black text-white shadow-lg transition hover:bg-brand-700 active:scale-[0.98] disabled:opacity-50";
+
+/** A failed read: says so and offers a retry (never shown as an empty list). */
+export function WalletLoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="rounded-2xl bg-rose-50 p-4 text-center dark:bg-rose-500/10">
+      <p className="text-sm font-black text-rose-700 dark:text-rose-300">{text}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-2 inline-flex items-center gap-1 text-[12px] font-black text-brand-600 dark:text-brand-300"
+      >
+        <RefreshCw size={12} /> إعادة المحاولة
+      </button>
+    </div>
+  );
+}

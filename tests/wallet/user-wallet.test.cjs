@@ -198,3 +198,17 @@ test("publicName: businessName, then displayName, then name", () => {
   assert.equal(w.publicName({ name: "  " }), null);
   assert.equal(w.publicName(null), null);
 });
+
+test("lookupErrorMessage: lookup errors are not transfer errors", () => {
+  const e = (code, message) => ({ code: `functions/${code}`, message });
+  // the lookup rate limit keeps the server's text (not the daily transfer limit)
+  assert.equal(w.lookupErrorMessage(e("resource-exhausted", "محاولات كثيرة، حاول بعد دقيقة.")), "محاولات كثيرة، حاول بعد دقيقة.");
+  assert.notEqual(w.lookupErrorMessage(e("resource-exhausted", "x")), "تجاوزت الحد اليومي للتحويل");
+  // a shared phone: website wording, no "use the username" advice
+  const shared = w.lookupErrorMessage(e("failed-precondition", "هذا الرقم مسجّل في أكثر من حساب. استخدم اسم المستخدم للتحويل."));
+  assert.equal(shared, "هذا الرقم مرتبط بأكثر من حساب، تواصل مع الدعم");
+  assert.doesNotMatch(shared, /اسم المستخدم/);
+  assert.equal(w.lookupErrorMessage(e("not-found", "")), "لا يوجد مستخدم بهذا الرقم");
+  assert.equal(w.lookupErrorMessage(e("invalid-argument", "رقم غير صالح.")), "رقم هاتف غير صحيح");
+  assert.equal(w.lookupErrorMessage(e("unavailable", "")), "تعذّر الاتصال. أعد المحاولة.");
+});

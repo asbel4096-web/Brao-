@@ -19,7 +19,7 @@ export type WalletRecipientCard = {
   name: string | null;
   username: string | null;
   photo: string | null;
-  maskedPhone: string;
+  maskedPhone: string | null;
 };
 
 /** Phone variants from recipientPhoneVariants (lib/wallet/transfer.ts). */

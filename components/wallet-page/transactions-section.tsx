@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePublicNames } from "@/hooks/wallet/use-public-names";
 import { describeTx } from "@/lib/wallet/user-wallet";
+import { WalletLoadError } from "@/components/wallet/wallet-sheet-frame";
 import { WalletTxRow } from "./wallet-tx-row";
 
 /**
@@ -24,8 +25,12 @@ function useRecentTransactions(count: number = 5) {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // Wallet Task 12: a failed read says so (with a retry) instead of «لا توجد عمليات بعد».
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setFailed(false);
     if (!user?.uid) {
       setTransactions([]);
       setLoading(false);
@@ -47,17 +52,25 @@ function useRecentTransactions(count: number = 5) {
         );
         setLoading(false);
       },
-      () => setLoading(false)
+      () => {
+        setFailed(true);
+        setLoading(false);
+      }
     );
 
     return () => unsub();
-  }, [user?.uid, count]);
+  }, [user?.uid, count, attempt]);
 
-  return { transactions, loading };
+  const retry = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
+
+  return { transactions, loading, failed, retry };
 }
 
 export function TransactionsSection({ onViewAll }: Props) {
-  const { transactions, loading } = useRecentTransactions(5);
+  const { transactions, loading, failed, retry } = useRecentTransactions(5);
   const names = usePublicNames(transactions.map((t) => describeTx(t).counterpartUid));
 
   return (
@@ -88,7 +101,9 @@ export function TransactionsSection({ onViewAll }: Props) {
         )}
       </div>
 
-      {loading ? (
+      {failed ? (
+        <WalletLoadError text="تعذّر تحميل العمليات" onRetry={retry} />
+      ) : loading ? (
         <div className="space-y-2">
           {[...Array(3)].map((_, i) => (
             <div

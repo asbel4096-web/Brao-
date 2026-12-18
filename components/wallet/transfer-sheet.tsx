@@ -12,13 +12,15 @@ import {
   attemptKey,
   attemptSignature,
   keyAfter,
+  lookupErrorMessage,
+  NO_RECIPIENT,
   P2P_OFF,
   transferAmountError,
   walletErrorMessage,
   type KeptKey,
   type P2pLimits,
 } from "@/lib/wallet/user-wallet";
-import { WalletField, WalletSheetFrame, walletInputClass, walletPrimaryButtonClass } from "./wallet-sheet-frame";
+import { WalletField, WalletLoadError, WalletSheetFrame, walletInputClass, walletPrimaryButtonClass } from "./wallet-sheet-frame";
 
 /**
  * Wallet Task 12 (Q4): «تحويل» to another user, with limits.
@@ -45,7 +47,9 @@ let keptTransferKey: KeptKey | null = null;
 
 export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Props) {
   const { user } = useAuth();
-  const { limits } = useP2pLimits();
+  const { limits, loading: limitsLoading, failed: limitsFailed, retry: retryLimits } = useP2pLimits();
+  // Confirm needs the real config: never assume the defaults after a failed read.
+  const limitsReady = !limitsLoading && !limitsFailed;
 
   const [step, setStep] = useState<Step>("form");
   const [phone, setPhone] = useState("");
@@ -90,20 +94,19 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
     setLooking(true);
     try {
       const card = await findWalletRecipient({ phones });
-      if (!card?.uid) return setError("لا يوجد مستخدم بهذا الرقم");
+      if (!card?.uid) return setError(NO_RECIPIENT);
       if (card.uid === user?.uid) return setError("لا يمكنك التحويل إلى نفسك");
       setRecipient(card);
       setStep("confirm");
     } catch (e) {
-      const code = String((e as { code?: unknown })?.code ?? "");
-      setError(code.endsWith("not-found") ? "لا يوجد مستخدم بهذا الرقم" : walletErrorMessage(e));
+      setError(lookupErrorMessage(e));
     } finally {
       setLooking(false);
     }
   };
 
   const confirm = async () => {
-    if (!recipient || !limits.enabled) return;
+    if (!recipient || !limitsReady || !limits.enabled) return;
     const value = Number(amount.trim());
     const kept = attemptKey(keptTransferKey, attemptSignature(recipient.uid, value));
     keptTransferKey = kept;
@@ -143,7 +146,8 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
               {currentBalance.toLocaleString("en-US")} د.ل
             </p>
           </div>
-          {!limits.enabled && <OffNotice />}
+          {limitsFailed && <WalletLoadError text="تعذّر تحميل حدود التحويل" onRetry={retryLimits} />}
+          {limitsReady && !limits.enabled && <OffNotice />}
           <WalletField label="رقم هاتف المستلم">
             <input
               type="tel"
@@ -155,7 +159,7 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
               className={`${walletInputClass} text-center tracking-wider`}
             />
           </WalletField>
-          <WalletField label="المبلغ (د.ل)" hint={`حتى ${limits.maxAmountPerTransfer} د.ل للتحويل الواحد`}>
+          <WalletField label="المبلغ (د.ل)" hint={limitsReady ? `حتى ${limits.maxAmountPerTransfer} د.ل للتحويل الواحد` : undefined}>
             <input
               type="text"
               inputMode="numeric"
@@ -182,7 +186,7 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
           <button
             type="button"
             onClick={next}
-            disabled={looking || !limits.enabled || !phone || !amount}
+            disabled={looking || !limitsReady || !limits.enabled || !phone || !amount}
             className={walletPrimaryButtonClass}
           >
             {looking ? <Loader2 size={15} className="animate-spin" /> : <Search size={14} />}
@@ -201,11 +205,15 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
           </div>
           <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
             <Row icon={User} label="المستلم" value={recipientName} />
-            <Row icon={Phone} label="الرقم" value={recipient.maskedPhone} ltr />
+            {recipient.maskedPhone && <Row icon={Phone} label="الرقم" value={recipient.maskedPhone} ltr />}
             {note.trim() && <Row icon={User} label="ملاحظة" value={note.trim()} />}
           </div>
-          <LimitsLine limits={limits} />
-          {!limits.enabled && <OffNotice />}
+          {limitsFailed ? (
+            <WalletLoadError text="تعذّر تحميل حدود التحويل" onRetry={retryLimits} />
+          ) : (
+            limitsReady && <LimitsLine limits={limits} />
+          )}
+          {limitsReady && !limits.enabled && <OffNotice />}
           <div className="rounded-2xl bg-amber-50 p-3 text-[11px] leading-5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
             تأكّد من اسم المستلم. لا يمكن التراجع عن التحويل بعد تنفيذه.
           </div>
@@ -213,7 +221,7 @@ export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Prop
           <motion.button
             type="button"
             onClick={confirm}
-            disabled={sending || !limits.enabled}
+            disabled={sending || !limitsReady || !limits.enabled}
             whileTap={{ scale: 0.97 }}
             className={walletPrimaryButtonClass}
           >
