@@ -22,15 +22,16 @@ type ProfileLike = {
 
 /**
  * Money staff with an explicit role (same rule as the app's financeRoleProvider): isAdmin, not
- * banned/disabled/deleted, and a stored role of super_admin or admin. A legacy isAdmin account with
- * no role, or any other staff role, is not money staff on these pages.
+ * banned/disabled/deleted, and a stored role of exactly "super_admin" or "admin" — the same exact
+ * match as the Firestore rules (staffRoleIn), so a page never opens for someone whose direct reads
+ * the rules would deny. A legacy isAdmin account with no role, a variant spelling (" Admin ",
+ * "superadmin") or any other staff role is not money staff on these pages.
  */
 export function financeRole(profile: ProfileLike): FinanceRole | null {
   if (!profile || profile.isAdmin !== true) return null;
   if (profile.banned === true || profile.disabled === true || profile.deleted === true) return null;
-  const r = typeof profile.role === "string" ? profile.role.trim().toLowerCase() : "";
-  if (r === "super_admin" || r === "superadmin" || r === "super") return "super_admin";
-  if (r === "admin") return "admin";
+  if (profile.role === "super_admin") return "super_admin";
+  if (profile.role === "admin") return "admin";
   return null;
 }
 

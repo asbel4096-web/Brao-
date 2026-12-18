@@ -293,7 +293,7 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/wallet-settings",
         label: "إعدادات المحفظة",
         Icon: Settings,
-        permission: "system.manage", // super_admin only (walletSaveConfig)
+        permission: "finance.manage", // config editor inside is super_admin only
       },
       {
         href: "/admin/transfers",

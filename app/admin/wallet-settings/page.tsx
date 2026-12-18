@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, CreditCard, Eye, EyeOff, Loader2, Lock, Plus, Save, Settings, Trash2, Wallet } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useWalletEnabled } from "@/hooks/use-wallet-enabled";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
@@ -12,6 +13,8 @@ import { useFinanceError } from "@/components/admin/modules/finance/use-finance-
 import { walletGetConfig, walletSaveConfig } from "@/lib/wallet/admin-callables";
 import {
   CONFIG_BOUNDS,
+  SUPER_ADMIN_ONLY,
+  canEditWalletConfig,
   type TopupMethod,
   type WalletConfig,
   configError,
@@ -19,7 +22,8 @@ import {
 } from "@/lib/wallet/admin-finance";
 
 /**
- * إعدادات المحفظة (Wallet Task 10b, 2026-12-18) — super_admin only.
+ * إعدادات المحفظة (Wallet Task 10b, 2026-12-18). The page is for money staff; the config editor
+ * below is super_admin only (walletGetConfig / walletSaveConfig refuse admin).
  *
  * Loads walletGetConfig (including the receiving accounts, which live in the server-only
  * walletPrivate/topupMethods) and saves through walletSaveConfig: top-up methods (max 20), top-up
@@ -27,15 +31,41 @@ import {
  * checked with the same bounds as the server before sending. Card payments are locked (Q3): shown,
  * never sent.
  *
- * The older «إظهار المحفظة» switch (config/app.walletEnabled) stays: useWalletVisible still reads
- * it for the header wallet button and the /wallet page.
+ * The older «إظهار المحفظة» switch (config/app.walletEnabled) stays for super_admin and admin as
+ * before (its route allows finance.manage): useWalletVisible still reads it for the header wallet
+ * button and the /wallet page. It does not depend on the config editor loading.
  */
 
 export default function WalletSettingsPage() {
   return (
-    <FinanceGate superAdminOnly>
+    <FinanceGate>
       <WalletSettings />
     </FinanceGate>
+  );
+}
+
+function WalletSettings() {
+  const { profile } = useAuth();
+  return (
+    <section className="max-w-3xl space-y-5" dir="rtl">
+      <header className="flex items-center gap-3">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <Settings size={20} />
+        </div>
+        <div>
+          <h1 className="text-lg font-black text-slate-900 dark:text-white">إعدادات المحفظة</h1>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">طرق الشحن، الحدود، والتحويل بين المستخدمين</p>
+        </div>
+      </header>
+      {canEditWalletConfig(profile) ? (
+        <ConfigEditor />
+      ) : (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
+          طرق الشحن والحدود: {SUPER_ADMIN_ONLY}
+        </div>
+      )}
+      <WalletVisibilityCard />
+    </section>
   );
 }
 
@@ -45,12 +75,17 @@ const showNum = (n: number): string => (Number.isFinite(n) ? String(n) : "");
 const input =
   "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-400 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900";
 
-function WalletSettings() {
+function ConfigEditor() {
   const toast = useToast();
   const { report, dialog } = useFinanceError();
   const [draft, setDraft] = useState<WalletConfig | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     walletGetConfig({}).then(
@@ -60,12 +95,19 @@ function WalletSettings() {
         report(e);
       }
     );
-  }, [report]);
+  }, [report, attempt]);
 
   if (loadFailed) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
         تعذّر تحميل إعدادات المحفظة.
+        <button
+          type="button"
+          onClick={retry}
+          className="ms-2 rounded-xl bg-white px-3 py-1 text-[11px] font-black text-rose-700 shadow-sm dark:bg-slate-900 dark:text-rose-300"
+        >
+          إعادة المحاولة
+        </button>
         {dialog}
       </div>
     );
@@ -96,17 +138,7 @@ function WalletSettings() {
   };
 
   return (
-    <section className="max-w-3xl space-y-5" dir="rtl">
-      <header className="flex items-center gap-3">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          <Settings size={20} />
-        </div>
-        <div>
-          <h1 className="text-lg font-black text-slate-900 dark:text-white">إعدادات المحفظة</h1>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">طرق الشحن، الحدود، والتحويل بين المستخدمين</p>
-        </div>
-      </header>
-
+    <div className="space-y-5">
       {/* Top-up methods */}
       <Card title={`طرق الشحن (${draft.topupMethods.length}/${CONFIG_BOUNDS.maxMethods})`}>
         <p className="mb-3 text-[11px] text-slate-500 dark:text-slate-400">
@@ -236,10 +268,8 @@ function WalletSettings() {
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
         حفظ الإعدادات
       </button>
-
-      <WalletVisibilityCard />
       {dialog}
-    </section>
+    </div>
   );
 }
 

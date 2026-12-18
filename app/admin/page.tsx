@@ -382,7 +382,7 @@ function ControlCenter({
         { href: "/admin/transfers", label: "التحويلات", desc: "تحويلات الرصيد بين المستخدمين", Icon: ArrowLeftRight, tone: "brand", show: true },
         { href: "/admin/subscriptions", label: "الاشتراكات", desc: "اشتراكات توثيق المعارض", Icon: BadgeCheck, tone: "emerald", show: true },
         { href: "/admin/referrals", label: "الإحالات", desc: "نظام الدعوات والمكافآت", Icon: Gift, tone: "action", show: true },
-        { href: "/admin/wallet-settings", label: "إعدادات المحفظة", desc: "طرق الشحن والحدود", Icon: Wallet, tone: "slate", show: can("system.manage") },
+        { href: "/admin/wallet-settings", label: "إعدادات المحفظة", desc: "طرق الشحن والحدود", Icon: Wallet, tone: "slate", show: can("finance.manage") },
       ],
     },
     {

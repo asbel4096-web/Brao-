@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import {
   AlertTriangle,
@@ -28,6 +28,7 @@ import {
   type SummaryDays,
   type WalletSummary,
   closeNoteError,
+  reasonError,
 } from "@/lib/wallet/admin-finance";
 import {
   type AdjustRequestItem,
@@ -59,6 +60,12 @@ export default function AdminWalletPage() {
   );
 }
 
+/** A load that can fail: a failed read is never shown as an empty list. */
+type Loadable<T> = { status: "loading" } | { status: "failed" } | { status: "ok"; data: T };
+type Paged<T> = { items: T[]; more: boolean };
+const LOADING = { status: "loading" } as const;
+const FAILED = { status: "failed" } as const;
+
 const DAY_LABELS: Record<SummaryDays, string> = { 1: "24 ساعة", 7: "7 أيام", 30: "30 يوماً" };
 
 const fmtDate = (ms: number | null) =>
@@ -71,31 +78,62 @@ function FinanceCenter() {
   const myUid = user?.uid ?? null;
   const { report, dialog } = useFinanceError();
   const [days, setDays] = useState<SummaryDays>(1);
-  const [summary, setSummary] = useState<WalletSummary | null>(null);
-  const [alerts, setAlerts] = useState<AlertItem[] | null>(null);
-  const [adjusts, setAdjusts] = useState<AdjustRequestItem[] | null>(null);
+  const [summary, setSummary] = useState<Loadable<WalletSummary>>(LOADING);
+  const [alerts, setAlerts] = useState<Loadable<Paged<AlertItem>>>(LOADING);
+  const [adjusts, setAdjusts] = useState<Loadable<Paged<AdjustRequestItem>>>(LOADING);
   const [closing, setClosing] = useState<AlertItem | null>(null);
   const [rejecting, setRejecting] = useState<AdjustRequestItem | null>(null);
+  // Only the latest summary request may set the tiles (switching 1/7/30 quickly).
+  const summaryReq = useRef(0);
 
   const loadSummary = useCallback(
     (d: SummaryDays) => {
-      setSummary(null);
-      walletAdminSummary({ days: d }).then(setSummary, report);
+      const id = ++summaryReq.current;
+      setSummary(LOADING);
+      walletAdminSummary({ days: d }).then(
+        (data) => {
+          if (id === summaryReq.current) setSummary({ status: "ok", data });
+        },
+        (e) => {
+          if (id !== summaryReq.current) return;
+          setSummary(FAILED);
+          report(e);
+        }
+      );
     },
     [report]
   );
 
-  const loadLists = useCallback(() => {
-    listOpenAlerts().then((p) => setAlerts(p.items), (e) => { setAlerts([]); report(e); });
-    listAwaitingAdjusts().then((p) => setAdjusts(p.items), (e) => { setAdjusts([]); report(e); });
+  const loadAlerts = useCallback(() => {
+    setAlerts(LOADING);
+    listOpenAlerts().then(
+      (p) => setAlerts({ status: "ok", data: { items: p.items, more: p.nextCursor !== null } }),
+      (e) => {
+        setAlerts(FAILED);
+        report(e);
+      }
+    );
+  }, [report]);
+
+  const loadAdjusts = useCallback(() => {
+    setAdjusts(LOADING);
+    listAwaitingAdjusts().then(
+      (p) => setAdjusts({ status: "ok", data: { items: p.items, more: p.nextCursor !== null } }),
+      (e) => {
+        setAdjusts(FAILED);
+        report(e);
+      }
+    );
   }, [report]);
 
   useEffect(() => loadSummary(days), [days, loadSummary]);
-  useEffect(() => loadLists(), [loadLists]);
+  useEffect(() => loadAlerts(), [loadAlerts]);
+  useEffect(() => loadAdjusts(), [loadAdjusts]);
 
   const refreshAll = () => {
     loadSummary(days);
-    loadLists();
+    loadAlerts();
+    loadAdjusts();
   };
 
   return (
@@ -140,17 +178,24 @@ function FinanceCenter() {
         ))}
       </div>
 
-      <KpiGrid summary={summary} />
+      {summary.status === "failed" ? (
+        <LoadError text="تعذّر تحميل الملخص" onRetry={() => loadSummary(days)} />
+      ) : (
+        <KpiGrid summary={summary.status === "ok" ? summary.data : null} />
+      )}
 
       {/* Alerts */}
-      <Section title="التنبيهات المفتوحة" count={alerts?.length}>
-        {alerts === null ? (
+      <Section title="التنبيهات المفتوحة" count={alerts.status === "ok" ? alerts.data.items.length : undefined}>
+        {alerts.status === "loading" ? (
           <Skeleton />
-        ) : alerts.length === 0 ? (
+        ) : alerts.status === "failed" ? (
+          <LoadError text="تعذّر تحميل التنبيهات" onRetry={loadAlerts} />
+        ) : alerts.data.items.length === 0 ? (
           <Empty text="لا توجد تنبيهات مفتوحة" />
         ) : (
           <div className="space-y-2">
-            {alerts.map((a) => (
+            {alerts.data.more && <MoreNote />}
+            {alerts.data.items.map((a) => (
               <div
                 key={a.id}
                 className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-white p-3 dark:border-amber-900/40 dark:bg-slate-900"
@@ -184,14 +229,17 @@ function FinanceCenter() {
       </Section>
 
       {/* Adjusts awaiting a second approver */}
-      <Section title="تعديلات بانتظار موافقة ثانية" count={adjusts?.length}>
-        {adjusts === null ? (
+      <Section title="تعديلات بانتظار موافقة ثانية" count={adjusts.status === "ok" ? adjusts.data.items.length : undefined}>
+        {adjusts.status === "loading" ? (
           <Skeleton />
-        ) : adjusts.length === 0 ? (
+        ) : adjusts.status === "failed" ? (
+          <LoadError text="تعذّر تحميل التعديلات" onRetry={loadAdjusts} />
+        ) : adjusts.data.items.length === 0 ? (
           <Empty text="لا توجد تعديلات بانتظار موافقة" />
         ) : (
           <div className="space-y-2">
-            {adjusts.map((r) => (
+            {adjusts.data.more && <MoreNote />}
+            {adjusts.data.items.map((r) => (
               <AdjustRequestRow
                 key={r.id}
                 req={r}
@@ -239,7 +287,7 @@ function FinanceCenter() {
           subtitle={`${formatBC(rejecting.amount)} · ${rejecting.uid}`}
           label="سبب الرفض"
           confirmLabel="تأكيد الرفض"
-          validate={(s) => (s.trim().length > 300 ? "السبب طويل جداً (300 حرف كحد أقصى)" : null)}
+          validate={reasonError}
           onClose={() => setRejecting(null)}
           onSubmit={async (reason) => {
             await walletAdjustReject({ requestId: rejecting.id, reason });
@@ -533,9 +581,12 @@ interface UserSummary {
 function UsersList() {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setFailed(false);
     (async () => {
       try {
         // Latest 200 users by creation (no index on balance; not every user has the field).
@@ -545,11 +596,14 @@ function UsersList() {
       } catch (err: any) {
         // eslint-disable-next-line no-console
         console.error("[admin-wallet]", err?.code);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     })();
   }, []);
+
+  useEffect(() => load(), [load]);
 
   const q = search.trim().toLowerCase();
   const filtered = !q
@@ -576,6 +630,8 @@ function UsersList() {
       </div>
       {loading ? (
         <Skeleton />
+      ) : failed ? (
+        <LoadError text="تعذّر تحميل المحافظ" onRetry={load} />
       ) : filtered.length === 0 ? (
         <Empty text={search ? "لا نتائج للبحث" : "لا يوجد مستخدمون برصيد بعد"} />
       ) : (
@@ -631,6 +687,31 @@ function MetaLine({ meta }: { meta: AlertItem["meta"] }) {
   return (
     <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400" dir="ltr">
       {entries.map(([k, v]) => `${k}: ${v}`).join(" · ")}
+    </p>
+  );
+}
+
+function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/40 dark:bg-rose-900/20">
+      <p className="text-xs font-black text-rose-700 dark:text-rose-300">{text}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-rose-700 shadow-sm hover:bg-rose-100 dark:bg-slate-900 dark:text-rose-300"
+      >
+        <RefreshCw size={12} />
+        إعادة المحاولة
+      </button>
+    </div>
+  );
+}
+
+/** walletAdminList returned a nextCursor: the page shows the newest 50 only. */
+function MoreNote() {
+  return (
+    <p className="rounded-xl bg-amber-50 p-2 text-center text-[11px] font-bold text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+      يوجد المزيد — أغلق بعض العناصر لعرض الباقي
     </p>
   );
 }

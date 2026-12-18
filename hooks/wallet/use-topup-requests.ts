@@ -67,9 +67,13 @@ export function useMyTopupRequests() {
 export function useAdminTopupRequests(filter: TopupStatus | "all" = "pending") {
   const [requests, setRequests] = useState<TopupRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  // Wallet Task 10b: a failed read is reported (failed) instead of looking like an empty list.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    setFailed(false);
 
     // نقرأ كل الطلبات (مع limit عالٍ) ونفلتر client-side
     // لتجنّب composite index
@@ -90,11 +94,14 @@ export function useAdminTopupRequests(filter: TopupStatus | "all" = "pending") {
         );
         setLoading(false);
       },
-      () => setLoading(false)
+      () => {
+        setFailed(true);
+        setLoading(false);
+      }
     );
 
     return () => unsub();
-  }, []);
+  }, [attempt]);
 
   const filtered =
     filter === "all" ? requests : requests.filter((r) => r.status === filter);
@@ -109,5 +116,7 @@ export function useAdminTopupRequests(filter: TopupStatus | "all" = "pending") {
       .reduce((sum, r) => sum + r.amount, 0),
   };
 
-  return { requests: filtered, allRequests: requests, loading, stats };
+  const retry = () => setAttempt((n) => n + 1);
+
+  return { requests: filtered, allRequests: requests, loading, failed, retry, stats };
 }

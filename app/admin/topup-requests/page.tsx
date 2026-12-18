@@ -11,6 +11,7 @@ import {
   CreditCard,
   History,
   Phone,
+  RefreshCw,
   Send,
   X,
   XCircle,
@@ -53,8 +54,13 @@ export default function AdminTopupRequestsPage() {
 function useOpenTopupRequests() {
   const [requests, setRequests] = useState<TopupRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  // A denied or failed read is shown as an error with retry, never as «no open requests».
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setFailed(false);
     // One equality-set filter, no orderBy: no composite index needed; sorted on the client.
     const q = query(
       collection(db, "topupRequests"),
@@ -70,13 +76,14 @@ function useOpenTopupRequests() {
       (err) => {
         // eslint-disable-next-line no-console
         console.warn("[admin-topups] error:", err?.code);
+        setFailed(true);
         setLoading(false);
       }
     );
     return () => unsub();
-  }, []);
+  }, [attempt]);
 
-  return { requests, loading };
+  return { requests, loading, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 function TopupRequests() {
@@ -95,6 +102,8 @@ function TopupRequests() {
   const awaiting = open.requests.filter((r) => r.status === "awaiting_second").length;
   const list = tab === "open" ? open.requests : closed;
   const loading = tab === "open" ? open.loading : history.loading;
+  const failed = tab === "open" ? open.failed : history.failed;
+  const retry = tab === "open" ? open.retry : history.retry;
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -105,7 +114,9 @@ function TopupRequests() {
         <div>
           <h1 className="text-lg font-black text-slate-900 dark:text-white sm:text-xl">طلبات الشحن</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            {open.requests.length - awaiting} قيد المراجعة · {awaiting} بانتظار موافقة ثانية
+            {open.failed || open.loading
+              ? "…"
+              : `${open.requests.length - awaiting} قيد المراجعة · ${awaiting} بانتظار موافقة ثانية`}
           </p>
         </div>
       </header>
@@ -144,6 +155,18 @@ function TopupRequests() {
           {[...Array(3)].map((_, i) => (
             <div key={i} className="h-32 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" />
           ))}
+        </div>
+      ) : failed ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/40 dark:bg-rose-900/20">
+          <p className="text-sm font-black text-rose-700 dark:text-rose-300">تعذّر تحميل الطلبات</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-rose-700 shadow-sm hover:bg-rose-100 dark:bg-slate-900 dark:text-rose-300"
+          >
+            <RefreshCw size={12} />
+            إعادة المحاولة
+          </button>
         </div>
       ) : list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">

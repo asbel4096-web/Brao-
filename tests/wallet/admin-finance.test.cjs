@@ -6,12 +6,16 @@ const assert = require("node:assert/strict");
 const f = require("../../.wallet-admin-unit-build/admin-finance.js");
 
 // ----------------------------- role gate -----------------------------
-test("financeRole: explicit super_admin/admin only", () => {
+test("financeRole: exactly super_admin/admin, as the rules match them", () => {
   const cases = [
     [{ isAdmin: true, role: "super_admin" }, "super_admin"],
     [{ isAdmin: true, role: "admin" }, "admin"],
-    [{ isAdmin: true, role: " Admin " }, "admin"],
-    [{ isAdmin: true, role: "superadmin" }, "super_admin"],
+    // Variant spellings: the rules (staffRoleIn) match exactly, so the pages refuse them too.
+    [{ isAdmin: true, role: " Admin " }, null],
+    [{ isAdmin: true, role: "ADMIN" }, null],
+    [{ isAdmin: true, role: "superadmin" }, null],
+    [{ isAdmin: true, role: "super" }, null],
+    [{ isAdmin: true, role: "super_admin " }, null],
     [{ isAdmin: true }, null], // legacy admin without an explicit role
     [{ isAdmin: true, role: "" }, null],
     [{ isAdmin: true, role: "moderator" }, null],
