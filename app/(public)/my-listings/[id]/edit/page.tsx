@@ -4,15 +4,16 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  doc, getDoc, serverTimestamp, updateDoc,
+  deleteField, doc, getDoc, serverTimestamp, updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { isPermissionDenied } from "@/lib/moderation/content";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
 import {
-  libyaCities, listingCategories, fuelTypes, transmissionTypes,
+  libyaCities, listingCategories, fuelTypes, transmissionTypes, resolveCategoryName,
 } from "@/lib/categories";
+import { editClearsSubcategory, isPlatesCategory } from "@/lib/listing-payload";
 
 export default function EditListingPage() {
   const params = useParams<{ id: string }>();
@@ -26,6 +27,10 @@ export default function EditListingPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState<any>(null);
+  /** لوحات الأرقام تتطلب وثيقة ملكية: لا يُنقل إليها إعلان قائم (مطابق للتطبيق). */
+  const [wasPlates, setWasPlates] = useState(false);
+  /** القسم المخزّن عند التحميل: تغييره يحذف subcategory (slug القسم القديم). */
+  const [origCategory, setOrigCategory] = useState("");
   /** إعلان محذوف/موقوف من «إدارة المحتوى» — لا يُعدَّل (القواعد ترفض تغيير حالته). */
   const [moderated, setModerated] = useState(false);
 
@@ -59,6 +64,8 @@ export default function EditListingPage() {
           setLoading(false);
           return;
         }
+        setWasPlates(isPlatesCategory(resolveCategoryName(String(data?.category ?? ""))));
+        setOrigCategory(String(data?.category ?? ""));
         setForm(data);
         setLoading(false);
       } catch (err: any) {
@@ -100,6 +107,10 @@ export default function EditListingPage() {
       await updateDoc(doc(db, "listings", params.id), {
         title: form.title?.trim() || "",
         category: form.category || "",
+        // تغيير القسم: الفئة الفرعية القديمة لا تخص القسم الجديد → تُحذف (مطابق للتطبيق).
+        ...(editClearsSubcategory(origCategory, form.category || "")
+          ? { subcategory: deleteField() }
+          : {}),
         brand: form.brand?.trim() || "",
         model: form.model?.trim() || "",
         color: form.color?.trim() || "",
@@ -205,7 +216,9 @@ export default function EditListingPage() {
             <div>
               <label className="label">القسم</label>
               <select className="input" value={form.category || ""} onChange={(e) => set("category", e.target.value)}>
-                {listingCategories.map((c) => <option key={c}>{c}</option>)}
+                {listingCategories
+                  .filter((c) => wasPlates || !isPlatesCategory(c))
+                  .map((c) => <option key={c}>{c}</option>)}
               </select>
             </div>
             <div>

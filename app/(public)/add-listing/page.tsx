@@ -11,7 +11,13 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  doc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import {
   AlertCircle,
@@ -32,10 +38,29 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   fuelTypes,
   libyaCities,
-  listingCategories,
   transmissionTypes,
   getAddListingConfig,
 } from "@/lib/categories";
+import {
+  buildListingPayload,
+  EBIKE_HINT,
+  initialListingForm,
+  isNewCategory,
+  isPlatesCategory,
+  missingRequiredCategoryField,
+  plateDocPath,
+  PLATE_DECLARE_ERROR,
+  PLATE_DOC_ERROR,
+  showsEbikeHint,
+  type ListingFormState,
+} from "@/lib/listing-payload";
+import {
+  isCategoryVisible,
+  visibleCategoryNames,
+  visibleSubcategories,
+} from "@/lib/category-settings";
+import { useCategorySettings } from "@/hooks/useCategorySettings";
+import { PlateOwnership } from "@/components/categories/plate-ownership";
 import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
 import { applyBratshoWatermark } from "@/lib/image-watermark";
 import { enhanceImage } from "@/lib/image-enhance";
@@ -43,102 +68,8 @@ import { cn } from "@/lib/utils";
 import { DynamicFields } from "@/components/categories/dynamic-fields";
 import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
 
-interface FormState {
-  title: string;
-  category: string;
-  brand: string;
-  model: string;
-  year: string;
-  color: string;
-  cylinders: string;
-  vin: string;
-  engine: string;
-  transmission: string;
-  fuel: string;
-  mileage: string;
-  price: string;
-  city: string;
-  address: string;
-  mapLink: string;
-  description: string;
-  sellerName: string;
-  phone: string;
-  whatsapp: string;
-  features: string;
-  defects: string;
-  area: string;
-  coverageAreas: string;
-  availableNow: boolean;
-  latitude: string;
-  longitude: string;
-  locationUrl: string;
-  condition: string;
-  compatibleCar: string;
-  rating: string;
-  // حقول الأقسام المتخصّصة (Dynamic Forms)
-  seats: string;
-  payload: string;
-  voltage: string;
-  usagePercent: string;
-  capacity: string;
-  oilBrand: string;
-  oilType: string;
-  tireSize: string;
-  tireCount: string;
-  truckType: string;
-  towType: string;
-  available24h: boolean;
-  damageType: string;
-  repairable: boolean;
-}
-
-const initialState: FormState = {
-  title: "",
-  category: "سيارات",
-  brand: "",
-  model: "",
-  year: "",
-  color: "",
-  cylinders: "",
-  vin: "",
-  engine: "",
-  transmission: "أوتوماتيك",
-  fuel: "بنزين",
-  mileage: "",
-  price: "",
-  city: "طرابلس",
-  address: "",
-  mapLink: "",
-  description: "",
-  sellerName: "",
-  phone: "",
-  whatsapp: "",
-  features: "",
-  defects: "",
-  area: "",
-  coverageAreas: "",
-  availableNow: true,
-  latitude: "",
-  longitude: "",
-  locationUrl: "",
-  condition: "",
-  compatibleCar: "",
-  rating: "",
-  seats: "",
-  payload: "",
-  voltage: "",
-  usagePercent: "",
-  capacity: "",
-  oilBrand: "",
-  oilType: "",
-  tireSize: "",
-  tireCount: "",
-  truckType: "",
-  towType: "",
-  available24h: false,
-  damageType: "",
-  repairable: false,
-};
+type FormState = ListingFormState;
+const initialState: FormState = initialListingForm;
 
 const MAX_IMAGES = 20;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -185,6 +116,12 @@ export default function AddListingPage() {
   const [step, setStep] = useState(1);
   const [dragOver, setDragOver] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
+  // الفئة الفرعية + وثيقة ملكية اللوحة (لا تُحفظ في المسودة)
+  const [subTried, setSubTried] = useState(false);
+  const [plateDeclared, setPlateDeclared] = useState(false);
+  const [plateDoc, setPlateDoc] = useState<File | null>(null);
+  const [plateTried, setPlateTried] = useState(false);
+  const categorySettings = useCategorySettings();
 
   const topRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -263,6 +200,14 @@ export default function AddListingPage() {
     setImages([]);
     setStep(1);
     setDraftRestored(false);
+    resetCategoryExtras();
+  };
+
+  const resetCategoryExtras = () => {
+    setSubTried(false);
+    setPlateDeclared(false);
+    setPlateDoc(null);
+    setPlateTried(false);
   };
 
   // Scroll للأعلى عند تغيير الخطوة
@@ -277,6 +222,35 @@ export default function AddListingPage() {
     setForm((p) => ({ ...p, [k]: v }));
 
   const categoryConfig = getAddListingConfig(form.category);
+
+  // الأقسام الظاهرة (إعدادات الأدمن) + الفئات الفرعية الظاهرة للقسم المختار.
+  const categoryOptions = useMemo(
+    () => visibleCategoryNames(categorySettings),
+    [categorySettings]
+  );
+  const subOptions = useMemo(
+    () => visibleSubcategories(form.category, categorySettings),
+    [form.category, categorySettings]
+  );
+  // الفئة الفرعية إلزامية عند الإنشاء متى كان للقسم فئات فرعية ظاهرة.
+  const subRequired = subOptions.length > 0;
+  const subValid = subOptions.some((s) => s.slug === form.subcategory);
+  const isPlates = isPlatesCategory(form.category);
+  // الأقسام الجديدة: الوصف اختياري (مطابق للتطبيق)، والقديمة كما كانت.
+  const descriptionRequired = !isNewCategory(form.category);
+  // مركبات ذوي الاحتياجات (تأخذ حقول السيارة اليدوية) تحتاج حقولها الإضافية أيضاً.
+  const VEHICLE_MANUAL_KEYS = [
+    "title", "price", "city", "phone", "description", "brand", "model", "year",
+    "mileage", "fuel", "transmission", "engine", "color", "cylinders", "vin", "features",
+  ];
+
+  const selectCategory = (name: string) => {
+    setForm((p) =>
+      p.category === name ? p : { ...p, category: name, subcategory: "" }
+    );
+    setSubTried(false);
+    setPlateTried(false);
+  };
 
   // المواصفات المختارة (مشتقّة من نص features)
   const selectedFeatures = useMemo(
@@ -407,10 +381,14 @@ export default function AddListingPage() {
     }
     if (s === 2) {
       if (!form.title.trim()) return "اكتب عنوان الإعلان.";
-      if (!form.category) return "اختر القسم.";
+      if (!form.category || !isCategoryVisible(form.category, categorySettings))
+        return "اختر القسم.";
+      if (subRequired && !subValid) return "اختر الفئة الفرعية";
+      const missing = missingRequiredCategoryField(form);
+      if (missing) return missing;
     }
     if (s === 3) {
-      if (!form.description.trim()) return "اكتب وصف الإعلان.";
+      if (descriptionRequired && !form.description.trim()) return "اكتب وصف الإعلان.";
       if (!form.city) return "اختر المدينة.";
     }
     if (s === 4) {
@@ -419,13 +397,21 @@ export default function AddListingPage() {
     }
     if (s === 5) {
       if (!form.phone.trim()) return "اكتب رقم الهاتف.";
+      if (isPlates && !plateDeclared) return PLATE_DECLARE_ERROR;
+      if (isPlates && !plateDoc) return PLATE_DOC_ERROR;
     }
     return null;
+  };
+
+  const markTried = (err: string) => {
+    if (err === "اختر الفئة الفرعية") setSubTried(true);
+    if (err === PLATE_DECLARE_ERROR || err === PLATE_DOC_ERROR) setPlateTried(true);
   };
 
   const goNext = () => {
     const err = validateStep(step);
     if (err) {
+      markTried(err);
       setError(err);
       return;
     }
@@ -450,6 +436,7 @@ export default function AddListingPage() {
     });
     setImages([]);
     setStep(1);
+    resetCategoryExtras();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -471,6 +458,7 @@ export default function AddListingPage() {
     for (let s = 1; s <= TOTAL_STEPS; s++) {
       const err = validateStep(s);
       if (err) {
+        markTried(err);
         setError(err);
         setStep(s);
         return;
@@ -509,15 +497,6 @@ export default function AddListingPage() {
         imageUrls.push(url);
       }
 
-      const features = form.features
-        .split(/[,\n،]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const defects = form.defects
-        .split(/[,\n،]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
       const ownerName =
         profile?.businessName ||
         profile?.name ||
@@ -525,85 +504,46 @@ export default function AddListingPage() {
         "مستخدم براتشو كار";
       const ownerAvatar = profile?.photoURL || user.photoURL || "";
 
-      await addDoc(collection(db, "listings"), {
-        title: form.title.trim(),
-        category: form.category,
-        brand: form.brand.trim(),
-        model: form.model.trim(),
-        color: form.color.trim(),
-        ...(form.cylinders ? { cylinders: Number(form.cylinders) || null } : {}),
-        ...(form.vin.trim() ? { vin: form.vin.trim() } : {}),
-        engine: form.engine.trim(),
-        price: Number(form.price) || 0,
-        city: form.city,
-        address: form.address.trim(),
-        mapLink: form.mapLink.trim(),
-        description: form.description.trim(),
-        phone: form.phone.trim(),
-        whatsapp: wa,
-        sellerName:
-          form.sellerName.trim() ||
-          profile?.businessName ||
-          profile?.name ||
-          user.displayName ||
-          "مستخدم براتشو كار",
-        year: form.year ? Number(form.year) : null,
-        mileage: form.mileage ? Number(form.mileage) : null,
-        fuel: form.fuel,
-        transmission: form.transmission,
-        features,
-        defects,
-        images: imageUrls,
-        ownerId: user.uid,
-        ownerName,
-        ownerAvatar,
-        ownerEmail: user.email || "",
-        entityType: categoryConfig.entityType,
-        ...(form.condition ? { condition: form.condition } : {}),
-        ...(form.compatibleCar.trim()
-          ? { compatibleCar: form.compatibleCar.trim() }
-          : {}),
-        ...(form.rating ? { rating: Number(form.rating) || null } : {}),
-        // حقول الأقسام المتخصّصة - تُحفظ فقط لو لها قيمة (لا حقل فارغ)
-        ...(form.seats ? { seats: Number(form.seats) || null } : {}),
-        ...(form.payload ? { payload: Number(form.payload) || null } : {}),
-        ...(form.voltage.trim() ? { voltage: form.voltage.trim() } : {}),
-        ...(form.usagePercent
-          ? { usagePercent: Number(form.usagePercent) || null }
-          : {}),
-        ...(form.capacity.trim() ? { capacity: form.capacity.trim() } : {}),
-        ...(form.oilBrand.trim() ? { oilBrand: form.oilBrand.trim() } : {}),
-        ...(form.oilType.trim() ? { oilType: form.oilType.trim() } : {}),
-        ...(form.tireSize.trim() ? { tireSize: form.tireSize.trim() } : {}),
-        ...(form.tireCount
-          ? { tireCount: Number(form.tireCount) || null }
-          : {}),
-        ...(form.truckType.trim() ? { truckType: form.truckType.trim() } : {}),
-        ...(form.towType.trim() ? { towType: form.towType.trim() } : {}),
-        ...(form.available24h ? { available24h: true } : {}),
-        ...(form.damageType.trim()
-          ? { damageType: form.damageType.trim() }
-          : {}),
-        ...(form.repairable ? { repairable: true } : {}),
-        ...(categoryConfig.showTowTruckFields
-          ? {
-              availableNow: form.availableNow === true,
-              area: form.area.trim(),
-              coverageAreas: form.coverageAreas.trim(),
-              locationUrl: form.locationUrl.trim(),
-              latitude: form.latitude ? Number(form.latitude) : null,
-              longitude: form.longitude ? Number(form.longitude) : null,
-            }
-          : {}),
-        status: "pending",
-        featured: false,
-        views: 0,
-        likesCount: 0,
-        commentsCount: 0,
-        favoritesCount: 0,
+      const payload = buildListingPayload(
+        // الفئة الفرعية تُحفظ فقط إن كانت ظاهرة للقسم المختار.
+        { ...form, subcategory: subValid ? form.subcategory : "" },
+        user.uid,
+        {
+          images: imageUrls,
+          whatsapp: wa,
+          ownerName,
+          ownerAvatar,
+          ownerEmail: user.email || "",
+        }
+      );
+      const stamps = {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
+
+      if (isPlates) {
+        // لوحة أرقام (مطابق للتطبيق): معرّف جديد لكل محاولة → رفع الوثيقة الخاصة →
+        // listingPrivate/{id} → الإعلان بنفس المعرّف. فشل الرفع = لا إعلان.
+        if (!plateDoc || !plateDeclared) {
+          setPlateTried(true);
+          setError(!plateDeclared ? PLATE_DECLARE_ERROR : PLATE_DOC_ERROR);
+          setStep(5);
+          return;
+        }
+        const listingRef = doc(collection(db, "listings"));
+        const docPath = plateDocPath(user.uid, listingRef.id, Date.now());
+        await uploadBytes(ref(storage, docPath), plateDoc, {
+          contentType: plateDoc.type.startsWith("image/") ? plateDoc.type : "image/jpeg",
+        });
+        await setDoc(doc(db, "listingPrivate", listingRef.id), {
+          ownerId: user.uid,
+          docPath,
+          createdAt: serverTimestamp(),
+        });
+        await setDoc(listingRef, { ...payload, ...stamps });
+      } else {
+        await addDoc(collection(db, "listings"), { ...payload, ...stamps });
+      }
 
       setSuccess("تم نشر إعلانك بنجاح! سيظهر للعموم بعد مراجعة المشرف.");
       clearDraft();
@@ -932,16 +872,66 @@ export default function AddListingPage() {
                     <Field label="القسم" required>
                       <select
                         value={form.category}
-                        onChange={(e) => set("category", e.target.value)}
+                        onChange={(e) => selectCategory(e.target.value)}
                         className={inputCls}
                       >
-                        {listingCategories.map((c) => (
+                        {!categoryOptions.includes(form.category) && (
+                          <option value={form.category} disabled>
+                            اختر القسم
+                          </option>
+                        )}
+                        {categoryOptions.map((c) => (
                           <option key={c} value={c}>
                             {c}
                           </option>
                         ))}
                       </select>
                     </Field>
+
+                    {showsEbikeHint(form.category) && (
+                      <p
+                        data-testid="ebike-hint"
+                        className="text-xs font-bold text-slate-500"
+                      >
+                        {EBIKE_HINT}
+                      </p>
+                    )}
+
+                    {subOptions.length > 0 && (
+                      <div data-testid="subcategory-selector">
+                        <span className="mb-1.5 block text-[13px] font-black text-slate-700">
+                          الفئة الفرعية
+                          {subRequired && <span className="text-rose-500"> *</span>}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {subOptions.map((o) => {
+                            const active = form.subcategory === o.slug;
+                            return (
+                              <button
+                                key={o.slug}
+                                type="button"
+                                data-testid={`sub-${o.slug}`}
+                                onClick={() => set("subcategory", o.slug)}
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-bold transition",
+                                  active
+                                    ? "border-brand-500 bg-brand-50 text-brand-700"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                                )}
+                              >
+                                {active && <Check size={14} className="text-brand-600" />}
+                                {o.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {subTried && subRequired && !subValid && (
+                          <p className="mt-1.5 text-xs font-bold text-rose-600">
+                            اختر الفئة الفرعية
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {categoryConfig.showVehicleSpecs && (
                       <div className="grid grid-cols-2 gap-3">
@@ -1008,6 +998,16 @@ export default function AddListingPage() {
                       </div>
                     )}
 
+                    {categoryConfig.showVehicleSpecs && isNewCategory(form.category) && (
+                      <DynamicFields
+                        category={form.category}
+                        values={form as unknown as Record<string, unknown>}
+                        onChange={(k, v) => set(k as keyof FormState, v)}
+                        onToggle={(k, v) => setBool(k as keyof FormState, v)}
+                        skipKeys={VEHICLE_MANUAL_KEYS}
+                      />
+                    )}
+
                     {/* أقسام غير السيارات (قطع غيار/ورش/خدمات): حقول ديناميكية
                         خاصة بكل قسم عبر DynamicFields. لا تظهر للسيارات
                         (لها حقولها اليدوية أعلاه). */}
@@ -1058,7 +1058,7 @@ export default function AddListingPage() {
               {step === 3 && (
                 <>
                   <Card title="وصف الإعلان" subtitle="اشرح حالة السيارة بالتفصيل">
-                    <Field label="الوصف" required>
+                    <Field label="الوصف" required={descriptionRequired}>
                       <textarea
                         value={form.description}
                         onChange={(e) => set("description", e.target.value)}
@@ -1197,6 +1197,17 @@ export default function AddListingPage() {
                       />
                     </Field>
                   </div>
+
+                  {isPlates && (
+                    <PlateOwnership
+                      declared={plateDeclared}
+                      doc={plateDoc}
+                      showErrors={plateTried}
+                      onDeclaredChange={setPlateDeclared}
+                      onDocChange={setPlateDoc}
+                      onError={setError}
+                    />
+                  )}
 
                   <div className="mt-2 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
                     <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/50">

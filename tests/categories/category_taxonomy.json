@@ -1,0 +1,500 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "slug": "cars",
+      "name": "سيارات",
+      "group": "vehicles",
+      "subcategories": []
+    },
+    {
+      "slug": "buses",
+      "name": "حافلات",
+      "group": "vehicles",
+      "subcategories": []
+    },
+    {
+      "slug": "trucks",
+      "name": "شاحنات",
+      "group": "vehicles",
+      "subcategories": []
+    },
+    {
+      "slug": "motorcycles",
+      "name": "دراجات نارية",
+      "group": "vehicles",
+      "subcategories": []
+    },
+    {
+      "slug": "bicycles",
+      "name": "دراجات هوائية",
+      "group": "vehicles",
+      "subcategories": []
+    },
+    {
+      "slug": "car-parts",
+      "name": "قطع غيار سيارات",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "truck-parts",
+      "name": "قطع غيار شاحنات",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "electric-parts",
+      "name": "قطع غيار كهربائية",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "used-parts",
+      "name": "قطع غيار مستعملة",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "accessories",
+      "name": "كماليات سيارات",
+      "group": "parts",
+      "subcategories": [
+        {
+          "slug": "screens",
+          "name": "شاشات"
+        },
+        {
+          "slug": "audio",
+          "name": "أنظمة صوت"
+        },
+        {
+          "slug": "seat-covers",
+          "name": "فرش وتنجيد"
+        },
+        {
+          "slug": "cameras-sensors",
+          "name": "كاميرات وحساسات"
+        },
+        {
+          "slug": "interior",
+          "name": "إكسسوارات داخلية"
+        },
+        {
+          "slug": "exterior",
+          "name": "إكسسوارات خارجية"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "oils",
+      "name": "زيوت ومواد مضافة",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "tires",
+      "name": "إطارات وجنوط",
+      "group": "parts",
+      "subcategories": []
+    },
+    {
+      "slug": "mobile-mechanic",
+      "name": "ميكانيكي متنقل",
+      "group": "services",
+      "subcategories": []
+    },
+    {
+      "slug": "tow-truck",
+      "name": "ساحبة سيارات",
+      "group": "services",
+      "subcategories": []
+    },
+    {
+      "slug": "bodywork",
+      "name": "سمكرة وزواق",
+      "group": "services",
+      "subcategories": []
+    },
+    {
+      "slug": "workshops",
+      "name": "ورش ميكانيكا",
+      "group": "services",
+      "subcategories": []
+    },
+    {
+      "slug": "auto-electric",
+      "name": "فني كهربائي سيارات",
+      "group": "services",
+      "subcategories": []
+    },
+    {
+      "slug": "accident-cars",
+      "name": "سيارات بها حوادث",
+      "group": "special",
+      "subcategories": []
+    },
+    {
+      "slug": "vehicle-services",
+      "name": "خدمات وتقارير المركبات",
+      "group": "special",
+      "subcategories": []
+    },
+    {
+      "slug": "heavy-machinery",
+      "name": "معدات ثقيلة وإنشائية",
+      "group": "equipment",
+      "subcategories": [
+        {
+          "slug": "excavators",
+          "name": "حفارات"
+        },
+        {
+          "slug": "bulldozers",
+          "name": "بلدوزرات"
+        },
+        {
+          "slug": "wheel-loaders",
+          "name": "لوادر (شيولات)"
+        },
+        {
+          "slug": "cranes",
+          "name": "رافعات (كرينات)"
+        },
+        {
+          "slug": "road-equipment",
+          "name": "معدات طرق"
+        },
+        {
+          "slug": "concrete-equipment",
+          "name": "معدات خرسانة"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "marine",
+      "name": "مركبات بحرية",
+      "group": "vehicles",
+      "subcategories": [
+        {
+          "slug": "boats",
+          "name": "قوارب"
+        },
+        {
+          "slug": "jet-skis",
+          "name": "دراجات مائية"
+        },
+        {
+          "slug": "marine-engines",
+          "name": "محركات بحرية"
+        },
+        {
+          "slug": "fishing-boats",
+          "name": "قوارب صيد"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "caravans-trailers",
+      "name": "كرفانات ومقطورات",
+      "group": "vehicles",
+      "subcategories": [
+        {
+          "slug": "motorhomes",
+          "name": "بيوت متنقلة"
+        },
+        {
+          "slug": "camping-caravans",
+          "name": "كرفانات تخييم"
+        },
+        {
+          "slug": "transport-trailers",
+          "name": "مقطورات نقل"
+        },
+        {
+          "slug": "car-trailers",
+          "name": "مقطورات نقل سيارات"
+        },
+        {
+          "slug": "containers",
+          "name": "حاويات شحن"
+        },
+        {
+          "slug": "tanker-trailers",
+          "name": "مقطورات صهاريج"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "agricultural",
+      "name": "معدات زراعية",
+      "group": "equipment",
+      "subcategories": [
+        {
+          "slug": "tractors",
+          "name": "جرارات زراعية"
+        },
+        {
+          "slug": "harvesters",
+          "name": "حصادات"
+        },
+        {
+          "slug": "irrigation",
+          "name": "معدات ري"
+        },
+        {
+          "slug": "ag-machinery",
+          "name": "آلات زراعية"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "number-plates",
+      "name": "لوحات أرقام مميزة",
+      "group": "special",
+      "subcategories": [
+        {
+          "slug": "special-numbers",
+          "name": "أرقام مميزة"
+        },
+        {
+          "slug": "premium",
+          "name": "لوحات فاخرة"
+        },
+        {
+          "slug": "other",
+          "name": "لوحات أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "e-mobility",
+      "name": "سكوترات ودراجات كهربائية",
+      "group": "vehicles",
+      "subcategories": [
+        {
+          "slug": "e-scooters",
+          "name": "سكوترات كهربائية"
+        },
+        {
+          "slug": "e-bikes",
+          "name": "دراجات هوائية كهربائية"
+        },
+        {
+          "slug": "e-motorcycles",
+          "name": "دراجات نارية كهربائية"
+        },
+        {
+          "slug": "batteries",
+          "name": "بطاريات احتياطية"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "accessible-vehicles",
+      "name": "مركبات ذوي الاحتياجات الخاصة",
+      "group": "vehicles",
+      "subcategories": [
+        {
+          "slug": "wheelchair-accessible",
+          "name": "مركبات للكراسي المتحركة"
+        },
+        {
+          "slug": "modified",
+          "name": "سيارات معدّلة"
+        },
+        {
+          "slug": "adapted",
+          "name": "مركبات تنقّل مهيّأة"
+        },
+        {
+          "slug": "equipment",
+          "name": "معدات وتجهيزات"
+        }
+      ]
+    },
+    {
+      "slug": "workshop-equipment",
+      "name": "معدات ورش وفحص",
+      "group": "equipment",
+      "subcategories": [
+        {
+          "slug": "scanners",
+          "name": "أجهزة فحص كمبيوتر"
+        },
+        {
+          "slug": "lifts",
+          "name": "روافع هيدروليكية"
+        },
+        {
+          "slug": "compressors",
+          "name": "ضواغط هواء"
+        },
+        {
+          "slug": "tools",
+          "name": "عدد ورش"
+        },
+        {
+          "slug": "garage",
+          "name": "معدات كراجات"
+        },
+        {
+          "slug": "tire-equipment",
+          "name": "معدات خدمة الإطارات"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "moto-bus-parts",
+      "name": "قطع غيار دراجات نارية وحافلات",
+      "group": "parts",
+      "subcategories": [
+        {
+          "slug": "moto-engine",
+          "name": "محركات وقطع دراجات نارية"
+        },
+        {
+          "slug": "moto-body",
+          "name": "هيكل دراجات نارية"
+        },
+        {
+          "slug": "moto-electrical",
+          "name": "كهرباء دراجات نارية"
+        },
+        {
+          "slug": "bus-engine",
+          "name": "محركات وقطع حافلات"
+        },
+        {
+          "slug": "bus-body",
+          "name": "هيكل حافلات"
+        },
+        {
+          "slug": "other",
+          "name": "أخرى"
+        }
+      ]
+    },
+    {
+      "slug": "lighting",
+      "name": "إضاءة السيارات",
+      "group": "parts",
+      "subcategories": [
+        {
+          "slug": "led",
+          "name": "إضاءة LED"
+        },
+        {
+          "slug": "xenon",
+          "name": "زينون"
+        },
+        {
+          "slug": "headlights",
+          "name": "مصابيح أمامية"
+        },
+        {
+          "slug": "taillights",
+          "name": "مصابيح خلفية"
+        },
+        {
+          "slug": "fog",
+          "name": "مصابيح ضباب"
+        },
+        {
+          "slug": "interior-lighting",
+          "name": "إضاءة داخلية"
+        }
+      ]
+    },
+    {
+      "slug": "body-parts",
+      "name": "قطع الهيكل الخارجي",
+      "group": "parts",
+      "subcategories": [
+        {
+          "slug": "doors",
+          "name": "أبواب"
+        },
+        {
+          "slug": "bumpers",
+          "name": "صدامات"
+        },
+        {
+          "slug": "mirrors",
+          "name": "مرايا"
+        },
+        {
+          "slug": "glass",
+          "name": "زجاج ونوافذ"
+        },
+        {
+          "slug": "fenders",
+          "name": "رفارف"
+        },
+        {
+          "slug": "panels",
+          "name": "ألواح هيكل"
+        }
+      ]
+    },
+    {
+      "slug": "suspension-brakes",
+      "name": "التعليق والفرامل",
+      "group": "parts",
+      "subcategories": [
+        {
+          "slug": "shocks",
+          "name": "مساعدات"
+        },
+        {
+          "slug": "arms",
+          "name": "مقصات وأذرع"
+        },
+        {
+          "slug": "brake-discs",
+          "name": "أقراص فرامل"
+        },
+        {
+          "slug": "brake-pads",
+          "name": "فحمات فرامل"
+        },
+        {
+          "slug": "brake-systems",
+          "name": "أنظمة فرامل"
+        },
+        {
+          "slug": "steering",
+          "name": "قطع التوجيه"
+        }
+      ]
+    }
+  ]
+}

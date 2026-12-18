@@ -3,7 +3,9 @@
 import Link from "next/link";
 import * as Icons from "lucide-react";
 import { ChevronLeft } from "lucide-react";
-import { categories, marketplaceSections } from "@/lib/categories";
+import { marketplaceSections } from "@/lib/categories";
+import { isCategoryVisible } from "@/lib/category-settings";
+import { useCategorySettings } from "@/hooks/useCategorySettings";
 
 function getIcon(name: string) {
   const Icon = (Icons as any)[name];
@@ -11,6 +13,15 @@ function getIcon(name: string) {
 }
 
 export default function CategoriesPage() {
+  // الأقسام التي أخفاها الأدمن لا تظهر هنا (والمجموعة الفارغة تختفي).
+  const settings = useCategorySettings();
+  const sections = marketplaceSections
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((c) => isCategoryVisible(c.slug, settings)),
+    }))
+    .filter((s) => s.items.length > 0);
+
   return (
     <section className="container py-6 sm:py-10">
       {/* رأس الصفحة */}
@@ -29,9 +40,9 @@ export default function CategoriesPage() {
         </Link>
       </div>
 
-      {/* المجموعات (vehicles, parts, services, special) */}
+      {/* المجموعات (vehicles, parts, services, equipment, special) */}
       <div className="space-y-8 sm:space-y-10">
-        {marketplaceSections.map((section) => (
+        {sections.map((section) => (
           <div key={section.title}>
             {/* رأس المجموعة */}
             <div

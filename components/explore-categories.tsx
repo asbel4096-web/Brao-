@@ -19,6 +19,14 @@ import {
   Plug,
   ShieldAlert,
   FileText,
+  Construction,
+  Ship,
+  Caravan,
+  Tractor,
+  RectangleHorizontal,
+  Accessibility,
+  Lightbulb,
+  Disc,
   LayoutGrid,
   ChevronLeft,
   type LucideIcon,
@@ -26,6 +34,8 @@ import {
 import { categories, type CategoryDef } from "@/lib/categories";
 import { useCategoryCounts } from "@/hooks/useCategoryCounts";
 import { useCategoryImages } from "@/hooks/useCategoryImages";
+import { useCategorySettings } from "@/hooks/useCategorySettings";
+import { visibleCategoryNames } from "@/lib/category-settings";
 import { formatNumber } from "@/lib/utils";
 
 /**
@@ -56,6 +66,14 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Plug,
   ShieldAlert,
   FileText,
+  Construction,
+  Ship,
+  Caravan,
+  Tractor,
+  RectangleHorizontal,
+  Accessibility,
+  Lightbulb,
+  Disc,
 };
 
 // ألوان حسب المجموعة (سلاسل كاملة حتى يلتقطها Tailwind JIT).
@@ -67,11 +85,17 @@ const GROUP_STYLE: Record<
   parts: { iconWrap: "bg-amber-500 text-white" },
   services: { iconWrap: "bg-emerald-600 text-white" },
   special: { iconWrap: "bg-rose-600 text-white" },
+  equipment: { iconWrap: "bg-yellow-600 text-white" },
 };
 
 export function ExploreCategories() {
   const counts = useCategoryCounts();
   const images = useCategoryImages();
+  // الأقسام المخفية من الأدمن لا تظهر؛ الترتيب = ترتيب الأدمن ثم البذرة.
+  const settings = useCategorySettings();
+  const visible = visibleCategoryNames(settings)
+    .map((n) => categories.find((c) => c.name === n))
+    .filter((c): c is CategoryDef => !!c);
 
   return (
     <section
@@ -107,7 +131,7 @@ export function ExploreCategories() {
         {/* صفّان أفقيان قابلان للتمرير */}
         <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
           <div className="grid grid-flow-col grid-rows-2 gap-2.5 pb-1">
-            {categories.map((cat) => (
+            {visible.map((cat) => (
               <CategoryCard
                 key={cat.slug}
                 cat={cat}

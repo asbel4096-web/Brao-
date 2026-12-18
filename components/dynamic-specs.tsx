@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Listing } from "@/lib/types";
 import { getCategoryConfig, type HomeBucket } from "@/lib/category-config";
+import { fieldDrivenSpecs, isFieldDriven } from "@/lib/listings-query";
 
 /**
  * ============================================================
@@ -164,7 +165,18 @@ function buildSpecs(listing: Listing, bucket: HomeBucket): SpecItem[] {
 
 export function DynamicSpecs({ listing }: { listing: Listing }) {
   const bucket = getCategoryConfig(listing.category || "").homeBucket;
-  const specs = buildSpecs(listing, bucket);
+  // الأقسام الجديدة: المواصفات من حقول القسم (لا حقل فارغ).
+  const specs: SpecItem[] = isFieldDriven(listing.category || "")
+    ? fieldDrivenSpecs(
+        listing.category || "",
+        listing as unknown as Record<string, unknown>
+      ).map((d) => ({
+        icon:
+          d.key === "year" ? Calendar : d.key === "condition" ? CheckCircle2 : Cog,
+        label: d.label,
+        value: d.value,
+      }))
+    : buildSpecs(listing, bucket);
 
   // لا مواصفات صالحة → لا نعرض القسم إطلاقاً (لا شبكة فارغة)
   if (specs.length === 0) return null;

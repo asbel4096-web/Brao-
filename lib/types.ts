@@ -41,6 +41,10 @@ export interface Listing {
   id: string;
   title: string;
   category: string;
+  /** slug القسم الفرعي (اختياري؛ الإعلانات القديمة بدونه وتظهر تحت «الكل»). */
+  subcategory?: string;
+  /** بائع موثّق (يكتبه الخادم عند النشر). */
+  sellerVerified?: boolean;
   entityType?: ListingEntityType;
   city: string;
   price: number;

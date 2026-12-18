@@ -1,5 +1,6 @@
-import { categories } from "@/lib/categories";
-import { getCategoryConfig, type HomeBucket } from "@/lib/category-config";
+import { categories } from "./categories";
+import { getCategoryConfig, type HomeBucket } from "./category-config";
+import { isCategoryVisible, type CategorySettingsMap } from "./category-settings";
 
 /**
  * ============================================================
@@ -26,6 +27,22 @@ export interface HomeBucketDef {
   categoryNames: string[];
 }
 
+/**
+ * فئات قطع الغيار المحسوبة في إحصائية «قطع الغيار» (الاسم العربي كما يُخزَّن).
+ * الزيوت والإطارات خارجها كما كانت. مصدر واحد للـhook وللـcron.
+ */
+export const PARTS_STATS_CATEGORIES: string[] = [
+  "قطع غيار سيارات",
+  "قطع غيار شاحنات",
+  "قطع غيار كهربائية",
+  "قطع غيار مستعملة",
+  "كماليات سيارات",
+  "قطع غيار دراجات نارية وحافلات",
+  "إضاءة السيارات",
+  "قطع الهيكل الخارجي",
+  "التعليق والفرامل",
+];
+
 /** يُرجع دلو العرض لاسم فئة عربي (كما يأتي من Firestore). */
 export function bucketForCategoryName(categoryName: string): HomeBucket {
   return getCategoryConfig(categoryName).homeBucket;
@@ -40,11 +57,14 @@ export function bucketForSlug(slug: string): HomeBucket {
  * يبني تعريفات أقسام الرئيسية المنفصلة ديناميكياً من categories،
  * فأي قسم جديد يُضاف مستقبلاً يُصنَّف تلقائياً (لا تعديل يدوي).
  */
-export function getHomeBuckets(): HomeBucketDef[] {
+export function getHomeBuckets(
+  settings: CategorySettingsMap = {}
+): HomeBucketDef[] {
   const titles: Record<HomeBucket, string> = {
     cars: "أحدث السيارات",
     motorcycles: "أحدث الدراجات النارية",
     bicycles: "أحدث الدراجات الهوائية",
+    equipment: "أحدث المعدات",
     parts: "أحدث قطع الغيار",
     services: "أحدث خدمات الصيانة",
     tow: "أحدث الساحبات",
@@ -54,6 +74,8 @@ export function getHomeBuckets(): HomeBucketDef[] {
 
   const map = new Map<HomeBucket, string[]>();
   for (const cat of categories) {
+    // الأقسام التي أخفاها الأدمن لا تظهر في الرئيسية.
+    if (!isCategoryVisible(cat.slug, settings)) continue;
     const b = getCategoryConfig(cat.slug).homeBucket;
     const arr = map.get(b) ?? [];
     arr.push(cat.name);
@@ -65,6 +87,7 @@ export function getHomeBuckets(): HomeBucketDef[] {
     "cars",
     "motorcycles",
     "bicycles",
+    "equipment",
     "parts",
     "services",
     "tow",

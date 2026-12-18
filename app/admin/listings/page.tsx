@@ -11,6 +11,13 @@ import { createNotification } from "@/lib/notifications";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { formatPrice, timeAgo } from "@/lib/utils";
+import { categories, resolveCategoryName } from "@/lib/categories";
+import {
+  NO_SUBCATEGORY,
+  filterBySubcategory,
+  subcategoriesOf,
+  subcategoryDisplayName,
+} from "@/lib/subcategories";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { ModerationActionDialog } from "@/components/admin/modules/content/moderation-action-dialog";
@@ -28,6 +35,8 @@ function AdminListingsPageContent() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [catFilter, setCatFilter] = useState("");
+  const [subFilter, setSubFilter] = useState("");
   const [rejectingItem, setRejectingItem] = useState<any | null>(null);
   // 2026-11-21: «حذف (قابل للاستعادة)» مع السبب عبر moderateContent.
   const [moderatingItem, setModeratingItem] = useState<any | null>(null);
@@ -43,7 +52,10 @@ function AdminListingsPageContent() {
     return () => unsub();
   }, []);
 
-  const filtered = filter === "all" ? items : items.filter((i) => i.status === filter);
+  const byStatus = filter === "all" ? items : items.filter((i) => i.status === filter);
+  const byCategory = catFilter ? byStatus.filter((i) => resolveCategoryName(i.category) === catFilter) : byStatus;
+  const subOptions = catFilter ? subcategoriesOf(catFilter) : [];
+  const filtered = subOptions.length > 0 ? filterBySubcategory(byCategory, subFilter) : byCategory;
 
   const counts = {
     all: items.length,
@@ -197,6 +209,37 @@ function AdminListingsPageContent() {
         ))}
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={catFilter}
+          onChange={(e) => {
+            setCatFilter(e.target.value);
+            setSubFilter("");
+          }}
+          className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          aria-label="القسم"
+        >
+          <option value="">كل الأقسام</option>
+          {categories.map((c) => (
+            <option key={c.slug} value={c.name}>{c.name}</option>
+          ))}
+        </select>
+        {subOptions.length > 0 && (
+          <select
+            value={subFilter}
+            onChange={(e) => setSubFilter(e.target.value)}
+            className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            aria-label="القسم الفرعي"
+          >
+            <option value="">الكل</option>
+            <option value={NO_SUBCATEGORY}>بدون فئة فرعية</option>
+            {subOptions.map((s) => (
+              <option key={s.slug} value={s.slug}>{s.name}</option>
+            ))}
+          </select>
+        )}
+      </div>
+
       {loading ? (
         <div className="space-y-3">
           {[...Array(3)].map((_, i) => <div key={i} className="skeleton h-32" />)}
@@ -242,7 +285,7 @@ function AdminListingsPageContent() {
                     </p>
                   )}
                   <p className="mt-1 text-sm text-slate-500">
-                    {it.city} • {it.category} • {it.sellerName} • {timeAgo(it.createdAt)}
+                    {it.city} • {it.category}{subcategoryDisplayName(it.category, it.subcategory) ? ` › ${subcategoryDisplayName(it.category, it.subcategory)}` : ""} • {it.sellerName} • {timeAgo(it.createdAt)}
                   </p>
                   <p className="mt-1 text-sm font-black text-brand-700 dark:text-brand-300">
                     {formatPrice(it.price)}

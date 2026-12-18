@@ -16,7 +16,10 @@ import {
   limit,
   orderBy,
   query,
+  startAfter,
   where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import {
   ChevronDown,
@@ -29,7 +32,6 @@ import {
 import { db } from "@/lib/firebase";
 import {
   libyaCities,
-  listingCategories,
   resolveCategoryName,
   resolveCategorySlug,
 } from "@/lib/categories";
@@ -45,6 +47,18 @@ import { getBrandById, inferBrandId } from "@/lib/car-brands";
 import type { Listing } from "@/lib/types";
 import { isListingFeatured } from "@/lib/utils";
 import { getPromotionTier } from "@/lib/wallet/boost";
+import { useCategorySettings } from "@/hooks/useCategorySettings";
+import {
+  visibleCategoryNames,
+  visibleSubcategories,
+} from "@/lib/category-settings";
+import {
+  buildListingsQueryParts,
+  shouldAutoFill,
+  showLoadedOnlyHint,
+  LOAD_ERROR_MESSAGE,
+  LOAD_MORE_ERROR_MESSAGE,
+} from "@/lib/listings-query";
 
 const MAX_LISTINGS = 200;
 
@@ -66,6 +80,9 @@ function ListingsContent() {
   const [showFilters, setShowFilters] = useState(false);
   // قيم الفلاتر الديناميكية الخاصة بالقسم (السنة/الوقود/المقاعد...)
   const [dynFilters, setDynFilters] = useState<DynamicFilterValues>({});
+  // «بائع موثّق» — فلتر عميل على الصفحات المحمَّلة.
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const settings = useCategorySettings();
 
   // قراءة الفلاتر الأولية من URL
   const q0 = params.get("q") || "";
@@ -76,6 +93,8 @@ function ListingsContent() {
   const max0 = params.get("max") || "";
   // الماركة - id معياري (مثل "toyota"). يأتي من قسم "تصفح حسب الماركة".
   const brand0 = (params.get("brand") || "").toLowerCase();
+  // القسم الفرعي (slug) — يعمل فقط مع قسم محدّد.
+  const sub0 = params.get("sub") || "";
 
   const [search, setSearch] = useState(q0);
   const [category, setCategory] = useState(cat0);
@@ -84,6 +103,20 @@ function ListingsContent() {
   const [minPrice, setMinPrice] = useState(min0);
   const [maxPrice, setMaxPrice] = useState(max0);
   const [brand, setBrand] = useState(brand0);
+  // الفئة الفرعية مرتبطة بالقسم الذي اختيرت له: تغيّر القسم يُسقطها تلقائياً.
+  const [subSel, setSubSel] = useState({ category: cat0, sub: sub0 });
+  const sub = subSel.category === category ? subSel.sub : "";
+
+  // قسم محدّد = تصفّح من الخادم صفحةً صفحة؛ بدونه يبقى السلوك كما كان.
+  const serverMode = !!category;
+  const [pageItems, setPageItems] = useState<Listing[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageError, setPageError] = useState("");
+  const [autoFills, setAutoFills] = useState(0);
+  const cursorRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const reqRef = useRef(0);
+  const busyRef = useRef(false);
 
   const deferredSearch = useDeferredValue(search);
 
@@ -96,12 +129,21 @@ function ListingsContent() {
     setMinPrice(min0);
     setMaxPrice(max0);
     setBrand(brand0);
-  }, [q0, cat0, city0, sort0, min0, max0, brand0]);
+    setSubSel({ category: cat0, sub: sub0 });
+  }, [q0, cat0, city0, sort0, min0, max0, brand0, sub0]);
+
+  // فلاتر القسم السابق لا تنتقل إلى قسم آخر.
+  useEffect(() => {
+    setDynFilters({});
+  }, [category]);
 
   // جلب الإعلانات - getDocs مرة واحدة + cache في sessionStorage.
   // الفلترة كلها client-side، فلا داعي لاشتراك realtime مفتوح يستهلك
   // قراءات Firestore عند كل تحديث في collection ضخمة.
+  const generalLoadedRef = useRef(false);
   useEffect(() => {
+    // بوجود قسم محدّد نجلب من الخادم صفحةً صفحة (الـeffect التالي) ولا نحمّل 200.
+    if (serverMode || generalLoadedRef.current) return;
     const CACHE_KEY = "bratsho:listings-page:v1";
     const CACHE_TTL_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -113,6 +155,7 @@ function ListingsContent() {
         if (parsed && Date.now() - parsed.ts < CACHE_TTL_MS) {
           setListings(parsed.list);
           setLoading(false);
+          generalLoadedRef.current = true;
           return;
         }
         if (Array.isArray(parsed.list)) {
@@ -142,6 +185,7 @@ function ListingsContent() {
         }));
         setListings(list);
         setLoading(false);
+        generalLoadedRef.current = true;
         try {
           sessionStorage.setItem(
             CACHE_KEY,
@@ -160,11 +204,88 @@ function ListingsContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [serverMode]);
+
+  // جلب صفحة من الخادم: status + category in [slug,name] (+ subcategory) بالأحدث، 20 للصفحة.
+  const fetchPage = useCallback(
+    async (reset: boolean) => {
+      if (!category) return;
+      if (busyRef.current && !reset) return;
+      const id = reset ? ++reqRef.current : reqRef.current;
+      busyRef.current = true;
+      setPageLoading(true);
+      setPageError("");
+      try {
+        const parts = buildListingsQueryParts({
+          categoryName: category,
+          subcategory: sub,
+        });
+        const constraints = [
+          ...parts.wheres.map(([f, op, v]) => where(f, op, v)),
+          orderBy("createdAt", "desc"),
+          limit(parts.limit),
+          ...(!reset && cursorRef.current ? [startAfter(cursorRef.current)] : []),
+        ];
+        const snap = await getDocs(query(collection(db, "listings"), ...constraints));
+        if (id !== reqRef.current) return;
+        const rows: Listing[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as any),
+        }));
+        cursorRef.current = snap.docs[snap.docs.length - 1] ?? cursorRef.current;
+        setHasMore(snap.docs.length >= parts.limit);
+        setPageItems((prev) => {
+          const base = reset ? [] : prev;
+          const seen = new Set(base.map((x) => x.id));
+          return [...base, ...rows.filter((r) => !seen.has(r.id))];
+        });
+      } catch (err: any) {
+        if (id !== reqRef.current) return;
+        // لا نعرض رسالة Firebase الخام للعامّة؛ نسجّل الكود فقط.
+        console.warn("listings page load failed", err?.code);
+        setPageError(reset ? LOAD_ERROR_MESSAGE : LOAD_MORE_ERROR_MESSAGE);
+        // فشل «تحميل المزيد» يُبقي hasMore لتعاد المحاولة.
+        if (reset) setHasMore(false);
+      } finally {
+        if (id === reqRef.current) {
+          busyRef.current = false;
+          setPageLoading(false);
+        }
+      }
+    },
+    [category, sub]
+  );
+
+  // تغيّر القسم/الفئة الفرعية → صفحة أولى جديدة.
+  useEffect(() => {
+    if (!category) {
+      reqRef.current++;
+      busyRef.current = false;
+      cursorRef.current = null;
+      setPageItems([]);
+      setHasMore(false);
+      setPageLoading(false);
+      return;
+    }
+    cursorRef.current = null;
+    setPageItems([]);
+    setHasMore(false);
+    setAutoFills(0);
+    void fetchPage(true);
+  }, [category, sub, fetchPage]);
+
+  const loadMore = useCallback(() => {
+    if (!hasMore || busyRef.current) return;
+    void fetchPage(false);
+  }, [hasMore, fetchPage]);
+
+  const source = serverMode ? pageItems : listings;
+  const isLoading = serverMode ? pageLoading && pageItems.length === 0 : loading;
+  const loadError = serverMode ? (pageItems.length === 0 ? pageError : "") : error;
 
   // فلترة محلية
   const filtered = useMemo(() => {
-    let arr = listings;
+    let arr = source;
     // استبعاد خدمات الساحبات من قائمة الإعلانات العامة - لها صفحة
     // مخصّصة /tow-trucks. الاستثناء: لو المستخدم *اختار* صراحة قسم
     // ساحبة سيارات من الفلتر، نسمح بظهورها (للأدمن أو لاستكشاف يدوي).
@@ -180,7 +301,9 @@ function ListingsContent() {
         return t.includes(s);
       });
     }
-    if (category) arr = arr.filter((it) => it.category === category);
+    // في وضع الخادم الاستعلام نفسه مصفّى بالقسم (slug أو الاسم).
+    if (category && !serverMode) arr = arr.filter((it) => it.category === category);
+    if (verifiedOnly) arr = arr.filter((it) => it.sellerVerified === true);
     if (city) arr = arr.filter((it) => it.city === city);
     if (minPrice) {
       const min = Number(minPrice);
@@ -221,7 +344,40 @@ function ListingsContent() {
       else regularArr.push(it);
     }
     return [...vipArr, ...boostArr, ...featuredArr, ...regularArr];
-  }, [listings, deferredSearch, category, city, sort, minPrice, maxPrice, brand, dynFilters]);
+  }, [source, serverMode, deferredSearch, category, city, sort, minPrice, maxPrice, brand, dynFilters, verifiedOnly]);
+
+  // فلاتر العميل تُطبَّق على الصفحات المحمَّلة فقط: تعبئة تلقائية بحدّ أقصى 3 صفحات
+  // لكل تغيير فلتر، ثم «تحميل المزيد» يدوي (لا نمسح القسم كله أبداً).
+  const clientFiltersActive =
+    verifiedOnly ||
+    !!brand ||
+    !!city ||
+    !!minPrice ||
+    !!maxPrice ||
+    deferredSearch.trim().length > 0 ||
+    Object.values(dynFilters).some(Boolean);
+  const filterSig = JSON.stringify([
+    verifiedOnly, brand, city, minPrice, maxPrice, deferredSearch.trim(), dynFilters,
+  ]);
+  useEffect(() => {
+    setAutoFills(0);
+  }, [filterSig]);
+  useEffect(() => {
+    if (!serverMode) return;
+    if (
+      shouldAutoFill({
+        visibleCount: filtered.length,
+        hasMore,
+        loading: pageLoading,
+        clientFiltersActive,
+        autoFills,
+        failed: !!pageError,
+      })
+    ) {
+      setAutoFills((n) => n + 1);
+      loadMore();
+    }
+  }, [serverMode, filtered.length, hasMore, pageLoading, clientFiltersActive, autoFills, pageError, loadMore]);
 
   // تسجيل عمليات البحث التي لا تُرجع نتائج (لرؤى الأدمن — ماذا يطلب الناس
   // ولا يجدونه). يُسجَّل صامتاً عبر API (Admin SDK) بلا قواعد إضافية.
@@ -256,6 +412,7 @@ function ListingsContent() {
       minPrice?: string;
       maxPrice?: string;
       brand?: string;
+      sub?: string;
     }) => {
       const sp = new URLSearchParams();
       const next = {
@@ -266,6 +423,10 @@ function ListingsContent() {
         minPrice: overrides?.minPrice ?? minPrice,
         maxPrice: overrides?.maxPrice ?? maxPrice,
         brand: overrides?.brand ?? brand,
+        // تغيير القسم عبر overrides يُسقط الفئة الفرعية.
+        sub:
+          overrides?.sub ??
+          (overrides?.category !== undefined ? "" : sub),
       };
       if (next.search) sp.set("q", next.search);
       if (next.category) {
@@ -277,11 +438,12 @@ function ListingsContent() {
       if (next.minPrice) sp.set("min", next.minPrice);
       if (next.maxPrice) sp.set("max", next.maxPrice);
       if (next.brand) sp.set("brand", next.brand);
+      if (next.category && next.sub) sp.set("sub", next.sub);
       router.push(`/listings${sp.toString() ? "?" + sp.toString() : ""}`, {
         scroll: false,
       });
     },
-    [search, category, city, sort, minPrice, maxPrice, brand, router]
+    [search, category, city, sort, minPrice, maxPrice, brand, sub, router]
   );
 
   const clearAll = useCallback(() => {
@@ -293,6 +455,7 @@ function ListingsContent() {
     setMaxPrice("");
     setBrand("");
     setDynFilters({});
+    setVerifiedOnly(false);
     router.push("/listings", { scroll: false });
     setShowFilters(false);
   }, [router]);
@@ -301,6 +464,13 @@ function ListingsContent() {
     updateUrl();
     setShowFilters(false);
   };
+
+  // قائمة الأقسام في المنتقي: بلا المخفي من الأدمن (مع إبقاء القسم الحالي إن وصل برابط).
+  const categoryOptions = useMemo(() => {
+    const names = visibleCategoryNames(settings);
+    return category && !names.includes(category) ? [...names, category] : names;
+  }, [settings, category]);
+  const subChips = category ? visibleSubcategories(category, settings) : [];
 
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
   if (brand) {
@@ -322,6 +492,23 @@ function ListingsContent() {
         setCategory("");
         updateUrl({ category: "" });
       },
+    });
+  if (sub && category) {
+    const subDef = visibleSubcategories(category, {}).find((s) => s.slug === sub);
+    activeFilters.push({
+      key: "sub",
+      label: subDef ? subDef.name : sub,
+      clear: () => {
+        setSubSel({ category, sub: "" });
+        updateUrl({ sub: "" });
+      },
+    });
+  }
+  if (verifiedOnly)
+    activeFilters.push({
+      key: "verified",
+      label: "بائع موثّق",
+      clear: () => setVerifiedOnly(false),
     });
   if (city)
     activeFilters.push({
@@ -363,12 +550,13 @@ function ListingsContent() {
             الإعلانات
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            {loading ? (
+            {isLoading ? (
               "جارٍ التحميل..."
             ) : (
               <>
                 <span className="font-bold text-brand-700 dark:text-brand-300">
                   {filtered.length.toLocaleString("ar-LY")}
+                  {serverMode && hasMore ? "+" : ""}
                 </span>{" "}
                 نتيجة
                 {category && ` في ${category}`}
@@ -502,7 +690,7 @@ function ListingsContent() {
 
       {/* إعلان ممول مطابق للفئة/البحث الحالي — قبل النتائج */}
       <SponsoredSpotlight
-        items={listings}
+        items={source}
         category={category}
         query={deferredSearch}
         bare
@@ -531,6 +719,9 @@ function ListingsContent() {
           onPriceApply={() => updateUrl()}
           clear={clearAll}
           className="hidden lg:block"
+          categoryOptions={categoryOptions}
+          verifiedOnly={verifiedOnly}
+          setVerifiedOnly={setVerifiedOnly}
           dynFilters={dynFilters}
           setDynFilter={(k, v) =>
             setDynFilters((prev) => ({ ...prev, [k]: v }))
@@ -539,9 +730,39 @@ function ListingsContent() {
 
         {/* قائمة النتائج */}
         <div>
-          {loading ? (
+          {/* chips الفئات الفرعية: «الكل» أولاً (تشمل الإعلانات القديمة بلا فئة فرعية) */}
+          {serverMode && subChips.length > 0 && (
+            <div
+              className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+              role="tablist"
+              aria-label="الفئات الفرعية"
+            >
+              <QuickCategoryChip
+                label="الكل"
+                slug="all"
+                active={!sub}
+                onClick={() => {
+                  setSubSel({ category, sub: "" });
+                  updateUrl({ sub: "" });
+                }}
+              />
+              {subChips.map((s) => (
+                <QuickCategoryChip
+                  key={s.slug}
+                  label={s.name}
+                  slug={s.slug}
+                  active={sub === s.slug}
+                  onClick={() => {
+                    setSubSel({ category, sub: s.slug });
+                    updateUrl({ sub: s.slug });
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {isLoading ? (
             <ListingsSkeleton />
-          ) : error ? (
+          ) : loadError ? (
             <div
               className="
                 card border-rose-200 bg-rose-50 p-5 text-sm font-bold
@@ -549,7 +770,16 @@ function ListingsContent() {
                 dark:text-rose-300
               "
             >
-              {error}
+              <p>{loadError}</p>
+              {serverMode && (
+                <button
+                  type="button"
+                  onClick={() => void fetchPage(true)}
+                  className="btn-secondary mt-3"
+                >
+                  إعادة المحاولة
+                </button>
+              )}
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState onClear={clearAll} />
@@ -558,6 +788,30 @@ function ListingsContent() {
               {filtered.map((it, idx) => (
                 <ListingCard key={it.id} listing={it} priority={idx < 4} />
               ))}
+            </div>
+          )}
+
+          {/* تحميل المزيد (وضع القسم): يدوي، والفلاتر تُطبَّق على ما حُمّل فقط */}
+          {serverMode && !isLoading && !loadError && hasMore && (
+            <div className="mt-5 flex flex-col items-center gap-2">
+              {pageError && (
+                <p className="text-center text-xs font-bold text-rose-600 dark:text-rose-400">
+                  {pageError}
+                </p>
+              )}
+              {showLoadedOnlyHint({ clientFiltersActive, sort }) && (
+                <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+                  الفلاتر تُطبَّق على الإعلانات المحمَّلة فقط — حمّل المزيد للبحث في نتائج أقدم.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={pageLoading}
+                className="btn-secondary min-w-[160px] disabled:opacity-60"
+              >
+                {pageLoading ? "جارٍ التحميل..." : pageError ? "إعادة المحاولة" : "تحميل المزيد"}
+              </button>
             </div>
           )}
         </div>
@@ -580,6 +834,9 @@ function ListingsContent() {
           onApply={handleApply}
           onClose={() => setShowFilters(false)}
           onClear={clearAll}
+          categoryOptions={categoryOptions}
+          verifiedOnly={verifiedOnly}
+          setVerifiedOnly={setVerifiedOnly}
           dynFilters={dynFilters}
           setDynFilter={(k, v) =>
             setDynFilters((prev) => ({ ...prev, [k]: v }))
@@ -683,6 +940,9 @@ function FilterSidebar({
   onPriceApply,
   clear,
   className = "",
+  categoryOptions,
+  verifiedOnly,
+  setVerifiedOnly,
   dynFilters,
   setDynFilter,
 }: {
@@ -699,6 +959,9 @@ function FilterSidebar({
   onPriceApply: () => void;
   clear: () => void;
   className?: string;
+  categoryOptions: string[];
+  verifiedOnly: boolean;
+  setVerifiedOnly: (v: boolean) => void;
   dynFilters: DynamicFilterValues;
   setDynFilter: (key: string, value: string) => void;
 }) {
@@ -727,7 +990,7 @@ function FilterSidebar({
           onChange={(e) => setCategory(e.target.value)}
         >
           <option value="">كل الأقسام</option>
-          {listingCategories.map((c) => (
+          {categoryOptions.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -759,6 +1022,8 @@ function FilterSidebar({
         />
       )}
 
+      <VerifiedToggle on={verifiedOnly} onChange={setVerifiedOnly} />
+
       <FilterField label="نطاق السعر">
         <div className="grid grid-cols-2 gap-2">
           <input
@@ -782,6 +1047,34 @@ function FilterSidebar({
         </div>
       </FilterField>
     </aside>
+  );
+}
+
+function VerifiedToggle({
+  on,
+  onChange,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className={
+        "flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm font-bold transition " +
+        (on
+          ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-900/30"
+          : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900")
+      }
+    >
+      بائع موثّق
+      <span
+        className={"h-5 w-9 rounded-full transition " + (on ? "bg-brand-600" : "bg-slate-300")}
+      />
+    </button>
   );
 }
 
@@ -829,6 +1122,9 @@ function FilterSheet({
   onApply,
   onClose,
   onClear,
+  categoryOptions,
+  verifiedOnly,
+  setVerifiedOnly,
   dynFilters,
   setDynFilter,
 }: {
@@ -846,6 +1142,9 @@ function FilterSheet({
   onApply: () => void;
   onClose: () => void;
   onClear: () => void;
+  categoryOptions: string[];
+  verifiedOnly: boolean;
+  setVerifiedOnly: (v: boolean) => void;
   dynFilters: DynamicFilterValues;
   setDynFilter: (key: string, value: string) => void;
 }) {
@@ -903,7 +1202,7 @@ function FilterSheet({
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">كل الأقسام</option>
-              {listingCategories.map((c) => (
+              {categoryOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -933,6 +1232,8 @@ function FilterSheet({
               onChange={setDynFilter}
             />
           )}
+
+          <VerifiedToggle on={verifiedOnly} onChange={setVerifiedOnly} />
 
           <FilterField label="نطاق السعر (د.ل)">
             <div className="grid grid-cols-2 gap-2">

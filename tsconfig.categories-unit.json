@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "outDir": ".categories-unit-build",
+    "rootDir": "."
+  },
+  "include": [
+    "lib/categories.ts",
+    "lib/subcategories.ts",
+    "lib/category-config.ts",
+    "lib/listing-payload.ts",
+    "lib/category-settings.ts",
+    "tests/categories/taxonomy.test.ts",
+    "tests/categories/add-listing-payload.test.ts",
+    "lib/listings-query.ts",
+    "lib/category-mapping.ts",
+    "tests/categories/listings-query.test.ts",
+    "tests/categories/admin-subcategory-filter.test.ts"
+  ]
+}

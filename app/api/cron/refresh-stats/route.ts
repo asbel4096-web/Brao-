@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminApp, getAdminFirestore } from "@/lib/admin/api-helpers";
+import { PARTS_STATS_CATEGORIES } from "@/lib/category-mapping";
 
 /**
  * GET /api/cron/refresh-stats
@@ -18,13 +19,8 @@ import { getAdminApp, getAdminFirestore } from "@/lib/admin/api-helpers";
 
 export const dynamic = "force-dynamic";
 
-const PARTS_CATEGORIES = [
-  "قطع غيار سيارات",
-  "قطع غيار شاحنات",
-  "قطع غيار كهربائية",
-  "قطع غيار مستعملة",
-  "كماليات سيارات",
-];
+// فئات قطع الغيار — مصدر واحد في lib/category-mapping (الزيوت والإطارات خارجها).
+const PARTS_CATEGORIES = PARTS_STATS_CATEGORIES;
 
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization") || "";
