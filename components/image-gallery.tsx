@@ -33,7 +33,7 @@ type Item =
 
 export function ImageGallery({ images, alt, video }: Props) {
   const photos = images ?? [];
-  const hasVideo = !!video?.url;
+  const hasVideo = !!video?.url && video.url.startsWith("https://");
   const videoItem: Item | null = hasVideo
     ? { kind: "video", src: video!.url, poster: video!.posterUrl || "" }
     : null;
@@ -48,10 +48,33 @@ export function ImageGallery({ images, alt, video }: Props) {
   const [idx, setIdx] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lbVideoRef = useRef<HTMLVideoElement | null>(null);
   // Guard so programmatic scrolling does not fight the scroll listener.
   const isProgrammaticScroll = useRef(false);
   // كشف الضغط القصير لفتح الـlightbox دون التعارض مع السحب الأفقي.
   const pointerStart = useRef<{ x: number; y: number; t: number } | null>(null);
+
+  // أوقف الفيديو المضمّن عند الانتقال لشريحة أخرى أو فتح العارض.
+  useEffect(() => {
+    if (items[idx]?.kind !== "video") videoRef.current?.pause();
+  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (lightbox) videoRef.current?.pause();
+  }, [lightbox]);
+  // داخل العارض: أوقف الفيديو عندما يخرج من الشاشة بالتمرير.
+  useEffect(() => {
+    const el = lbVideoRef.current;
+    if (!lightbox || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => !e.isIntersecting)) el.pause();
+      },
+      { threshold: 0.25 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [lightbox]);
 
   // مزامنة الـ scroll-snap عند تغيير الـ index برمجياً.
   // نستخدم scrollIntoView بدل حساب offsetLeft يدوياً — يعمل بشكل صحيح
@@ -157,6 +180,7 @@ export function ImageGallery({ images, alt, video }: Props) {
                     className="relative h-full w-full shrink-0 snap-center bg-black"
                   >
                     <video
+                      ref={videoRef}
                       src={item.src}
                       poster={item.poster || undefined}
                       controls
@@ -241,7 +265,7 @@ export function ImageGallery({ images, alt, video }: Props) {
           )}
 
           {/* علامة Bratsho Car احترافية - شفافة وأنيقة */}
-          {!isFallback && (
+          {!isFallback && items[idx]?.kind !== "video" && (
             <div
               aria-hidden="true"
               className="
@@ -390,13 +414,17 @@ export function ImageGallery({ images, alt, video }: Props) {
                   }
                 `}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={src}
-                  alt={`thumb-${i}`}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
+                {src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={src}
+                    alt={`thumb-${i}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span aria-hidden="true" className="block h-full w-full bg-slate-900" />
+                )}
                 {items[i]?.kind === "video" && (
                   <span
                     aria-hidden="true"
@@ -474,6 +502,7 @@ export function ImageGallery({ images, alt, video }: Props) {
                   </div>
                   {item.kind === "video" ? (
                     <video
+                      ref={lbVideoRef}
                       src={src}
                       poster={item.poster || undefined}
                       controls
