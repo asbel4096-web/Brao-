@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildListingPayload,
+  editClearsSubcategory,
   initialListingForm,
   missingRequiredCategoryField,
   NEW_CATEGORY_FIELD_KEYS,
@@ -201,4 +202,18 @@ test("category settings: parse, hidden categories, disabled subcategories, order
   assert.equal(visibleSubcategories("سيارات", settings).length, 0);
   // no settings at all → everything visible, seed order
   assert.equal(visibleCategoryNames({})[0], categories[0].name);
+});
+
+// Final review finding 3 (2026-12-18): the edit page changes the category with a merge-style
+// updateDoc; the old subcategory slug must be removed when the category changes.
+test("editClearsSubcategory: a real category change clears the subcategory", () => {
+  assert.equal(editClearsSubcategory("معدات ثقيلة وإنشائية", "زيوت ومواد مضافة"), true);
+  assert.equal(editClearsSubcategory("heavy-machinery", "سيارات"), true);
+  assert.equal(editClearsSubcategory("كماليات سيارات", ""), true);
+});
+test("editClearsSubcategory: same category (name or slug) keeps it", () => {
+  assert.equal(editClearsSubcategory("كماليات سيارات", "كماليات سيارات"), false);
+  assert.equal(editClearsSubcategory("accessories", "كماليات سيارات"), false);
+  assert.equal(editClearsSubcategory(" number-plates ", "لوحات أرقام مميزة"), false);
+  assert.equal(editClearsSubcategory("", ""), false);
 });

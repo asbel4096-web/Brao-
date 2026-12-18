@@ -20,13 +20,14 @@ export function subcategoryBySlug(
   return subcategoriesOf(slugOrName).find((s) => s.slug === subSlug);
 }
 
-/** اسم القسم الفرعي للعرض؛ يعيد الـslug نفسه إن كان غير معروف، وnull إن لم يوجد. */
+/** اسم القسم الفرعي للعرض، أو "" إن كان غائباً أو غير معروف لهذا القسم (مطابق للتطبيق:
+ *  لا يُعرض slug قديم بقي من قسم سابق). */
 export function subcategoryDisplayName(
   slugOrName: string,
   subSlug: string | null | undefined
-): string | null {
-  if (!subSlug) return null;
-  return subcategoryBySlug(slugOrName, subSlug)?.name ?? subSlug;
+): string {
+  if (!subSlug || !subSlug.trim()) return "";
+  return subcategoryBySlug(slugOrName, subSlug.trim())?.name ?? "";
 }
 
 /** قيم مرشّح القسم الفرعي: "" = الكل، NO_SUBCATEGORY = بدون فئة فرعية، وإلا slug. */

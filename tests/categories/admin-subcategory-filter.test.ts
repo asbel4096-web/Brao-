@@ -28,10 +28,14 @@ test("none filter returns legacy rows without subcategory", () => {
     ["c", "d", "e"]
   );
 });
-test("display name resolves, falls back to slug, null when absent", () => {
+test("display name resolves; unknown or absent slug gives '' (matches the app)", () => {
   const cat = categories.find((c) => subcategoriesOf(c.slug).length > 0)!;
   const sub = subcategoriesOf(cat.slug)[0];
   assert.equal(subcategoryDisplayName(cat.name, sub.slug), sub.name);
-  assert.equal(subcategoryDisplayName(cat.name, "zzz"), "zzz");
-  assert.equal(subcategoryDisplayName(cat.name, undefined), null);
+  assert.equal(subcategoryDisplayName(cat.name, "zzz"), "");
+  assert.equal(subcategoryDisplayName(cat.name, undefined), "");
+  assert.equal(subcategoryDisplayName(cat.name, null), "");
+  // a slug from ANOTHER category is unknown here too
+  const other = categories.find((c) => c.slug !== cat.slug && subcategoriesOf(c.slug).length > 0)!;
+  assert.equal(subcategoryDisplayName(cat.name, subcategoriesOf(other.slug)[0].slug), "");
 });

@@ -196,6 +196,16 @@ export function isPlatesCategory(categoryName: string): boolean {
   return resolveCategorySlug(categoryName) === PLATES_SLUG;
 }
 
+/**
+ * صفحة «تعديل الإعلان»: تغيير القسم يجعل الـslug المخزّن في subcategory تابعاً للقسم القديم،
+ * فيجب حذفه (deleteField) — updateDoc لا يلمس المفاتيح الغائبة. المقارنة بالـslug، فالاسم
+ * العربي والـslug لنفس القسم ليسا تغييراً.
+ */
+export function editClearsSubcategory(prevCategory: string, nextCategory: string): boolean {
+  const key = (c: string) => resolveCategorySlug((c ?? "").trim()) || (c ?? "").trim();
+  return key(prevCategory) !== key(nextCategory);
+}
+
 /** مثل int.tryParse في Dart: عدد صحيح أو null (يُحفظ null إن كان النص غير صالح). */
 function intOrNull(t: string): number | null {
   return /^[+-]?\d+$/.test(t) ? parseInt(t, 10) : null;
