@@ -99,7 +99,7 @@ export function PlansSheet({ open, onClose }: Props) {
 
     if (balance < plan.price) {
       toast.warning(
-        `الرصيد غير كافٍ. تحتاج ${plan.price - balance} BC إضافية`
+        `الرصيد غير كافٍ. تحتاج ${plan.price - balance} د.ل إضافية`
       );
       return;
     }
@@ -283,7 +283,7 @@ export function PlansSheet({ open, onClose }: Props) {
                               <p className="text-base font-black tabular-nums text-white">
                                 {plan.price.toLocaleString("ar-LY")}
                               </p>
-                              <p className="text-[9px] font-bold text-slate-500">BC</p>
+                              <p className="text-[9px] font-bold text-slate-500">د.ل</p>
                             </div>
                           </div>
 

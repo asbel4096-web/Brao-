@@ -148,6 +148,13 @@ test("walletErrorMessage: callable errors in short Arabic", () => {
   assert.equal(w.walletErrorMessage({ code: "resource-exhausted" }), "تجاوزت الحد اليومي للتحويل");
 });
 
+test("walletErrorMessage: P2P off by details.reason first, the text as fallback", () => {
+  const e = (message, details) => ({ code: "functions/failed-precondition", message, details });
+  assert.equal(w.walletErrorMessage(e("any text", { reason: "p2p_off" })), "التحويل متوقف مؤقتاً");
+  assert.equal(w.walletErrorMessage(e("التحويل متوقف حالياً")), "التحويل متوقف مؤقتاً");
+  assert.equal(w.walletErrorMessage(e("الرصيد غير كافٍ", { reason: "other" })), "الرصيد غير كافٍ");
+});
+
 // ----------------------------- history -----------------------------
 test("legacyTransferCounterpart: «تحويل (إلى|من) uid» with uid characters only", () => {
   assert.equal(w.legacyTransferCounterpart("تحويل إلى LegacyUid555abcdef"), "LegacyUid555abcdef");

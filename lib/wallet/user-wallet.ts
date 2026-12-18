@@ -193,11 +193,14 @@ export function walletErrorMessage(e: unknown): string {
   const code = typeof err.code === "string" ? err.code.replace(/^functions\//, "") : "";
   const msg = typeof err.message === "string" ? err.message.trim() : "";
   const server = (fallback: string) => (ARABIC.test(msg) ? msg : fallback);
+  // The server sends details.reason "p2p_off" for the kill switch; the text is a fallback for older servers.
+  const details = isObj(err.details) ? err.details : {};
+  const p2pOff = details.reason === "p2p_off" || msg.includes("متوقف");
   switch (code) {
     case "resource-exhausted":
       return DAILY_LIMIT;
     case "failed-precondition":
-      return msg.includes("متوقف") ? P2P_OFF : server("العملية غير ممكنة الآن.");
+      return p2pOff ? P2P_OFF : server("العملية غير ممكنة الآن.");
     case "invalid-argument":
       return server("بيانات غير صالحة.");
     case "not-found":

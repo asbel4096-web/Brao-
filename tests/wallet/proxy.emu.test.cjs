@@ -12,6 +12,16 @@
 const { describe, test, beforeEach, after } = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
+
+// Test setup only (Task 13a): parallel fetches share abort signals and Node prints
+// MaxListenersExceededWarning; that one warning is test noise and is dropped. Others still print.
+const emitWarning = process.emitWarning;
+process.emitWarning = function (warning, ...rest) {
+  const name = typeof warning === "object" && warning ? warning.name : typeof rest[0] === "string" ? rest[0] : rest[0]?.type;
+  const text = typeof warning === "string" ? warning : warning?.message ?? "";
+  if (name === "MaxListenersExceededWarning" || /MaxListenersExceededWarning/.test(text)) return;
+  return emitWarning.call(this, warning, ...rest);
+};
 const path = require("node:path");
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("FIRESTORE_EMULATOR_HOST is required (emulator only)");
@@ -256,6 +266,19 @@ describe("top-up: request -> approve through the proxies", () => {
     const r = await post(R.approve, { auth: ALICE, params: { requestId: "T3" } });
     assert.equal(r.status, 403);
     assert.equal(await bal("bob"), 0);
+  });
+
+  test("attack (Task 13a): money staff approving their own top-up through the proxy is 403, nothing moves", async () => {
+    await db.doc("topupRequests/MINE").set({ userId: "admin1", amount: 50, status: "pending" });
+    const r = await post(R.approve, { auth: ADMIN1, params: { requestId: "MINE" } });
+    assert.equal(r.status, 403, JSON.stringify(r.json));
+    assert.equal((await doc("topupRequests/MINE")).status, "pending");
+    assert.equal(await bal("admin1"), 0);
+    assert.equal((await entries("admin1")).length, 0);
+    // A large own request cannot be pushed to awaiting_second either.
+    await db.doc("topupRequests/MINEBIG").set({ userId: "admin1", amount: 1500, status: "pending" });
+    assert.equal((await post(R.approve, { auth: ADMIN1, params: { requestId: "MINEBIG" } })).status, 403);
+    assert.equal((await doc("topupRequests/MINEBIG")).status, "pending");
   });
 });
 
