@@ -17,6 +17,7 @@
   },
   "include": [
     "lib/wallet/call-function.ts",
+    "lib/wallet/user-wallet.ts",
     "app/api/wallet/topup/request/route.ts",
     "app/api/wallet/transfer/route.ts",
     "app/api/wallet/boost/purchase/route.ts",

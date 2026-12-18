@@ -1,28 +1,28 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Plus, ArrowLeft, Wifi } from "lucide-react";
+import { ArrowLeftRight, History, Lock, Plus, Wifi } from "lucide-react";
 import { useWallet } from "@/hooks/wallet/use-wallet";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * بطاقة الرصيد الرئيسية — بأسلوب بطاقة دفع فاخرة بهوية Bratsho.
  *
  *  - تدرّج كحلي (هوية المنصّة) + لمسة برتقالية + شريحة بطاقة (chip).
- *  - الرصيد بخط كبير + ما يعادله بالدينار + علامة BC مائية.
- *  - زرّان: "شحن رصيد" (برتقالي) + "استخدام الرصيد" (زجاجي).
+ *  - الرصيد المتاح (users.balance) بخط كبير + المحجوز (users.heldBalance). الوحدة د.ل.
+ *  - Wallet Task 12: ثلاثة أزرار: «شحن الرصيد» (برتقالي) + «تحويل» + «السجل». لا سحب (Q5).
  */
 
 interface Props {
   onTopup: () => void;
-  onUse: () => void;
+  onTransfer: () => void;
+  onHistory: () => void;
 }
 
-export function BalanceHero({ onTopup, onUse }: Props) {
+export function BalanceHero({ onTopup, onTransfer, onHistory }: Props) {
   const { balance } = useWallet();
-  const lyd = balance.toLocaleString("ar-LY", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const { profile } = useAuth();
+  const held = Number((profile as { heldBalance?: unknown } | null)?.heldBalance) || 0;
 
   return (
     <motion.div
@@ -77,39 +77,49 @@ export function BalanceHero({ onTopup, onUse }: Props) {
 
         {/* الرصيد */}
         <div className="mt-6 text-end">
-          <p className="text-[12px] font-bold text-white/55">رصيدي الحالي</p>
+          <p className="text-[12px] font-bold text-white/55">الرصيد المتاح</p>
           <div className="mt-1 flex items-baseline justify-end gap-2">
             <span className="text-[2.7rem] font-black leading-none tracking-tight text-white sm:text-5xl">
               {balance.toLocaleString("en-US")}
             </span>
             <span className="rounded-lg bg-action-500/20 px-2 py-1 text-sm font-black text-action-300">
-              BC
+              د.ل
             </span>
           </div>
-          <p className="mt-2 text-[11px] text-white/45">
-            ≈ <span className="font-mono tabular-nums">{lyd}</span> د.ل
+          <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-white/55">
+            <Lock size={11} />
+            المحجوز: <span className="font-mono tabular-nums">{held.toLocaleString("en-US")}</span> د.ل
           </p>
         </div>
 
         {/* الأزرار */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
+        <div className="mt-5 grid grid-cols-3 gap-2">
           <motion.button
             type="button"
             onClick={onTopup}
             whileTap={{ scale: 0.97 }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-action-500 py-3.5 text-sm font-black text-white shadow-action transition hover:bg-action-600"
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-action-500 py-3.5 text-[13px] font-black text-white shadow-action transition hover:bg-action-600"
           >
             <Plus size={15} strokeWidth={2.8} />
-            شحن رصيد
+            شحن الرصيد
           </motion.button>
           <motion.button
             type="button"
-            onClick={onUse}
+            onClick={onTransfer}
             whileTap={{ scale: 0.97 }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-3.5 text-sm font-black text-white ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/15"
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-3.5 text-[13px] font-black text-white ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/15"
           >
-            استخدام الرصيد
-            <ArrowLeft size={15} />
+            <ArrowLeftRight size={15} />
+            تحويل
+          </motion.button>
+          <motion.button
+            type="button"
+            onClick={onHistory}
+            whileTap={{ scale: 0.97 }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-3.5 text-[13px] font-black text-white ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/15"
+          >
+            <History size={15} />
+            السجل
           </motion.button>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { Bell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWalletVisible } from "@/hooks/use-wallet-enabled";
-import { TopupSheet } from "@/components/wallet/topup-sheet";
+import { TopupMethodsSheet } from "@/components/wallet/topup-methods-sheet";
 import { ReferralsSheet } from "@/components/wallet/referrals-sheet";
 import { PlansSheet } from "@/components/wallet/plans-sheet";
 import { TransferSheet } from "@/components/wallet/transfer-sheet";
@@ -24,14 +24,14 @@ import {
  * صفحة المحفظة الرئيسية - /wallet
  *
  * تصميم مطابق للصورة المرجعية:
- *  - Balance Hero card (gradient أزرق + رصيد + زرّان)
+ *  - Balance Hero card: المتاح + المحجوز + «شحن الرصيد» / «تحويل» / «السجل» (Wallet Task 12، لا سحب)
  *  - Quick Services Grid (6 أيقونات دائرية)
  *  - Last Transactions (آخر 5)
  *  - BC Services Cards (4 خدمات قابلة للشراء)
  *  - Active Verification Card (للموثقين) أو Verification Banner (لغير الموثقين)
  *
  * Sheets المُعاد استخدامها:
- *  - TopupSheet, ReferralsSheet, PlansSheet (موجودة من الجولات السابقة)
+ *  - TopupMethodsSheet (طرق الشحن من اللوحة + الشحن اليدوي)، TransferSheet، ReferralsSheet، PlansSheet
  */
 
 export default function WalletPage() {
@@ -99,12 +99,8 @@ export default function WalletPage() {
           {/* 1. Balance Hero */}
           <BalanceHero
             onTopup={() => setTopupOpen(true)}
-            onUse={() => {
-              // Scroll للـBC services section
-              document.getElementById("bc-services-section")?.scrollIntoView({
-                behavior: "smooth",
-              });
-            }}
+            onTransfer={() => setTransferOpen(true)}
+            onHistory={() => router.push("/wallet/transactions")}
           />
 
           {/* 2. Quick Services Grid */}
@@ -135,7 +131,7 @@ export default function WalletPage() {
       </section>
 
       {/* Sheets */}
-      <TopupSheet open={topupOpen} onClose={() => setTopupOpen(false)} />
+      <TopupMethodsSheet open={topupOpen} onClose={() => setTopupOpen(false)} />
       <ReferralsSheet
         open={referralsOpen}
         onClose={() => setReferralsOpen(false)}

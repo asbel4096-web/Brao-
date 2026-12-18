@@ -56,7 +56,8 @@ export function useMyTopupRequests() {
     return () => unsub();
   }, [user?.uid]);
 
-  const pendingCount = requests.filter((r) => r.status === "pending").length;
+  // Task 12: a request awaiting its second approval is still open for the user.
+  const pendingCount = requests.filter((r) => r.status === "pending" || r.status === "awaiting_second").length;
 
   return { requests, loading, pendingCount };
 }

@@ -1,37 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeftRight,
-  Check,
-  Loader2,
-  Phone,
-  Send,
-  User,
-  X,
-} from "lucide-react";
-import { auth } from "@/lib/firebase";
-import { PendingKeys } from "@/lib/wallet/idempotency-client";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { AlertTriangle, Check, Loader2, Phone, Search, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/contexts/ToastContext";
+import { useP2pLimits } from "@/hooks/wallet/use-p2p-limits";
+import { usePublicNames } from "@/hooks/wallet/use-public-names";
+import { findWalletRecipient, transferBalance, type WalletRecipientCard } from "@/lib/wallet/user-callables";
+import { isValidLibyanPhone, recipientPhoneVariants } from "@/lib/wallet/transfer";
 import {
-  TRANSFER_MIN_BC,
-  TRANSFER_MAX_BC,
-  validateTransferAmount,
-  isValidLibyanPhone,
-} from "@/lib/wallet/transfer";
+  attemptKey,
+  attemptSignature,
+  keyAfter,
+  P2P_OFF,
+  transferAmountError,
+  walletErrorMessage,
+  type KeptKey,
+  type P2pLimits,
+} from "@/lib/wallet/user-wallet";
+import { WalletField, WalletSheetFrame, walletInputClass, walletPrimaryButtonClass } from "./wallet-sheet-frame";
 
 /**
- * Transfer Sheet - واجهة تحويل الرصيد لمستخدم آخر.
+ * Wallet Task 12 (Q4): «تحويل» to another user, with limits.
+ *  1. Phone + amount (+ note) → the recipient is looked up with findWalletRecipient (the site's
+ *     existing lookup: verified Auth phone first, then a unique profile phone).
+ *  2. Confirm: the recipient's public name, the amount and the configured P2P limits
+ *     (config/wallet.p2p). P2P off → «التحويل متوقف مؤقتاً» and no confirm.
+ *  3. transferBalance({toUid, amount, note, idempotencyKey}) → the result.
  *
- * الخطوات:
- *  1. إدخال رقم هاتف المستلم + المبلغ + ملاحظة
- *  2. مراجعة (confirm)
- *  3. تنفيذ (API call)
- *  4. شاشة النجاح
+ * Idempotency: one key per confirm, reused by every retry of it; after a failure it is also kept for
+ * the next confirm while the recipient and amount are unchanged (a lost reply never moves money
+ * twice); cleared on success. Same rule as the app (R62).
  */
-
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -41,475 +41,255 @@ interface Props {
 
 type Step = "form" | "confirm" | "success";
 
-// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
-const transferKeys = new PendingKeys();
+let keptTransferKey: KeptKey | null = null;
 
-export function TransferSheet({
-  open,
-  onClose,
-  currentBalance,
-  onSuccess,
-}: Props) {
+export function TransferSheet({ open, onClose, currentBalance, onSuccess }: Props) {
   const { user } = useAuth();
-  const toast = useToast();
+  const { limits } = useP2pLimits();
 
   const [step, setStep] = useState<Step>("form");
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<{
-    amount: number;
-    recipientName: string;
-  } | null>(null);
+  const [recipient, setRecipient] = useState<WalletRecipientCard | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const amountNum = parseInt(amount, 10) || 0;
+  const names = usePublicNames([recipient?.uid]);
+  const recipientName = (recipient && (names[recipient.uid] || recipient.name)) || "مستخدم";
+
+  useEffect(() => {
+    if (!open) return;
+    setStep("form");
+    setRecipient(null);
+    setError(null);
+  }, [open]);
 
   const reset = () => {
     setStep("form");
     setPhone("");
     setAmount("");
     setNote("");
-    setResult(null);
-    setSubmitting(false);
+    setRecipient(null);
+    setError(null);
   };
 
-  const handleClose = () => {
-    if (submitting) return;
-    reset();
+  const close = () => {
+    if (sending || looking) return;
+    if (step === "success") reset();
     onClose();
   };
 
-  const handleNext = () => {
-    // فحص الهاتف
-    if (!isValidLibyanPhone(phone)) {
-      toast.error("رقم هاتف غير صحيح (مثال: 0912345678)");
-      return;
+  const next = async () => {
+    setError(null);
+    if (!isValidLibyanPhone(phone)) return setError("رقم هاتف غير صحيح (مثال: 0912345678)");
+    const amountError = transferAmountError(amount, currentBalance, limits);
+    if (amountError) return setError(amountError);
+    const phones = recipientPhoneVariants(phone);
+    setLooking(true);
+    try {
+      const card = await findWalletRecipient({ phones });
+      if (!card?.uid) return setError("لا يوجد مستخدم بهذا الرقم");
+      if (card.uid === user?.uid) return setError("لا يمكنك التحويل إلى نفسك");
+      setRecipient(card);
+      setStep("confirm");
+    } catch (e) {
+      const code = String((e as { code?: unknown })?.code ?? "");
+      setError(code.endsWith("not-found") ? "لا يوجد مستخدم بهذا الرقم" : walletErrorMessage(e));
+    } finally {
+      setLooking(false);
     }
-    // فحص المبلغ
-    const validation = validateTransferAmount(amountNum, currentBalance);
-    if (!validation.ok) {
-      toast.error(validation.error || "مبلغ غير صحيح");
-      return;
-    }
-    setStep("confirm");
   };
 
-  const handleConfirm = async () => {
-    if (!user) return;
-    setSubmitting(true);
+  const confirm = async () => {
+    if (!recipient || !limits.enabled) return;
+    const value = Number(amount.trim());
+    const kept = attemptKey(keptTransferKey, attemptSignature(recipient.uid, value));
+    keptTransferKey = kept;
+    setSending(true);
+    setError(null);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const keyName = `transfer:${phone}:${amountNum}`;
-      const res = await fetch("/api/wallet/transfer", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          recipientPhone: phone,
-          amount: amountNum,
-          note: note.trim() || undefined,
-          idempotencyKey: transferKeys.get(keyName),
-        }),
+      await transferBalance({
+        toUid: recipient.uid,
+        amount: value,
+        ...(note.trim() ? { note: note.trim() } : {}),
+        idempotencyKey: kept.key,
       });
-      transferKeys.settle(keyName); // the server answered
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "فشل التحويل");
-      }
-
-      setResult({
-        amount: data.amount,
-        recipientName: data.recipientName || "المستلم",
-      });
+      keptTransferKey = keyAfter(keptTransferKey, "success");
       setStep("success");
       onSuccess?.();
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحويل");
-      setStep("form");
+    } catch (e) {
+      keptTransferKey = keyAfter(keptTransferKey, "failure");
+      setError(walletErrorMessage(e));
     } finally {
-      setSubmitting(false);
+      setSending(false);
     }
   };
 
-  if (!open) return null;
-
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm"
-            onClick={handleClose}
-          />
-
-          {/* Sheet */}
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="
-              fixed inset-x-0 bottom-0 z-[60] mx-auto max-w-lg
-              rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl
-            "
-            dir="rtl"
+    <WalletSheetFrame
+      open={open}
+      title={step === "success" ? "تم التحويل" : "تحويل"}
+      onClose={close}
+      busy={sending || looking}
+      onBack={step === "confirm" ? () => { setError(null); setStep("form"); } : undefined}
+    >
+      {step === "form" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-brand-50 px-4 py-3 text-center dark:bg-brand-500/10">
+            <p className="text-[11px] text-brand-600 dark:text-brand-300">رصيدك المتاح</p>
+            <p className="text-xl font-black tabular-nums text-brand-700 dark:text-brand-200">
+              {currentBalance.toLocaleString("en-US")} د.ل
+            </p>
+          </div>
+          {!limits.enabled && <OffNotice />}
+          <WalletField label="رقم هاتف المستلم">
+            <input
+              type="tel"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => { setError(null); setPhone(e.target.value); }}
+              disabled={looking}
+              placeholder="0912345678"
+              className={`${walletInputClass} text-center tracking-wider`}
+            />
+          </WalletField>
+          <WalletField label="المبلغ (د.ل)" hint={`حتى ${limits.maxAmountPerTransfer} د.ل للتحويل الواحد`}>
+            <input
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              value={amount}
+              onChange={(e) => { setError(null); setAmount(e.target.value); }}
+              disabled={looking}
+              placeholder="0"
+              className={`${walletInputClass} text-center text-2xl tabular-nums`}
+            />
+          </WalletField>
+          <WalletField label="ملاحظة (اختياري)">
+            <input
+              type="text"
+              maxLength={140}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={looking}
+              placeholder="سبب التحويل..."
+              className={walletInputClass}
+            />
+          </WalletField>
+          <ErrorLine error={error} />
+          <button
+            type="button"
+            onClick={next}
+            disabled={looking || !limits.enabled || !phone || !amount}
+            className={walletPrimaryButtonClass}
           >
-            {/* Handle */}
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
-
-            {/* Header */}
-            <div className="mb-5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50">
-                  <ArrowLeftRight size={16} className="text-emerald-600" />
-                </div>
-                <h2 className="text-base font-black text-slate-900">
-                  تحويل رصيد
-                </h2>
-              </div>
-              {!submitting && (
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            {/* Content */}
-            {step === "form" && (
-              <FormStep
-                phone={phone}
-                setPhone={setPhone}
-                amount={amount}
-                setAmount={setAmount}
-                note={note}
-                setNote={setNote}
-                currentBalance={currentBalance}
-                onNext={handleNext}
-              />
-            )}
-
-            {step === "confirm" && (
-              <ConfirmStep
-                phone={phone}
-                amount={amountNum}
-                note={note}
-                submitting={submitting}
-                onBack={() => setStep("form")}
-                onConfirm={handleConfirm}
-              />
-            )}
-
-            {step === "success" && result && (
-              <SuccessStep
-                amount={result.amount}
-                recipientName={result.recipientName}
-                onDone={handleClose}
-              />
-            )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-}
-
-// ============================================================
-// Step 1: Form
-// ============================================================
-function FormStep({
-  phone,
-  setPhone,
-  amount,
-  setAmount,
-  note,
-  setNote,
-  currentBalance,
-  onNext,
-}: {
-  phone: string;
-  setPhone: (v: string) => void;
-  amount: string;
-  setAmount: (v: string) => void;
-  note: string;
-  setNote: (v: string) => void;
-  currentBalance: number;
-  onNext: () => void;
-}) {
-  const quickAmounts = [10, 50, 100, 500];
-
-  return (
-    <div className="space-y-4">
-      {/* Balance reminder */}
-      <div className="rounded-2xl bg-blue-50 px-4 py-3 text-center">
-        <p className="text-[11px] text-blue-600">رصيدك الحالي</p>
-        <p className="text-xl font-black text-blue-700 tabular-nums">
-          {currentBalance.toLocaleString("en-US")} BC
-        </p>
-      </div>
-
-      {/* Phone */}
-      <div>
-        <label className="flex items-center gap-1.5 text-xs font-black text-slate-700">
-          <Phone size={12} />
-          رقم هاتف المستلم
-        </label>
-        <input
-          type="tel"
-          dir="ltr"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="0912345678"
-          className="
-            mt-1.5 w-full rounded-2xl border border-slate-200 bg-white
-            px-3 py-3 text-center text-base font-bold tracking-wider
-            outline-none focus:border-blue-500
-          "
-        />
-      </div>
-
-      {/* Amount */}
-      <div>
-        <label className="text-xs font-black text-slate-700">
-          المبلغ (BC)
-        </label>
-        <input
-          type="number"
-          inputMode="numeric"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          placeholder="0"
-          min={TRANSFER_MIN_BC}
-          max={TRANSFER_MAX_BC}
-          className="
-            mt-1.5 w-full rounded-2xl border border-slate-200 bg-white
-            px-3 py-3 text-center text-2xl font-black tabular-nums
-            outline-none focus:border-blue-500
-          "
-        />
-        {/* Quick amounts */}
-        <div className="mt-2 flex gap-2">
-          {quickAmounts.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => setAmount(String(q))}
-              disabled={q > currentBalance}
-              className="
-                flex-1 rounded-xl border border-slate-200 bg-slate-50 py-2
-                text-[12px] font-black text-slate-700 transition
-                hover:border-blue-300 hover:bg-blue-50
-                disabled:opacity-40
-              "
-            >
-              {q}
-            </button>
-          ))}
+            {looking ? <Loader2 size={15} className="animate-spin" /> : <Search size={14} />}
+            متابعة
+          </button>
         </div>
-        <p className="mt-1.5 text-[10px] text-slate-400">
-          الحد الأدنى {TRANSFER_MIN_BC} BC · الأقصى {TRANSFER_MAX_BC} BC · 5 تحويلات يومياً
-        </p>
-      </div>
+      )}
 
-      {/* Note */}
-      <div>
-        <label className="text-xs font-black text-slate-700">
-          ملاحظة (اختياري)
-        </label>
-        <input
-          type="text"
-          maxLength={140}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="سبب التحويل..."
-          className="
-            mt-1.5 w-full rounded-2xl border border-slate-200 bg-white
-            px-3 py-2.5 text-sm outline-none focus:border-blue-500
-          "
-        />
-      </div>
+      {step === "confirm" && recipient && (
+        <div className="space-y-4">
+          <div className="rounded-3xl bg-gradient-to-br from-[#071133] to-[#1c389c] p-6 text-center text-white">
+            <p className="text-[12px] text-white/70">المبلغ المحوَّل</p>
+            <p className="mt-1 text-4xl font-black tabular-nums">
+              {Number(amount.trim()).toLocaleString("en-US")} <span className="text-lg">د.ل</span>
+            </p>
+          </div>
+          <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+            <Row icon={User} label="المستلم" value={recipientName} />
+            <Row icon={Phone} label="الرقم" value={recipient.maskedPhone} ltr />
+            {note.trim() && <Row icon={User} label="ملاحظة" value={note.trim()} />}
+          </div>
+          <LimitsLine limits={limits} />
+          {!limits.enabled && <OffNotice />}
+          <div className="rounded-2xl bg-amber-50 p-3 text-[11px] leading-5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+            تأكّد من اسم المستلم. لا يمكن التراجع عن التحويل بعد تنفيذه.
+          </div>
+          <ErrorLine error={error} />
+          <motion.button
+            type="button"
+            onClick={confirm}
+            disabled={sending || !limits.enabled}
+            whileTap={{ scale: 0.97 }}
+            className={walletPrimaryButtonClass}
+          >
+            {sending ? (
+              <>
+                <Loader2 size={15} className="animate-spin" /> جارٍ التحويل...
+              </>
+            ) : (
+              <>
+                <Check size={15} /> {error ? "إعادة المحاولة" : "تأكيد التحويل"}
+              </>
+            )}
+          </motion.button>
+        </div>
+      )}
 
-      {/* Next button */}
-      <motion.button
-        type="button"
-        onClick={onNext}
-        whileTap={{ scale: 0.97 }}
-        className="
-          inline-flex w-full items-center justify-center gap-1.5
-          rounded-2xl bg-blue-600 py-3.5 text-sm font-black text-white
-          shadow-lg shadow-blue-500/30 transition hover:bg-blue-700
-        "
-      >
-        متابعة
-        <Send size={14} />
-      </motion.button>
-    </div>
+      {step === "success" && (
+        <div className="py-4 text-center">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", damping: 12 }}
+            className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-emerald-100 dark:bg-emerald-500/15"
+          >
+            <Check size={40} className="text-emerald-600 dark:text-emerald-300" strokeWidth={3} />
+          </motion.div>
+          <h3 className="text-lg font-black text-slate-900 dark:text-white">تم التحويل بنجاح</h3>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            أرسلت <span className="font-black text-emerald-600 dark:text-emerald-300">{Number(amount.trim()).toLocaleString("en-US")} د.ل</span>{" "}
+            إلى <span className="font-black text-slate-900 dark:text-white">{recipientName}</span>
+          </p>
+          <button type="button" onClick={close} className={`${walletPrimaryButtonClass} mt-6`}>
+            تم
+          </button>
+        </div>
+      )}
+    </WalletSheetFrame>
   );
 }
 
-// ============================================================
-// Step 2: Confirm
-// ============================================================
-function ConfirmStep({
-  phone,
-  amount,
-  note,
-  submitting,
-  onBack,
-  onConfirm,
-}: {
-  phone: string;
-  amount: number;
-  note: string;
-  submitting: boolean;
-  onBack: () => void;
-  onConfirm: () => void;
-}) {
+function OffNotice() {
   return (
-    <div className="space-y-4">
-      {/* Amount display */}
-      <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-center">
-        <p className="text-[12px] text-blue-100">المبلغ المُحوَّل</p>
-        <p className="mt-1 text-4xl font-black text-white tabular-nums">
-          {amount} <span className="text-lg">BC</span>
-        </p>
-      </div>
-
-      {/* Details */}
-      <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-        <DetailRow icon={Phone} label="إلى الرقم" value={phone} ltr />
-        {note && <DetailRow icon={User} label="ملاحظة" value={note} />}
-      </div>
-
-      {/* Warning */}
-      <div className="rounded-2xl bg-amber-50 p-3 text-[11px] leading-5 text-amber-700">
-        ⚠️ تأكد من رقم المستلم جيداً. التحويل لا يمكن التراجع عنه بعد التنفيذ.
-      </div>
-
-      {/* Buttons */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={submitting}
-          className="
-            rounded-2xl border border-slate-200 py-3.5 text-sm
-            font-black text-slate-700 transition hover:bg-slate-50
-            disabled:opacity-60
-          "
-        >
-          تعديل
-        </button>
-        <motion.button
-          type="button"
-          onClick={onConfirm}
-          disabled={submitting}
-          whileTap={{ scale: 0.97 }}
-          className="
-            inline-flex items-center justify-center gap-1.5
-            rounded-2xl bg-emerald-600 py-3.5 text-sm font-black text-white
-            shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-700
-            disabled:opacity-60
-          "
-        >
-          {submitting ? (
-            <>
-              <Loader2 size={14} className="animate-spin" />
-              جارٍ التحويل...
-            </>
-          ) : (
-            <>
-              <Check size={14} />
-              تأكيد التحويل
-            </>
-          )}
-        </motion.button>
-      </div>
-    </div>
+    <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-2.5 text-[12px] font-black text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+      <AlertTriangle size={14} /> {P2P_OFF}
+    </p>
   );
 }
 
-function DetailRow({
-  icon: Icon,
-  label,
-  value,
-  ltr,
-}: {
-  icon: any;
-  label: string;
-  value: string;
-  ltr?: boolean;
-}) {
+function LimitsLine({ limits }: { limits: P2pLimits }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="flex items-center gap-1.5 text-[12px] text-slate-500">
+    <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+      الحد اليومي للتحويل: {limits.maxPerDay} تحويلات بقيمة {limits.maxAmountPerDay.toLocaleString("en-US")} د.ل · حتى{" "}
+      {limits.maxAmountPerTransfer.toLocaleString("en-US")} د.ل للتحويل الواحد
+    </p>
+  );
+}
+
+function ErrorLine({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="rounded-xl bg-rose-50 p-2.5 text-[12px] font-bold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+      {error}
+    </p>
+  );
+}
+
+function Row({ icon: Icon, label, value, ltr }: { icon: typeof User; label: string; value: string; ltr?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="flex items-center gap-1.5 text-[12px] text-slate-500 dark:text-slate-400">
         <Icon size={12} />
         {label}
       </span>
-      <span
-        className="text-[13px] font-black text-slate-900"
-        dir={ltr ? "ltr" : undefined}
-      >
+      <span className="truncate text-[13px] font-black text-slate-900 dark:text-white" dir={ltr ? "ltr" : undefined}>
         {value}
       </span>
-    </div>
-  );
-}
-
-// ============================================================
-// Step 3: Success
-// ============================================================
-function SuccessStep({
-  amount,
-  recipientName,
-  onDone,
-}: {
-  amount: number;
-  recipientName: string;
-  onDone: () => void;
-}) {
-  return (
-    <div className="py-4 text-center">
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", damping: 12 }}
-        className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100"
-      >
-        <Check size={40} className="text-emerald-600" strokeWidth={3} />
-      </motion.div>
-
-      <h3 className="text-lg font-black text-slate-900">تم التحويل بنجاح!</h3>
-      <p className="mt-1 text-sm text-slate-500">
-        أرسلت{" "}
-        <span className="font-black text-emerald-600">{amount} BC</span> إلى{" "}
-        <span className="font-black text-slate-900">{recipientName}</span>
-      </p>
-
-      <motion.button
-        type="button"
-        onClick={onDone}
-        whileTap={{ scale: 0.97 }}
-        className="
-          mt-6 inline-flex w-full items-center justify-center
-          rounded-2xl bg-blue-600 py-3.5 text-sm font-black text-white
-          shadow-lg shadow-blue-500/30 transition hover:bg-blue-700
-        "
-      >
-        تم
-      </motion.button>
     </div>
   );
 }

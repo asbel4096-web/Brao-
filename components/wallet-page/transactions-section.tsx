@@ -3,103 +3,17 @@
 import { useEffect, useState } from "react";
 import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Award,
-  ChevronLeft,
-  Gift,
-  Rocket,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Wallet as WalletIcon,
-  LucideIcon,
-} from "lucide-react";
+import { ChevronLeft, Wallet as WalletIcon } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePublicNames } from "@/hooks/wallet/use-public-names";
+import { describeTx } from "@/lib/wallet/user-wallet";
+import { WalletTxRow } from "./wallet-tx-row";
 
 /**
- * قسم آخر العمليات - يعرض آخر 5 معاملات.
- *
- * كل معاملة:
- *  - أيقونة دائرية ملوّنة حسب النوع
- *  - عنوان + سبب
- *  - تاريخ
- *  - المبلغ (أخضر للموجب، أحمر للسالب)
+ * قسم آخر العمليات - يعرض آخر 5 معاملات (WalletTxRow: التسمية من kind/type، التحويل باسم الطرف
+ * الآخر العام لا بمعرّفه، والإشارة من المبلغ — Wallet Task 12).
  */
-
-const TYPE_META: Record<
-  string,
-  { icon: LucideIcon; bg: string; color: string; label: string }
-> = {
-  credit: {
-    icon: WalletIcon,
-    bg: "bg-emerald-50",
-    color: "text-emerald-600",
-    label: "شحن رصيد",
-  },
-  topup: {
-    icon: WalletIcon,
-    bg: "bg-emerald-50",
-    color: "text-emerald-600",
-    label: "شحن رصيد",
-  },
-  debit: {
-    icon: ArrowUpRight,
-    bg: "bg-slate-100",
-    color: "text-slate-600",
-    label: "خصم",
-  },
-  verification: {
-    icon: ShieldCheck,
-    bg: "bg-blue-50",
-    color: "text-blue-600",
-    label: "توثيق معرض",
-  },
-  featured_listing: {
-    icon: Sparkles,
-    bg: "bg-amber-50",
-    color: "text-amber-600",
-    label: "إعلان مميز",
-  },
-  boost: {
-    icon: Rocket,
-    bg: "bg-purple-50",
-    color: "text-purple-600",
-    label: "رفع إعلان",
-  },
-  referral_bonus: {
-    icon: Gift,
-    bg: "bg-pink-50",
-    color: "text-pink-600",
-    label: "مكافأة إحالة",
-  },
-  refund: {
-    icon: ArrowDownLeft,
-    bg: "bg-blue-50",
-    color: "text-blue-600",
-    label: "استرداد",
-  },
-  transfer_out: {
-    icon: ArrowUpRight,
-    bg: "bg-rose-50",
-    color: "text-rose-600",
-    label: "تحويل صادر",
-  },
-  transfer_in: {
-    icon: ArrowDownLeft,
-    bg: "bg-emerald-50",
-    color: "text-emerald-600",
-    label: "تحويل وارد",
-  },
-  admin_adjustment: {
-    icon: Award,
-    bg: "bg-amber-50",
-    color: "text-amber-600",
-    label: "تعديل إداري",
-  },
-};
 
 interface Props {
   onViewAll?: () => void;
@@ -144,6 +58,7 @@ function useRecentTransactions(count: number = 5) {
 
 export function TransactionsSection({ onViewAll }: Props) {
   const { transactions, loading } = useRecentTransactions(5);
+  const names = usePublicNames(transactions.map((t) => describeTx(t).counterpartUid));
 
   return (
     <motion.section
@@ -178,21 +93,21 @@ export function TransactionsSection({ onViewAll }: Props) {
           {[...Array(3)].map((_, i) => (
             <div
               key={i}
-              className="h-14 animate-pulse rounded-2xl bg-slate-50"
+              className="h-14 animate-pulse rounded-2xl bg-slate-50 dark:bg-slate-800/60"
             />
           ))}
         </div>
       ) : transactions.length === 0 ? (
-        <div className="rounded-2xl bg-slate-50 p-8 text-center">
+        <div className="rounded-2xl bg-slate-50 p-8 text-center dark:bg-slate-800/40">
           <WalletIcon size={28} className="mx-auto mb-2 text-slate-300" />
           <p className="text-[12px] font-bold text-slate-500">
             لا توجد عمليات بعد
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {transactions.map((tx) => (
-            <TransactionRow key={tx.id} tx={tx} />
+            <WalletTxRow key={tx.id} tx={tx} names={names} variant="compact" />
           ))}
         </div>
       )}
@@ -214,63 +129,5 @@ export function TransactionsSection({ onViewAll }: Props) {
         </button>
       )}
     </motion.section>
-  );
-}
-
-function TransactionRow({ tx }: { tx: any }) {
-  const isCredit = tx.amount > 0;
-  const meta = TYPE_META[tx.type] || TYPE_META.debit;
-  const Icon = meta.icon;
-
-  // Date formatting
-  const date = tx.createdAt?.toMillis?.()
-    ? new Date(tx.createdAt.toMillis())
-    : null;
-
-  const dateText = date
-    ? date.toLocaleDateString("en-CA")  // YYYY-MM-DD
-    : "";
-  const timeText = date
-    ? date.toLocaleTimeString("ar-LY", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
-
-  return (
-    <div className="flex items-center gap-3 py-3">
-      {/* Icon */}
-      <div
-        className={`
-          flex h-10 w-10 shrink-0 items-center justify-center
-          rounded-full ${meta.bg}
-        `}
-      >
-        <Icon size={16} className={meta.color} strokeWidth={2} />
-      </div>
-
-      {/* Title + meta */}
-      <div className="min-w-0 flex-1 text-end">
-        <p className="truncate text-[13px] font-black text-slate-900 dark:text-white">
-          {meta.label}
-        </p>
-        <p className="mt-0.5 truncate text-[10px] text-slate-500">
-          {tx.reason || meta.label}
-        </p>
-        <p className="mt-0.5 text-[9px] text-slate-400">{dateText}</p>
-      </div>
-
-      {/* Amount + time */}
-      <div className="shrink-0 text-start">
-        <p
-          className={`text-[13px] font-black tabular-nums ${
-            isCredit ? "text-emerald-600" : "text-rose-600"
-          }`}
-        >
-          {isCredit ? "+" : ""}{tx.amount} BC
-        </p>
-        <p className="mt-0.5 text-[9px] text-slate-400">{timeText}</p>
-      </div>
-    </div>
   );
 }

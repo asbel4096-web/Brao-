@@ -12,7 +12,8 @@
     "test:wallet-admin": "tsc -p tsconfig.wallet-admin-unit.json && node --test tests/wallet/admin-finance.test.cjs",
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",
-    "cap:ios": "cap open ios"
+    "cap:ios": "cap open ios",
+    "test:wallet-user": "tsc -p tsconfig.wallet-user-unit.json && node --test tests/wallet/user-wallet.test.cjs"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^6.3.1",

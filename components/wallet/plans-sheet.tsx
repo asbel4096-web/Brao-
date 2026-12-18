@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
-import { PendingKeys } from "@/lib/wallet/idempotency-client";
+import { attemptKey, attemptSignature, keyAfter, type KeptKey } from "@/lib/wallet/user-wallet";
 import { useWallet } from "@/hooks/wallet/use-wallet";
 import { useMyVerification } from "@/hooks/wallet/use-verification";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
@@ -78,8 +78,9 @@ interface Props {
   onClose: () => void;
 }
 
-// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
-const planKeys = new PendingKeys();
+// Wallet Task 12 (as the app's promote sheet): one key per confirmed plan, reused by every retry of
+// that plan after a failure, replaced for another plan, cleared on success.
+let keptPlanKey: KeptKey | null = null;
 
 export function PlansSheet({ open, onClose }: Props) {
   const enabled = useFeatureFlag("verification_paid");
@@ -117,28 +118,32 @@ export function PlansSheet({ open, onClose }: Props) {
     setBuyingPlan(planKey);
     try {
       const idToken = await auth.currentUser?.getIdToken();
+      const kept = attemptKey(keptPlanKey, attemptSignature("plan", planKey));
+      keptPlanKey = kept;
       const res = await fetch("/api/wallet/verification/purchase", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${idToken || ""}`,
         },
-        body: JSON.stringify({ plan: planKey, idempotencyKey: planKeys.get(`plan:${planKey}`) }),
+        body: JSON.stringify({ plan: planKey, idempotencyKey: kept.key }),
       });
-      planKeys.settle(`plan:${planKey}`); // the server answered
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast.error(data.error || "فشل الشراء");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        keptPlanKey = keyAfter(keptPlanKey, "failure");
+        toast.error(data?.error || "فشل الشراء");
         return;
       }
+      keptPlanKey = keyAfter(keptPlanKey, "success");
       toast.success(
         data.extended
           ? `تم تمديد ${plan.label} بنجاح`
           : `مبروك! تم تفعيل ${plan.label}`
       );
       // الرصيد + الحالة يحدّثان تلقائياً عبر AuthContext realtime
-    } catch (err: any) {
-      toast.error(err?.message || "خطأ");
+    } catch {
+      keptPlanKey = keyAfter(keptPlanKey, "failure");
+      toast.error("تعذّر الاتصال. أعد المحاولة.");
     } finally {
       setBuyingPlan(null);
     }

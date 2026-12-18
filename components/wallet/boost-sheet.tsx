@@ -13,12 +13,12 @@ import {
   CreditCard,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
-import { PendingKeys } from "@/lib/wallet/idempotency-client";
+import { attemptKey, attemptSignature, keyAfter, type KeptKey } from "@/lib/wallet/user-wallet";
 import { useWallet } from "@/hooks/wallet/use-wallet";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
-import { TopupSheet } from "./topup-sheet";
+import { TopupMethodsSheet } from "./topup-methods-sheet";
 import {
   ALL_BOOST_SERVICES,
   BOOST_SERVICES,
@@ -66,8 +66,10 @@ const SERVICE_ICONS: Record<BoostServiceKey, any> = {
   urgent: Zap,
 };
 
-// Wallet Phase 0: same key while the outcome is unknown, so a retry never charges twice.
-const purchaseKeys = new PendingKeys();
+// Wallet Task 12 (as the app's promote sheet): one key per confirmed package (listing + service),
+// reused by every retry of that package after a failure, replaced for another package, cleared on
+// success — so a retry after a lost or unclear reply never charges twice.
+let keptPurchaseKey: KeptKey | null = null;
 
 export function BoostSheet({
   open,
@@ -145,7 +147,8 @@ export function BoostSheet({
     setBuying(serviceKey);
     try {
       const idToken = await auth.currentUser?.getIdToken();
-      const keyName = `boost:${listingId}:${serviceKey}`;
+      const kept = attemptKey(keptPurchaseKey, attemptSignature("boost", listingId, serviceKey));
+      keptPurchaseKey = kept;
       const res = await fetch("/api/wallet/boost/purchase", {
         method: "POST",
         headers: {
@@ -155,18 +158,20 @@ export function BoostSheet({
         body: JSON.stringify({
           listingId,
           service: serviceKey,
-          idempotencyKey: purchaseKeys.get(keyName),
+          idempotencyKey: kept.key,
         }),
       });
-      purchaseKeys.settle(keyName); // the server answered
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast.error(data.error || "فشل الشراء");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        keptPurchaseKey = keyAfter(keptPurchaseKey, "failure");
+        toast.error(data?.error || "فشل الشراء");
         return;
       }
+      keptPurchaseKey = keyAfter(keptPurchaseKey, "success");
       toast.success(`تم تفعيل ${service.label} ✨`);
-    } catch (err: any) {
-      toast.error(err?.message || "خطأ");
+    } catch {
+      keptPurchaseKey = keyAfter(keptPurchaseKey, "failure");
+      toast.error("تعذّر الاتصال. أعد المحاولة.");
     } finally {
       setBuying(null);
     }
@@ -384,7 +389,7 @@ export function BoostSheet({
           </motion.div>
 
           {/* نافذة شحن الرصيد - تُفتح عند نقص الرصيد أو بالضغط على "شحن" */}
-          <TopupSheet open={topupOpen} onClose={() => setTopupOpen(false)} />
+          <TopupMethodsSheet open={topupOpen} onClose={() => setTopupOpen(false)} />
         </>
       )}
     </AnimatePresence>
