@@ -47,6 +47,23 @@ import { getBrandById, inferBrandId } from "@/lib/car-brands";
 import type { Listing } from "@/lib/types";
 import { isListingFeatured } from "@/lib/utils";
 import { getPromotionTier } from "@/lib/wallet/boost";
+// F04: فلاتر السوق الليبي (عدّة مدن + حالة السيارة) وتذكّر المدينة وحفظ البحث.
+import { LibyaMarketFilters } from "@/components/libya-market-filters";
+import { SaveSearchButton } from "@/components/save-search-button";
+import { matchesCities, matchesTraits, parseList, singleCity, cityLabel, PREFERRED_CITY_KEY } from "@/lib/libya-filters";
+
+type LibyaProps = { cities: string[]; traits: string[]; onCities: (v: string[]) => void; onTraits: (v: string[]) => void };
+
+/** F04: تذكّر مدينة واحدة على هذا المتصفح؛ إفراغ المدن ينساها. */
+function rememberCities(all: string[]) {
+  try {
+    const one = singleCity(all);
+    if (one) localStorage.setItem(PREFERRED_CITY_KEY, one);
+    else if (!all.length) localStorage.removeItem(PREFERRED_CITY_KEY);
+  } catch {
+    /* تخزين غير متاح */
+  }
+}
 import { useCategorySettings } from "@/hooks/useCategorySettings";
 import {
   visibleCategoryNames,
@@ -95,8 +112,13 @@ function ListingsContent() {
   const brand0 = (params.get("brand") || "").toLowerCase();
   // القسم الفرعي (slug) — يعمل فقط مع قسم محدّد.
   const sub0 = params.get("sub") || "";
+  // F04: ?cities=طرابلس,__other__&traits=inspected,local
+  const cities0 = params.get("cities") || "";
+  const traits0 = params.get("traits") || "";
 
   const [search, setSearch] = useState(q0);
+  const [cities, setCities] = useState<string[]>(parseList(cities0));
+  const [traits, setTraits] = useState<string[]>(parseList(traits0));
   const [category, setCategory] = useState(cat0);
   const [city, setCity] = useState(city0);
   const [sort, setSort] = useState<SortKey>(sort0);
@@ -130,7 +152,23 @@ function ListingsContent() {
     setMaxPrice(max0);
     setBrand(brand0);
     setSubSel({ category: cat0, sub: sub0 });
-  }, [q0, cat0, city0, sort0, min0, max0, brand0, sub0]);
+    setCities(parseList(cities0));
+    setTraits(parseList(traits0));
+  }, [q0, cat0, city0, sort0, min0, max0, brand0, sub0, cities0, traits0]);
+
+  // F04: استرجاع آخر مدينة اختارها المستخدم إن لم يحدّد الرابط مدينة.
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    if (city0 || cities0) return;
+    try {
+      const saved = localStorage.getItem(PREFERRED_CITY_KEY);
+      if (saved) setCities([saved]);
+    } catch {
+      /* تجاهل */
+    }
+  }, [city0, cities0]);
 
   // فلاتر القسم السابق لا تنتقل إلى قسم آخر.
   useEffect(() => {
@@ -305,6 +343,8 @@ function ListingsContent() {
     if (category && !serverMode) arr = arr.filter((it) => it.category === category);
     if (verifiedOnly) arr = arr.filter((it) => it.sellerVerified === true);
     if (city) arr = arr.filter((it) => it.city === city);
+    if (cities.length) arr = arr.filter((it) => matchesCities(it, cities));
+    if (traits.length) arr = arr.filter((it) => matchesTraits(it, traits));
     if (minPrice) {
       const min = Number(minPrice);
       arr = arr.filter((it) => Number(it.price) >= min);
@@ -344,7 +384,7 @@ function ListingsContent() {
       else regularArr.push(it);
     }
     return [...vipArr, ...boostArr, ...featuredArr, ...regularArr];
-  }, [source, serverMode, deferredSearch, category, city, sort, minPrice, maxPrice, brand, dynFilters, verifiedOnly]);
+  }, [source, serverMode, deferredSearch, category, city, sort, minPrice, maxPrice, brand, dynFilters, verifiedOnly, cities, traits]);
 
   // فلاتر العميل تُطبَّق على الصفحات المحمَّلة فقط: تعبئة تلقائية بحدّ أقصى 3 صفحات
   // لكل تغيير فلتر، ثم «تحميل المزيد» يدوي (لا نمسح القسم كله أبداً).
@@ -417,6 +457,8 @@ function ListingsContent() {
       maxPrice?: string;
       brand?: string;
       sub?: string;
+      cities?: string[];
+      traits?: string[];
     }) => {
       const sp = new URLSearchParams();
       const next = {
@@ -438,6 +480,10 @@ function ListingsContent() {
         sp.set("category", slug || next.category);
       }
       if (next.city) sp.set("city", next.city);
+      const nc = overrides?.cities ?? cities;
+      const nt = overrides?.traits ?? traits;
+      if (nc.length) sp.set("cities", nc.join(","));
+      if (nt.length) sp.set("traits", nt.join(","));
       if (next.sort && next.sort !== "newest") sp.set("sort", next.sort);
       if (next.minPrice) sp.set("min", next.minPrice);
       if (next.maxPrice) sp.set("max", next.maxPrice);
@@ -447,8 +493,23 @@ function ListingsContent() {
         scroll: false,
       });
     },
-    [search, category, city, sort, minPrice, maxPrice, brand, sub, router]
+    [search, category, city, sort, minPrice, maxPrice, brand, sub, router, cities, traits]
   );
+
+  // F04: تغيير المدن/حالة السيارة يُطبَّق فوراً ويُحدّث الرابط.
+  const libya: LibyaProps = {
+    cities,
+    traits,
+    onCities: (v) => {
+      setCities(v);
+      rememberCities(city ? [city, ...v] : v);
+      updateUrl({ cities: v });
+    },
+    onTraits: (v) => {
+      setTraits(v);
+      updateUrl({ traits: v });
+    },
+  };
 
   const clearAll = useCallback(() => {
     setSearch("");
@@ -460,6 +521,9 @@ function ListingsContent() {
     setBrand("");
     setDynFilters({});
     setVerifiedOnly(false);
+    setCities([]);
+    setTraits([]);
+    rememberCities([]);
     router.push("/listings", { scroll: false });
     setShowFilters(false);
   }, [router]);
@@ -565,6 +629,7 @@ function ListingsContent() {
                 نتيجة
                 {category && ` في ${category}`}
                 {city && ` بمدينة ${city}`}
+                {cities.length > 0 && ` في ${cities.map(cityLabel).join("، ")}`}
               </>
             )}
           </p>
@@ -572,6 +637,16 @@ function ListingsContent() {
 
         {/* sort dropdown - مدمج في الـ header */}
         <div className="flex items-center gap-2">
+          <SaveSearchButton
+            query={search}
+            category={category}
+            brand={brand}
+            city={city}
+            cities={cities}
+            traits={traits}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+          />
           <SortDropdown
             value={sort}
             onChange={(v) => {
@@ -714,8 +789,10 @@ function ListingsContent() {
           city={city}
           setCity={(v) => {
             setCity(v);
+            rememberCities(v ? [v, ...cities] : cities);
             updateUrl({ city: v });
           }}
+          libya={libya}
           minPrice={minPrice}
           setMinPrice={setMinPrice}
           maxPrice={maxPrice}
@@ -838,6 +915,7 @@ function ListingsContent() {
           onApply={handleApply}
           onClose={() => setShowFilters(false)}
           onClear={clearAll}
+          libya={libya}
           categoryOptions={categoryOptions}
           verifiedOnly={verifiedOnly}
           setVerifiedOnly={setVerifiedOnly}
@@ -949,7 +1027,9 @@ function FilterSidebar({
   setVerifiedOnly,
   dynFilters,
   setDynFilter,
+  libya,
 }: {
+  libya: LibyaProps;
   search: string;
   setSearch: (v: string) => void;
   category: string;
@@ -1027,6 +1107,7 @@ function FilterSidebar({
       )}
 
       <VerifiedToggle on={verifiedOnly} onChange={setVerifiedOnly} />
+      <LibyaMarketFilters {...libya} />
 
       <FilterField label="نطاق السعر">
         <div className="grid grid-cols-2 gap-2">
@@ -1131,7 +1212,9 @@ function FilterSheet({
   setVerifiedOnly,
   dynFilters,
   setDynFilter,
+  libya,
 }: {
+  libya: LibyaProps;
   search: string;
   setSearch: (v: string) => void;
   category: string;
@@ -1238,6 +1321,7 @@ function FilterSheet({
           )}
 
           <VerifiedToggle on={verifiedOnly} onChange={setVerifiedOnly} />
+      <LibyaMarketFilters {...libya} />
 
           <FilterField label="نطاق السعر (د.ل)">
             <div className="grid grid-cols-2 gap-2">

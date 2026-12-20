@@ -43,7 +43,11 @@
     "waitlistEntryState": ["waiting", "notified", "cancelled", "closed"],
     "reservationHours": [24, 48, 72, 168],
     "listingExpiryStage": ["d3", "d1", "ended"],
-    "searchLogSource": ["web", "app"]
+    "searchLogSource": ["web", "app"],
+    "sellerKind": ["personal", "showroom"],
+    "inspectionStatus": ["مفحوصة", "غير مفحوصة"],
+    "ownershipTransfer": ["جاهزة للنقل", "غير جاهزة للنقل"],
+    "mechanicalCondition": ["جاهزة للاستخدام", "تحتاج صيانة"]
   },
 
   "models": {
@@ -67,6 +71,11 @@
         "createdAt": { "type": "timestamp", "required": true },
         "updatedAt": { "type": "timestamp", "required": false },
         "reservation": { "type": "map", "required": false, "serverOnly": true, "note": "{state(reservationState), cycleId, hours, since, until, waitlistCount, awaitingSince?, remindedAt?, endedAt?, outcome?}" },
+        "inspectionStatus": { "type": "string", "required": false, "enum": "inspectionStatus", "note": "F04: declared by the seller (shown as «حسب البائع»); not a Bratsho inspection" },
+        "ownershipTransfer": { "type": "string", "required": false, "enum": "ownershipTransfer", "note": "F04: papers ready for ownership transfer, declared by the seller" },
+        "mechanicalCondition": { "type": "string", "required": false, "enum": "mechanicalCondition", "note": "F04: declared by the seller" },
+        "importSource": { "type": "string", "required": false, "note": "existing field; «محلي» = local, any other value = imported" },
+        "sellerKind": { "type": "string", "required": false, "enum": "sellerKind", "serverOnly": true, "note": "F04: from the owner's accountType (dealer/company = showroom)" },
         "renewedAt": { "type": "timestamp", "required": false, "note": "written by the owner on «تجديد»; the server then restarts the lifetime" },
         "expiresAt": { "type": "timestamp", "required": false, "serverOnly": true, "note": "end of the listing lifetime; absent on unpublished and sold listings" },
         "expiredAt": { "type": "timestamp", "required": false, "serverOnly": true },
@@ -146,6 +155,23 @@
     "reminderDaysBefore": [3, 1],
     "renewPromptWithinDays": 7,
     "note": "Owner decisions 2026-12-21. Published (approved, not sold) listings get expiresAt = publish/renew + 60 days; an open F01 reservation postpones expiry. Listings live before F02 get 60 days from launch."
+  },
+
+  "libyaMarketFilters": {
+    "note": "F04: «حالة السيارة» chips. Several chips on the same field match any of them; chips on different fields must all match. A listing without the field matches none of its chips.",
+    "traits": [
+      { "id": "inspected", "label": "مفحوصة", "field": "inspectionStatus", "equals": "مفحوصة" },
+      { "id": "notInspected", "label": "غير مفحوصة", "field": "inspectionStatus", "equals": "غير مفحوصة" },
+      { "id": "transferReady", "label": "جاهزة للنقل", "field": "ownershipTransfer", "equals": "جاهزة للنقل" },
+      { "id": "needsMaintenance", "label": "تحتاج إلى صيانة", "field": "mechanicalCondition", "equals": "تحتاج صيانة" },
+      { "id": "personal", "label": "استخدام شخصي", "field": "sellerKind", "equals": "personal" },
+      { "id": "showroom", "label": "معرض سيارات", "field": "sellerKind", "equals": "showroom" },
+      { "id": "imported", "label": "مستوردة", "field": "importSource", "notIn": ["", "محلي"] },
+      { "id": "local", "label": "محلية", "field": "importSource", "equals": "محلي" }
+    ],
+    "featuredCities": ["طرابلس", "بنغازي", "مصراتة", "الزاوية", "سبها", "زليتن", "البيضاء", "درنة", "طبرق", "سرت"],
+    "otherCitiesToken": "__other__",
+    "otherCitiesLabel": "باقي المدن الليبية"
   },
 
   "searchAnalytics": {

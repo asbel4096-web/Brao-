@@ -32,6 +32,8 @@ import {
   SOURCES,
   COUNTRY_CODES,
 } from "../../lib/search-insights/core";
+import { LISTING_TRAITS, FEATURED_CITIES, OTHER_CITIES_TOKEN, OTHER_CITIES_LABEL } from "../../lib/libya-filters";
+import { getCategoryConfig } from "../../lib/category-config";
 
 const contract = JSON.parse(
   readFileSync(join(process.cwd(), "contracts", "bratsho_contracts.json"), "utf8")
@@ -146,4 +148,22 @@ test("F03: search analytics numbers, sources and countries match the contract", 
   assert.equal(DEFAULT_WINDOW_DAYS, sa.defaultWindowDays);
   assert.deepEqual(sorted(SOURCES), sorted(contract.enums.searchLogSource));
   assert.deepEqual(sorted(COUNTRY_CODES), sorted(Object.keys(contract.money.currencyByCountry)));
+});
+
+test("F04: Libyan filters, featured cities and seller-declared fields match the contract", () => {
+  const lf = contract.libyaMarketFilters;
+  assert.deepEqual(
+    LISTING_TRAITS.map((t) => ({ ...t })),
+    lf.traits.map((t: Record<string, unknown>) => ({ ...t })),
+  );
+  assert.deepEqual(FEATURED_CITIES, lf.featuredCities);
+  assert.equal(OTHER_CITIES_TOKEN, lf.otherCitiesToken);
+  assert.equal(OTHER_CITIES_LABEL, lf.otherCitiesLabel);
+  const car = getCategoryConfig("سيارات").fields;
+  for (const k of ["inspectionStatus", "ownershipTransfer", "mechanicalCondition"]) {
+    const f = car.find((x) => x.key === k);
+    assert.ok(f, k);
+    assert.deepEqual(sorted(f!.options ?? []), sorted(contract.enums[k]), k);
+  }
+  assert.equal(contract.models.listing.fields.sellerKind.serverOnly, true);
 });

@@ -83,6 +83,10 @@ export interface ListingFormState {
   compatibleModel: string;
   compatibleYear: string;
   originalAftermarket: string;
+  // F04
+  inspectionStatus: string;
+  ownershipTransfer: string;
+  mechanicalCondition: string;
 }
 
 /** مفاتيح حقول الأقسام الجديدة (تُحفظ فقط إن كانت من حقول القسم المختار). */
@@ -112,6 +116,10 @@ export const NEW_CATEGORY_FIELD_KEYS = [
   "compatibleModel",
   "compatibleYear",
   "originalAftermarket",
+  // F04 (2026-12-21): فلاتر السوق الليبي — يعلنها البائع.
+  "inspectionStatus",
+  "ownershipTransfer",
+  "mechanicalCondition",
 ] as const satisfies readonly (keyof ListingFormState)[];
 
 /** الأقسام الـ12 الجديدة (توسعة 2026-12). */

@@ -244,6 +244,27 @@ const F = {
     type: "select",
     options: ["جمرك مدفوع", "جمرك غير مدفوع", "ترانزيت"],
   } as FieldDef,
+  // F04 (2026-12-21): فلاتر السوق الليبي — يعلنها البائع (مطابقة للتطبيق والعقد).
+  inspectionStatus: {
+    key: "inspectionStatus",
+    label: "فحص السيارة",
+    type: "select",
+    options: ["مفحوصة", "غير مفحوصة"],
+    hint: "حسب البائع — ليس فحصاً من براتشو",
+  } as FieldDef,
+  ownershipTransfer: {
+    key: "ownershipTransfer",
+    label: "نقل الملكية",
+    type: "select",
+    options: ["جاهزة للنقل", "غير جاهزة للنقل"],
+    hint: "الأوراق جاهزة لنقل الملكية فوراً",
+  } as FieldDef,
+  mechanicalCondition: {
+    key: "mechanicalCondition",
+    label: "الحالة الميكانيكية",
+    type: "select",
+    options: ["جاهزة للاستخدام", "تحتاج صيانة"],
+  } as FieldDef,
   paintStatus: {
     key: "paintStatus",
     label: "حالة الدهان",
@@ -321,6 +342,10 @@ const VEHICLE_FIELDS: FieldDef[] = [
   F.color,
   F.cylinders,
   F.vin,
+  // F04
+  F.inspectionStatus,
+  F.ownershipTransfer,
+  F.mechanicalCondition,
   F.features,
   F.price,
   F.city,

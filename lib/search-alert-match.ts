@@ -1,4 +1,6 @@
-import type { Listing, SearchAlert } from "@/lib/types";
+import type { Listing, SearchAlert } from "./types";
+import { matchesCities, matchesTraits } from "./libya-filters";
+import { resolveCategoryName } from "./categories";
 
 /**
  * دالة مطابقة نقية (بلا Firebase) — مصدر واحد للحقيقة يستخدمه:
@@ -47,5 +49,17 @@ export function matchesAlert(listing: Listing, alert: SearchAlert): boolean {
   if (alert.fuelType && alert.fuelType.trim()) {
     if (alert.fuelType.trim() !== (listing.fuel || "")) return false;
   }
+  // F04: بحث محفوظ (نفس منطق التطبيق alertMatchesListing).
+  if (alert.category && alert.category.trim()) {
+    // التطبيق يحفظ slug («cars») والموقع الاسم («سيارات») — نقارن بعد التوحيد.
+    if (resolveCategoryName(alert.category) !== resolveCategoryName(listing.category || "")) return false;
+  }
+  if (alert.query && alert.query.trim()) {
+    const q = alert.query.trim().toLowerCase();
+    const t = `${listing.title || ""} ${listing.brand || ""} ${listing.model || ""}`.toLowerCase();
+    if (!t.includes(q)) return false;
+  }
+  if (!matchesCities(listing, alert.cities ?? [])) return false;
+  if (!matchesTraits(listing, alert.traits ?? [])) return false;
   return true;
 }

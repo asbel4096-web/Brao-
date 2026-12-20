@@ -179,6 +179,10 @@ class CategoryFieldConfig {
           f.key != 'title' &&
           f.key != 'description' &&
           f.key != 'vin' &&
+          // F04: هذه تُفلتر في «حالة السيارة» (شرائح متعدّدة) لا كأقسام منفصلة.
+          f.key != 'inspectionStatus' &&
+          f.key != 'ownershipTransfer' &&
+          f.key != 'mechanicalCondition' &&
           f.type != FieldType.textarea &&
           f.type != FieldType.phone &&
           f.type != FieldType.chips &&
@@ -390,6 +394,30 @@ class _F {
       ],
       placeholder: 'اختر بلد المنشأ',
       icon: Icons.public_outlined,
+      group: FieldGroup.specs);
+  // F04 (2026-12-21): فلاتر السوق الليبي — يعلنها البائع (اختيارية)، وتُعرض للمشتري «حسب البائع».
+  static const inspectionStatus = FieldDef(
+      key: 'inspectionStatus',
+      label: 'فحص السيارة',
+      type: FieldType.select,
+      options: ['مفحوصة', 'غير مفحوصة'],
+      hint: 'حسب البائع — ليس فحصاً من براتشو',
+      icon: Icons.fact_check_outlined,
+      group: FieldGroup.specs);
+  static const ownershipTransfer = FieldDef(
+      key: 'ownershipTransfer',
+      label: 'نقل الملكية',
+      type: FieldType.select,
+      options: ['جاهزة للنقل', 'غير جاهزة للنقل'],
+      hint: 'الأوراق جاهزة لنقل الملكية فوراً',
+      icon: Icons.assignment_turned_in_outlined,
+      group: FieldGroup.specs);
+  static const mechanicalCondition = FieldDef(
+      key: 'mechanicalCondition',
+      label: 'الحالة الميكانيكية',
+      type: FieldType.select,
+      options: ['جاهزة للاستخدام', 'تحتاج صيانة'],
+      icon: Icons.build_circle_outlined,
       group: FieldGroup.specs);
   static const customsStatus = FieldDef(
       key: 'customsStatus',
@@ -825,8 +853,9 @@ const _carFields = <FieldDef>[
   _F.title, _F.brand, _F.model, _F.condition, _F.year, _F.mileage,
   _F.bodyType, _F.engine, _F.fuel, _F.transmission, _F.color,
   _F.importSource, _F.registration, _F.vin, _F.customsStatus,
-  _F.paintStatus, _F.features, _F.descriptionOptional, _F.price, _F.city,
-  _F.phone,
+  _F.paintStatus, _F.inspectionStatus, _F.ownershipTransfer,
+  _F.mechanicalCondition, _F.features, _F.descriptionOptional, _F.price,
+  _F.city, _F.phone,
 ];
 
 const _motorcycleFields = <FieldDef>[

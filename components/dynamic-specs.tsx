@@ -89,6 +89,10 @@ function buildSpecs(listing: Listing, bucket: HomeBucket): SpecItem[] {
     push(l.color, Settings, "اللون", String(l.color));
     push(l.cylinders, Cog, "عدد الأسطوانات", String(l.cylinders));
     push(l.vin, Car, "رقم الهيكل", String(l.vin));
+    // F04: يعلنها البائع (الفحص ليس فحصاً من براتشو).
+    push(l.inspectionStatus, CheckCircle2, "فحص السيارة", `${l.inspectionStatus} (حسب البائع)`);
+    push(l.ownershipTransfer, CheckCircle2, "نقل الملكية", String(l.ownershipTransfer));
+    push(l.mechanicalCondition, Cog, "الحالة الميكانيكية", String(l.mechanicalCondition));
     if (Array.isArray((l as { features?: string[] }).features) &&
         (l as { features?: string[] }).features!.length) {
       specs.push({

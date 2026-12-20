@@ -22,6 +22,9 @@
     "lib/waitlist/availability.ts",
     "lib/listing-expiry/expiry.ts",
     "lib/search-insights/core.ts",
+    "lib/libya-filters.ts",
+    "lib/category-config.ts",
+    "lib/categories.ts",
     "lib/listing-payload.ts",
     "tests/contracts/contracts.test.ts"
   ]

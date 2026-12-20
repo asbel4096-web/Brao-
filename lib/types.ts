@@ -53,6 +53,13 @@ export interface Listing {
   subcategory?: string;
   /** بائع موثّق (يكتبه الخادم عند النشر). */
   sellerVerified?: boolean;
+  /** F04: يعلنها البائع (اختيارية). */
+  inspectionStatus?: string;
+  ownershipTransfer?: string;
+  mechanicalCondition?: string;
+  importSource?: string;
+  /** F04: «personal» / «showroom» — يكتبه الخادم من حساب المالك. */
+  sellerKind?: "personal" | "showroom";
   entityType?: ListingEntityType;
   city: string;
   price: number;
@@ -441,6 +448,11 @@ export interface SearchAlert {
   transmission?: string;
   fuelType?: string;
   condition?: string;
+  /** F04 «حفظ البحث المفضل»: بحث محفوظ من صفحة الإعلانات أو بحث التطبيق. */
+  category?: string;
+  query?: string;
+  cities?: string[];
+  traits?: string[];
   isActive: boolean;
   /** Listing IDs التي أُرسل إشعار عنها سابقاً، لمنع التكرار. */
   notifiedListingIds?: string[];
