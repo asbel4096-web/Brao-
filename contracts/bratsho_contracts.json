@@ -42,7 +42,8 @@
     "reservationStateOpen": ["active", "awaiting_confirmation"],
     "waitlistEntryState": ["waiting", "notified", "cancelled", "closed"],
     "reservationHours": [24, 48, 72, 168],
-    "listingExpiryStage": ["d3", "d1", "ended"]
+    "listingExpiryStage": ["d3", "d1", "ended"],
+    "searchLogSource": ["web", "app"]
   },
 
   "models": {
@@ -80,6 +81,23 @@
         "cycleId": { "type": "string", "required": true },
         "state": { "type": "string", "required": true, "enum": "waitlistEntryState" },
         "joinedAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "searchLog": {
+      "collection": "searchLogs",
+      "note": "F03: written only by the website route POST /api/search-log (Admin SDK); anonymous (no uid, no address); zero-result searches only",
+      "fields": {
+        "query": { "type": "string", "required": true, "note": "normalized (Arabic spellings grouped)" },
+        "queryRaw": { "type": "string", "required": true },
+        "zero": { "type": "bool", "required": true },
+        "resultCount": { "type": "number", "required": true },
+        "city": { "type": "string", "required": false },
+        "category": { "type": "string", "required": false },
+        "countryCode": { "type": "string", "required": false, "enumKeysOf": "money.currencyByCountry", "note": "absent on old logs = LY" },
+        "source": { "type": "string", "required": false, "enum": "searchLogSource", "note": "absent on old logs = web" },
+        "filters": { "type": "map", "required": false },
+        "createdAt": { "type": "timestamp", "required": true },
+        "expiresAt": { "type": "timestamp", "required": false, "note": "TTL: createdAt + searchAnalytics.retentionDays" }
       }
     },
     "report": {
@@ -128,6 +146,15 @@
     "reminderDaysBefore": [3, 1],
     "renewPromptWithinDays": 7,
     "note": "Owner decisions 2026-12-21. Published (approved, not sold) listings get expiresAt = publish/renew + 60 days; an open F01 reservation postpones expiry. Listings live before F02 get 60 days from launch."
+  },
+
+  "searchAnalytics": {
+    "retentionDays": 180,
+    "windowsDays": [7, 30, 90],
+    "defaultWindowDays": 30,
+    "minQueryLength": 2,
+    "maxQueryLength": 80,
+    "adminPermission": "analytics.view"
   },
 
   "rules": {

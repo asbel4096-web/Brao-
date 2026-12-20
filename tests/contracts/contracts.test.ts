@@ -25,6 +25,13 @@ import {
   daysLeft,
   expiryView,
 } from "../../lib/listing-expiry/expiry";
+import {
+  LOG_RETENTION_DAYS,
+  WINDOWS_DAYS,
+  DEFAULT_WINDOW_DAYS,
+  SOURCES,
+  COUNTRY_CODES,
+} from "../../lib/search-insights/core";
 
 const contract = JSON.parse(
   readFileSync(join(process.cwd(), "contracts", "bratsho_contracts.json"), "utf8")
@@ -130,4 +137,13 @@ test("F02: expiry view (owner card / renew prompt)", () => {
   assert.equal(expiryView({ status: "pending" }, NOW), null);
   assert.equal(expiryView({ status: "approved" }, NOW), null);
   assert.equal(expiryView({ status: "approved", expiresAt: { seconds: (NOW + D) / 1000 } }, NOW)?.daysLeft, 1);
+});
+
+test("F03: search analytics numbers, sources and countries match the contract", () => {
+  const sa = contract.searchAnalytics;
+  assert.equal(LOG_RETENTION_DAYS, sa.retentionDays);
+  assert.deepEqual([...WINDOWS_DAYS], sa.windowsDays);
+  assert.equal(DEFAULT_WINDOW_DAYS, sa.defaultWindowDays);
+  assert.deepEqual(sorted(SOURCES), sorted(contract.enums.searchLogSource));
+  assert.deepEqual(sorted(COUNTRY_CODES), sorted(Object.keys(contract.money.currencyByCountry)));
 });

@@ -386,18 +386,22 @@ function ListingsContent() {
     const term = deferredSearch.trim();
     if (loading || term.length < 2) return;
     if (filtered.length > 0) return;
-    const key = `${term}|${city}`.toLowerCase();
+    const key = `${term}|${city}|${category}`.toLowerCase();
     if (loggedSearchRef.current === key) return;
     const t = setTimeout(() => {
       loggedSearchRef.current = key;
       fetch("/api/search-log", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: term, city, resultCount: 0 }),
+        // F03: القسم والفلاتر والمصدر لتقرير «بحث بلا نتائج» (مجهول، بلا uid).
+        body: JSON.stringify({
+          query: term, city, category, source: "web", resultCount: 0,
+          filters: { brand, minPrice, maxPrice, subcategory: sub },
+        }),
       }).catch(() => {});
     }, 1200);
     return () => clearTimeout(t);
-  }, [deferredSearch, filtered.length, loading, city]);
+  }, [deferredSearch, filtered.length, loading, city, category, brand, minPrice, maxPrice, sub]);
 
   /**
    * تطبيق الفلاتر مباشرة + تحديث الـ URL.

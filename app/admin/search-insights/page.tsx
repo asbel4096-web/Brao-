@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import Link from "next/link";
-import { ArrowRight, SearchX, TrendingUp, MapPin } from "lucide-react";
+import { ArrowRight, SearchX, TrendingUp, MapPin, Smartphone, Globe, Tag } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
+import { WINDOWS_DAYS, COUNTRY_CODES } from "@/lib/search-insights/core";
 
 const arNum = (v: number) => (Number(v) || 0).toLocaleString("ar-LY");
 
@@ -15,20 +16,31 @@ interface Insight {
   count: number;
   lastAt: number;
   cities: string[];
+  /** F03 */
+  categories?: string[];
+  countries?: string[];
+  app?: number;
+  web?: number;
 }
 
 function SearchInsightsPageContent() {
-  const { profile, loading: authLoading } = useAuth();
+  const { loading: authLoading } = useAuth();
+  // F03: نافذة زمنية وتصفية بالدولة.
+  const [days, setDays] = useState<number>(30);
+  const [country, setCountry] = useState("");
   const [items, setItems] = useState<Insight[] | null>(null);
-  const [meta, setMeta] = useState({ total: 0, unique: 0 });
+  const [meta, setMeta] = useState({ total: 0, unique: 0, app: 0, web: 0, truncated: false });
   const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    setItems(null);
+    setError("");
     (async () => {
       try {
         const token = await auth.currentUser?.getIdToken();
-        const res = await fetch("/api/admin/search-insights", {
+        const qs = new URLSearchParams({ days: String(days), ...(country ? { country } : {}) });
+        const res = await fetch(`/api/admin/search-insights?${qs}`, {
           headers: { Authorization: `Bearer ${token || ""}` },
         });
         const json = await res.json().catch(() => ({}));
@@ -40,6 +52,9 @@ function SearchInsightsPageContent() {
           setMeta({
             total: json.totalZeroSearches || 0,
             unique: json.uniqueQueries || 0,
+            app: json.bySource?.app || 0,
+            web: json.bySource?.web || 0,
+            truncated: !!json.truncated,
           });
         }
       } catch (e: any) {
@@ -52,20 +67,15 @@ function SearchInsightsPageContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [days, country]);
 
   if (authLoading) {
     return (
       <AdminPageSkeleton variant="table" />
     );
   }
-  if ((profile as any)?.isAdmin !== true) {
-    return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
-        هذه الصفحة للأدمن فقط.
-      </div>
-    );
-  }
+  // F03: الصلاحية تُفحص في AdminPermissionGate (analytics.view) وفي الـAPI؛ لا شرط isAdmin إضافي
+  // (كان يحجب فريق التحليلات الذي يملك الصلاحية).
 
   const maxCount = items && items.length ? items[0].count : 1;
 
@@ -95,6 +105,31 @@ function SearchInsightsPageContent() {
         بائعيها أو وجّه إعلاناتك نحوها.
       </div>
 
+      {/* F03: الفترة والدولة */}
+      <div className="flex flex-wrap items-center gap-2">
+        {WINDOWS_DAYS.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setDays(d)}
+            className={`rounded-full px-3 py-1.5 text-xs font-black ${days === d ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}
+          >
+            آخر {arNum(d)} يوماً
+          </button>
+        ))}
+        <select
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          aria-label="الدولة"
+        >
+          <option value="">كل الدول</option>
+          {COUNTRY_CODES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      </div>
+
       {items === null ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
@@ -117,7 +152,7 @@ function SearchInsightsPageContent() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
                 <SearchX size={18} />
@@ -140,7 +175,26 @@ function SearchInsightsPageContent() {
                 عبارة فريدة
               </div>
             </div>
+            <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <Smartphone size={18} />
+              </div>
+              <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white">{arNum(meta.app)}</div>
+              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">من التطبيق</div>
+            </div>
+            <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <Globe size={18} />
+              </div>
+              <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white">{arNum(meta.web)}</div>
+              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">من الموقع</div>
+            </div>
           </div>
+          {meta.truncated && (
+            <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+              عُرضت أحدث 5000 عملية بحث فقط في هذه الفترة — اختر فترة أقصر لدقة أعلى.
+            </p>
+          )}
 
           <div className="space-y-2">
             {items.map((it, idx) => (
@@ -167,6 +221,16 @@ function SearchInsightsPageContent() {
                       {it.cities.join("، ")}
                     </p>
                   )}
+                  {(it.categories?.length || 0) > 0 && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400">
+                      <Tag size={10} />
+                      {it.categories!.join("، ")}
+                    </p>
+                  )}
+                  <p className="mt-0.5 text-[10px] text-slate-400">
+                    تطبيق {arNum(it.app || 0)} · موقع {arNum(it.web || 0)}
+                    {it.countries?.length ? ` · ${it.countries.join("، ")}` : ""}
+                  </p>
                 </div>
                 <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-black tabular-nums text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
                   {arNum(it.count)}×

@@ -1,86 +1,62 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuth } from "firebase-admin/auth";
+import { Timestamp } from "firebase-admin/firestore";
 import {
   getAdminApp,
   getAdminFirestore,
   jsonError,
 } from "@/lib/admin/api-helpers";
 import { verifyAdminRequest } from "@/lib/admin/api-helpers";
+import { aggregate, parseWindow, COUNTRY_CODES, MAX_SCAN, type StoredLog } from "@/lib/search-insights/core";
 
 /**
- * GET /api/admin/search-insights  (أدمن فقط)
+ * GET /api/admin/search-insights?days=7|30|90&country=LY&category=…  (أدمن: analytics.view)
  *
- * يجمّع عمليات البحث بلا نتائج (zero == true) ويرتّبها حسب التكرار،
+ * يجمّع عمليات البحث بلا نتائج (zero == true) ضمن نافذة زمنية ويرتّبها حسب التكرار،
  * ليرى الأدمن ما يطلبه المستخدمون ولا يجدونه (فرص نمو للسوق).
+ * F03: نافذة زمنية، تصفية بالدولة/القسم، المصدر (تطبيق/موقع)، عدد يومي، وتجميع التهجئات.
  */
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-async function isAdmin(req: NextRequest): Promise<boolean> {
+export async function GET(req: NextRequest) {
   // W0: one authorization path — role + "analytics.view" permission (not just isAdmin), banned/revoked rejected.
   const gate = await verifyAdminRequest(req, "analytics.view");
-  return !(gate instanceof NextResponse);
-}
-
-export async function GET(req: NextRequest) {
-  if (!(await isAdmin(req))) return jsonError("غير مصرّح — للأدمن فقط", 403);
+  if (gate instanceof NextResponse) return jsonError("غير مصرّح — للأدمن فقط", 403);
 
   try {
+    const url = new URL(req.url);
+    const windowDays = parseWindow(url.searchParams.get("days"));
+    const country = (url.searchParams.get("country") || "").toUpperCase();
+    const category = (url.searchParams.get("category") || "").trim().slice(0, 40) || null;
+    const now = Date.now();
+
     const fs = getAdminFirestore(getAdminApp());
-    // نرتّب حسب createdAt فقط (فهرس تلقائي) ونفلتر zero في الكود —
-    // لتفادي الحاجة لفهرس مركّب.
+    // Index (zero ASC, createdAt DESC) — firestore.indexes.json in bratsho-app.
     const snap = await fs
       .collection("searchLogs")
+      .where("zero", "==", true)
+      .where("createdAt", ">=", Timestamp.fromMillis(now - windowDays * 86_400_000))
       .orderBy("createdAt", "desc")
-      .limit(2000)
+      .limit(MAX_SCAN)
       .get();
 
-    const map = new Map<
-      string,
-      { query: string; count: number; lastAt: number; cities: Set<string> }
-    >();
-
-    let zeroCount = 0;
-    snap.docs.forEach((d) => {
-      const t = d.data() as any;
-      if (t.zero === false) return; // نهتم بـ"بلا نتائج" فقط
-      zeroCount++;
-      const key = t.query as string;
-      if (!key) return;
-      const at = t.createdAt?.toMillis?.() || 0;
-      const existing = map.get(key);
-      if (existing) {
-        existing.count++;
-        if (at > existing.lastAt) existing.lastAt = at;
-        if (t.city) existing.cities.add(t.city);
-      } else {
-        map.set(key, {
-          query: t.queryRaw || key,
-          count: 1,
-          lastAt: at,
-          cities: new Set(t.city ? [t.city] : []),
-        });
-      }
+    const logs: StoredLog[] = snap.docs.map((d) => {
+      const t = d.data() as Record<string, any>;
+      return {
+        query: t.query, queryRaw: t.queryRaw, city: t.city ?? null, category: t.category ?? null,
+        countryCode: t.countryCode ?? null, source: t.source ?? null, zero: t.zero,
+        atMs: t.createdAt?.toMillis?.() || 0,
+      };
     });
-
-    const items = Array.from(map.values())
-      .map((v) => ({
-        query: v.query,
-        count: v.count,
-        lastAt: v.lastAt,
-        cities: Array.from(v.cities).slice(0, 3),
-      }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 100);
-
-    return NextResponse.json({
-      ok: true,
-      items,
-      totalZeroSearches: zeroCount,
-      uniqueQueries: map.size,
+    const result = aggregate(logs, {
+      windowDays,
+      nowMs: now,
+      country: COUNTRY_CODES.includes(country) ? country : null,
+      category,
+      truncated: snap.size >= MAX_SCAN,
     });
+    return NextResponse.json({ ok: true, ...result });
   } catch (err: any) {
-    // قد يتطلب فهرساً (zero == true + createdAt). نُرجِع رسالة واضحة.
     return jsonError(err?.message || "فشل التجميع", 500);
   }
 }
