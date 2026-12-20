@@ -36,7 +36,12 @@
     "verificationStatus": ["none", "pending", "verified", "rejected", "expired", "active", "granted", "cancelled"],
     "verificationStatusNotVerified": ["pending", "rejected", "expired", "cancelled"],
     "verificationType": ["account", "dealer", "showroom"],
-    "verificationRequestStatus": ["pending", "verified", "rejected"]
+    "verificationRequestStatus": ["pending", "verified", "rejected"],
+    "listingAvailability": ["available", "reserved", "waitlist_active", "sold"],
+    "reservationState": ["active", "awaiting_confirmation", "cancelled", "completed"],
+    "reservationStateOpen": ["active", "awaiting_confirmation"],
+    "waitlistEntryState": ["waiting", "notified", "cancelled", "closed"],
+    "reservationHours": [24, 48, 72, 168]
   },
 
   "models": {
@@ -58,7 +63,18 @@
         "mileage": { "type": "number", "required": false },
         "images": { "type": "list", "required": false },
         "createdAt": { "type": "timestamp", "required": true },
-        "updatedAt": { "type": "timestamp", "required": false }
+        "updatedAt": { "type": "timestamp", "required": false },
+        "reservation": { "type": "map", "required": false, "serverOnly": true, "note": "{state(reservationState), cycleId, hours, since, until, waitlistCount, awaitingSince?, remindedAt?, endedAt?, outcome?}" }
+      }
+    },
+    "waitlistEntry": {
+      "collection": "listings/{listingId}/waitlist/{uid}",
+      "fields": {
+        "uid": { "type": "string", "required": true },
+        "listingId": { "type": "string", "required": true },
+        "cycleId": { "type": "string", "required": true },
+        "state": { "type": "string", "required": true, "enum": "waitlistEntryState" },
+        "joinedAt": { "type": "timestamp", "required": true }
       }
     },
     "report": {
@@ -104,7 +120,8 @@
 
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
-    "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0"
+    "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",
+    "availability": "sold == true or status == sold -> sold; else reservation.state in reservationStateOpen -> (waitlistCount > 0 ? waitlist_active : reserved); else available. A run-out timer stays reserved (awaiting_confirmation) until the seller confirms."
   },
 
   "cases": {
@@ -123,6 +140,14 @@
       { "name": "status none, subscription running", "doc": { "verificationStatus": "none", "verifiedUntilOffsetDays": 5 }, "expect": true },
       { "name": "status none, nothing else", "doc": { "verificationStatus": "none" }, "expect": false },
       { "name": "nothing", "doc": {}, "expect": false }
+    ],
+    "availability": [
+      { "doc": { "status": "approved" }, "expect": "available" },
+      { "doc": { "status": "approved", "reservation": { "state": "active", "cycleId": "c", "waitlistCount": 0 } }, "expect": "reserved" },
+      { "doc": { "status": "approved", "reservation": { "state": "active", "cycleId": "c", "waitlistCount": 2 } }, "expect": "waitlist_active" },
+      { "doc": { "status": "approved", "reservation": { "state": "awaiting_confirmation", "cycleId": "c" } }, "expect": "reserved" },
+      { "doc": { "status": "approved", "reservation": { "state": "cancelled", "cycleId": "c" } }, "expect": "available" },
+      { "doc": { "status": "approved", "sold": true, "reservation": { "state": "active", "cycleId": "c", "waitlistCount": 3 } }, "expect": "sold" }
     ],
     "readPrice": [
       { "raw": 85000, "expect": 85000 },

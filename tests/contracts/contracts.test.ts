@@ -11,6 +11,13 @@ import {
   isVerifiedDoc,
 } from "../../lib/contracts/verification-rule";
 import { buildListingPayload, initialListingForm } from "../../lib/listing-payload";
+import {
+  LISTING_AVAILABILITY,
+  RESERVATION_HOURS,
+  RESERVATION_OPEN_STATES,
+  availabilityOf,
+  isReserved,
+} from "../../lib/waitlist/availability";
 
 const contract = JSON.parse(
   readFileSync(join(process.cwd(), "contracts", "bratsho_contracts.json"), "utf8")
@@ -78,3 +85,16 @@ test("a website listing payload follows models.listing", () => {
   }
   if ("status" in p) assert.ok(contract.enums.listingStatus.includes(p.status));
 });
+
+test("F01: availability values, durations and open states match", () => {
+  assert.deepEqual(sorted(LISTING_AVAILABILITY), sorted(contract.enums.listingAvailability));
+  assert.deepEqual([...RESERVATION_HOURS], contract.enums.reservationHours);
+  assert.deepEqual(sorted(RESERVATION_OPEN_STATES), sorted(contract.enums.reservationStateOpen));
+});
+
+for (const c of contract.cases.availability) {
+  test(`F01 availability: ${c.expect} ${JSON.stringify(c.doc.reservation ?? {})}`, () => {
+    assert.equal(availabilityOf(c.doc), c.expect);
+    assert.equal(isReserved(c.doc), c.expect === "reserved" || c.expect === "waitlist_active");
+  });
+}

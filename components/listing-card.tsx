@@ -32,7 +32,8 @@ import { VerificationBadge } from "@/components/verification/verification-badge"
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/contexts/ToastContext";
+import { useToast } from "@/contexts/ToastContext";
+import { isReserved } from "@/lib/waitlist/availability";
 
 const FALLBACK = "/icons/car-card.svg";
 
@@ -132,6 +133,8 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
   const isBoosted = boostedUntil > Date.now();
   const featured = isListingFeatured(listing);
 
+  // F01: «محجوز» (حجز البائع) — نفس قاعدة التطبيق والخادم.
+  const reserved = isReserved(listing);
   // وسم "عاجل" مستقل — يظهر مع أي باقة ترقية أو بمفرده.
   const urgentUntil = (listing as any).urgentUntil?.toMillis?.() || 0;
   const isUrgent = urgentUntil > Date.now();
@@ -200,8 +203,13 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 to-transparent" />
 
         {/* شارة علوية (يمين) - باقة الترقية + وسم عاجل مكدّسان */}
-        {(topBadge || isUrgent) && (
+        {(topBadge || isUrgent || reserved) && (
           <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
+            {reserved && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-2.5 py-1 text-[11px] font-black text-[#451A03] shadow-sm">
+                محجوز
+              </span>
+            )}
             {topBadge && (
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-black shadow-sm backdrop-blur-sm ${topBadge.cls}`}

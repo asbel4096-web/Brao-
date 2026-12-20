@@ -1,4 +1,5 @@
 import type { Timestamp } from "firebase/firestore";
+import type { ListingReservation } from "./waitlist/availability";
 
 /**
  * "removed" / "paused": حذف (قابل للاستعادة) أو إيقاف مؤقت من «إدارة المحتوى» (moderateContent)،
@@ -110,6 +111,9 @@ export interface Listing {
   rejectionReason?: string;
   /** قرار «إدارة المحتوى» (حذف/إيقاف + السبب) — للقراءة فقط. */
   moderation?: ContentModerationDoc | null;
+  /** F01: حجز البائع وعدّاد قائمة الانتظار — يكتبه الخادم فقط (lib/waitlist). */
+  reservation?: ListingReservation | null;
+  sold?: boolean;
 
   // حقول إضافية خاصة بخدمات الساحبات (tow-truck) - كلها اختيارية
   // ويمكن استخدامها مستقبلاً لخدمات أخرى تحتاج موقعاً جغرافياً.

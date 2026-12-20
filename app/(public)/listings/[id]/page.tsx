@@ -38,6 +38,8 @@ import { SponsoredSpotlight } from "@/components/sponsored-spotlight";
 import { ImageGallery } from "@/components/image-gallery";
 import { DynamicSpecs } from "@/components/dynamic-specs";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ListingReservationPanel } from "@/components/listing-reservation-panel";
+import { isReserved } from "@/lib/waitlist/availability";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report/report-button";
 import { OwnerStatsBar } from "@/components/owner-stats-bar";
@@ -260,6 +262,11 @@ export default function ListingDetailsPage() {
 
           {/* شارات فوق الصورة */}
           <div className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col gap-2">
+            {isReserved(listing) && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-3 py-1 text-[11px] font-black text-[#451A03] shadow-lg">
+                محجوز
+              </span>
+            )}
             {isSponsored && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-3 py-1 text-[11px] font-black text-white shadow-lg">
                 <Star size={12} className="fill-current" /> إعلان مميز
@@ -316,6 +323,9 @@ export default function ListingDetailsPage() {
             )}
           </div>
         </Section>
+
+        {/* F01: حجز البائع وقائمة الانتظار */}
+        <ListingReservationPanel listing={listing} />
 
         {/* ============ 4. المواصفات حسب القسم (ديناميكية، لا حقل فارغ) ============ */}
         <Section className="mt-3">
