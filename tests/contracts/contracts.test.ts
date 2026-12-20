@@ -1,0 +1,80 @@
+// Feature 16 — contract tests: the website's constants, payloads and rules must match
+// contracts/bratsho_contracts.json (the app runs the same file in test/contracts).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { LISTING_STATUSES } from "../../lib/types";
+import {
+  VERIFICATION_STATUSES,
+  VERIFICATION_STATUS_NOT_VERIFIED,
+  isVerifiedDoc,
+} from "../../lib/contracts/verification-rule";
+import { buildListingPayload, initialListingForm } from "../../lib/listing-payload";
+
+const contract = JSON.parse(
+  readFileSync(join(process.cwd(), "contracts", "bratsho_contracts.json"), "utf8")
+);
+const sorted = (xs: readonly string[]) => [...xs].sort();
+const NOW = Date.UTC(2026, 11, 20, 12);
+
+test("contract file shape", () => {
+  assert.equal(contract.contractVersion, 1);
+  for (const k of ["money", "time", "enums", "models", "rules", "cases"]) {
+    assert.ok(k in contract, k);
+  }
+  for (const [model, spec] of Object.entries<any>(contract.models)) {
+    for (const [field, f] of Object.entries<any>(spec.fields)) {
+      if (f.enum) assert.ok(f.enum in contract.enums, `${model}.${field} → ${f.enum}`);
+    }
+  }
+  assert.equal(contract.money.baseCurrency, "LYD");
+  assert.equal(contract.money.currencyByCountry[contract.money.defaultCountry], "LYD");
+});
+
+test("listing statuses: website type = contract", () => {
+  assert.deepEqual(sorted(LISTING_STATUSES), sorted(contract.enums.listingStatus));
+});
+
+test("verification statuses: website = contract", () => {
+  assert.deepEqual(sorted(VERIFICATION_STATUSES), sorted(contract.enums.verificationStatus));
+  assert.deepEqual(
+    sorted(VERIFICATION_STATUS_NOT_VERIFIED),
+    sorted(contract.enums.verificationStatusNotVerified)
+  );
+});
+
+for (const c of contract.cases.isVerified) {
+  test(`rules.isVerified: ${c.name}`, () => {
+    const doc: Record<string, unknown> = { ...c.doc };
+    const off = doc.verifiedUntilOffsetDays as number | undefined;
+    delete doc.verifiedUntilOffsetDays;
+    if (off !== undefined) {
+      const ms = NOW + off * 86_400_000;
+      // Date and a Firestore-Timestamp-like object must give the same answer.
+      assert.equal(isVerifiedDoc({ ...doc, verifiedUntil: new Date(ms) }, NOW), c.expect);
+      doc.verifiedUntil = { toMillis: () => ms };
+    }
+    assert.equal(isVerifiedDoc(doc, NOW), c.expect);
+  });
+}
+
+test("a website listing payload follows models.listing", () => {
+  const p = buildListingPayload(
+    { ...initialListingForm, title: "تويوتا كامري", price: "85000", city: "طرابلس", category: "سيارات" },
+    "user-1"
+  );
+  const fields = contract.models.listing.fields;
+  assert.equal(typeof p.price, "number", "price must be a number, never a string");
+  assert.equal(p.price, 85000);
+  for (const [name, f] of Object.entries<any>(fields)) {
+    if (!(name in p) || p[name] == null) continue;
+    const v = p[name];
+    if (f.type === "string") assert.equal(typeof v, "string", name);
+    if (f.type === "number") assert.equal(typeof v, "number", name);
+    if (f.type === "bool") assert.equal(typeof v, "boolean", name);
+    if (f.type === "list") assert.ok(Array.isArray(v), name);
+    if (f.enum) assert.ok(contract.enums[f.enum].includes(v), `${name}=${String(v)}`);
+  }
+  if ("status" in p) assert.ok(contract.enums.listingStatus.includes(p.status));
+});

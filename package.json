@@ -14,7 +14,8 @@
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios",
-    "test:wallet-user": "tsc -p tsconfig.wallet-user-unit.json && node --test tests/wallet/user-wallet.test.cjs"
+    "test:wallet-user": "tsc -p tsconfig.wallet-user-unit.json && node --test tests/wallet/user-wallet.test.cjs",
+    "test:contracts": "tsc -p tsconfig.contracts-unit.json && node --test .contracts-unit-build/tests/contracts/"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^6.3.1",

@@ -1,4 +1,4 @@
-import { isVerifiedNow } from "@/lib/wallet/verification";
+import { isVerifiedDoc, type VerificationFields } from "@/lib/contracts/verification-rule";
 
 /**
  * نظام أنواع التوثيق في Bratsho Car.
@@ -35,14 +35,14 @@ export interface VerifiableUser {
  * يجمع النظامين: isVerifiedDealer (قديم) + verifiedUntil (جديد).
  */
 export function isUserVerified(user?: VerifiableUser | null): boolean {
-  if (!user) return false;
-  if (user.isVerifiedDealer === true) return true;
+  // العقد المشترك مع التطبيق (contracts/bratsho_contracts.json → rules.isVerified):
+  // رسمي، أو isVerifiedDealer، أو طلب معتمد (verified)، أو اشتراك مدفوع/ممنوح ساري.
+  // يعمل على users وعلى publicProfiles (بلا verificationStatus).
   try {
-    if (isVerifiedNow(user as any)) return true;
+    return isVerifiedDoc(user as VerificationFields | null | undefined);
   } catch {
-    /* تجاهل */
+    return false;
   }
-  return false;
 }
 
 /**

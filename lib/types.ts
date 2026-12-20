@@ -4,14 +4,21 @@ import type { Timestamp } from "firebase/firestore";
  * "removed" / "paused": حذف (قابل للاستعادة) أو إيقاف مؤقت من «إدارة المحتوى» (moderateContent)،
  * والسبب في `moderation`. "archived": أرشفة قديمة من البلاغات/حظر المستخدم.
  */
-export type ListingStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "draft"
-  | "removed"
-  | "paused"
-  | "archived";
+export const LISTING_STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+  "draft",
+  "changesRequested",
+  "paused",
+  "removed",
+  "archived",
+  "expired",
+  // يضعها الخادم (onListingQuotaWrite) عند امتلاء حصة الإعلانات.
+  "quota_hold",
+] as const;
+/** = contracts/bratsho_contracts.json → enums.listingStatus (يختبره tests/contracts). */
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 /**
  * خريطة `moderation` على الإعلان/المنشور/القصة — تكتبها الدالة moderateContent فقط

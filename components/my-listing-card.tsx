@@ -18,7 +18,7 @@ import {
   Archive,
   Info,
 } from "lucide-react";
-import type { Listing } from "@/lib/types";
+import type { Listing, ListingStatus } from "@/lib/types";
 import { formatPrice, isListingFeatured, timeAgo } from "@/lib/utils";
 import { BoostButton } from "@/components/wallet/boost-button";
 
@@ -85,7 +85,26 @@ const STATUS_CONFIG = {
     badgeClass: "bg-slate-500/95 text-white border-slate-400",
     pillClass: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-800",
   },
-} as const;
+  // 2026-12-20 (العقد المشترك): حالات يكتبها التطبيق/الخادم وكانت تظهر خطأً «قيد المراجعة».
+  changesRequested: {
+    label: "مطلوب تعديل",
+    icon: AlertCircle,
+    badgeClass: "bg-amber-500/95 text-white border-amber-400",
+    pillClass: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800",
+  },
+  expired: {
+    label: "منتهي",
+    icon: Archive,
+    badgeClass: "bg-slate-500/95 text-white border-slate-400",
+    pillClass: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-800",
+  },
+  quota_hold: {
+    label: "معلّق: الحصة ممتلئة",
+    icon: CirclePause,
+    badgeClass: "bg-slate-600/95 text-white border-slate-500",
+    pillClass: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-800",
+  },
+} as const satisfies Record<ListingStatus, unknown>;
 
 export function MyListingCard({
   listing,

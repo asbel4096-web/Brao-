@@ -1,0 +1,135 @@
+{
+  "contractVersion": 1,
+  "about": "Bratsho Car shared data contract (Feature 16). One file, byte-identical in bratsho-app/contracts and Brao-/contracts. Both repos test their code against it. Change it in both repos in the same change, then update bratsho_contracts.sha256 in both.",
+
+  "money": {
+    "baseCurrency": "LYD",
+    "priceType": "number",
+    "priceRule": "listing.price is a JSON number >= 0 in the listing's own currency. Never a string in Firestore. Readers still accept a numeric string from old documents.",
+    "currencyByCountry": {
+      "LY": "LYD", "TN": "TND", "DZ": "DZD", "EG": "EGP", "MA": "MAD",
+      "SA": "SAR", "AE": "AED", "KW": "KWD", "QA": "QAR", "BH": "BHD", "OM": "OMR",
+      "IQ": "IQD", "JO": "JOD"
+    },
+    "defaultCountry": "LY"
+  },
+
+  "time": {
+    "firestore": "Firestore Timestamp (serverTimestamp() on write). Never epoch numbers or strings in documents.",
+    "api": "ISO-8601 UTC string, e.g. 2026-12-20T18:31:00.000Z",
+    "businessTimeZone": "Africa/Tripoli"
+  },
+
+  "ids": {
+    "userId": "Firebase Auth uid (string). Listings call it ownerId; there is no sellerId field.",
+    "listingId": "Firestore auto-id of listings/{id}"
+  },
+
+  "enums": {
+    "listingStatus": ["pending", "approved", "rejected", "draft", "changesRequested", "paused", "removed", "archived", "expired", "quota_hold"],
+    "listingStatusPubliclyVisible": ["approved"],
+    "listingStatusQuotaConsuming": ["pending", "approved", "paused", "changesRequested"],
+    "listingEntityType": ["listing", "service"],
+    "listingCondition": ["جديد", "مستعمل"],
+    "reportStatus": ["pending", "reviewing", "resolved", "dismissed"],
+    "appointmentStatus": ["pending", "accepted", "rejected", "rescheduled"],
+    "verificationStatus": ["none", "pending", "verified", "rejected", "expired", "active", "granted", "cancelled"],
+    "verificationStatusNotVerified": ["pending", "rejected", "expired", "cancelled"],
+    "verificationType": ["account", "dealer", "showroom"],
+    "verificationRequestStatus": ["pending", "verified", "rejected"]
+  },
+
+  "models": {
+    "listing": {
+      "collection": "listings",
+      "fields": {
+        "title": { "type": "string", "required": true },
+        "price": { "type": "number", "required": true, "min": 0 },
+        "currency": { "type": "string", "required": false, "note": "absent = currencyByCountry[countryCode or LY]" },
+        "countryCode": { "type": "string", "required": false, "enumKeysOf": "money.currencyByCountry" },
+        "city": { "type": "string", "required": true },
+        "category": { "type": "string", "required": true },
+        "subcategory": { "type": "string", "required": false },
+        "status": { "type": "string", "required": true, "enum": "listingStatus" },
+        "ownerId": { "type": "string", "required": true },
+        "sold": { "type": "bool", "required": false },
+        "condition": { "type": "string", "required": false, "enum": "listingCondition" },
+        "year": { "type": "number", "required": false },
+        "mileage": { "type": "number", "required": false },
+        "images": { "type": "list", "required": false },
+        "createdAt": { "type": "timestamp", "required": true },
+        "updatedAt": { "type": "timestamp", "required": false }
+      }
+    },
+    "report": {
+      "collection": "reports",
+      "fields": {
+        "reporterId": { "type": "string", "required": true },
+        "targetType": { "type": "string", "required": true },
+        "reason": { "type": "string", "required": true },
+        "status": { "type": "string", "required": true, "enum": "reportStatus" },
+        "createdAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "appointment": {
+      "collection": "appointments",
+      "fields": {
+        "dealerId": { "type": "string", "required": true },
+        "userId": { "type": "string", "required": true },
+        "status": { "type": "string", "required": true, "enum": "appointmentStatus" },
+        "createdAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "notification": {
+      "collection": "notifications",
+      "fields": {
+        "userId": { "type": "string", "required": true },
+        "title": { "type": "string", "required": true },
+        "body": { "type": "string", "required": false },
+        "read": { "type": "bool", "required": false },
+        "createdAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "userVerification": {
+      "collection": "users | publicProfiles",
+      "fields": {
+        "isVerifiedDealer": { "type": "bool", "required": false },
+        "isOfficial": { "type": "bool", "required": false },
+        "verificationStatus": { "type": "string", "required": false, "enum": "verificationStatus", "note": "not copied to publicProfiles" },
+        "verificationType": { "type": "string", "required": false, "enum": "verificationType" },
+        "verifiedUntil": { "type": "timestamp", "required": false }
+      }
+    }
+  },
+
+  "rules": {
+    "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
+    "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0"
+  },
+
+  "cases": {
+    "isVerified": [
+      { "name": "official account", "doc": { "isOfficial": true }, "expect": true },
+      { "name": "legacy dealer flag", "doc": { "isVerifiedDealer": true }, "expect": true },
+      { "name": "admin-approved request", "doc": { "verificationStatus": "verified" }, "expect": true },
+      { "name": "paid subscription running", "doc": { "verificationStatus": "active", "verifiedUntilOffsetDays": 10 }, "expect": true },
+      { "name": "admin grant running", "doc": { "verificationStatus": "granted", "verifiedUntilOffsetDays": 3 }, "expect": true },
+      { "name": "public profile: no status, subscription running", "doc": { "verifiedUntilOffsetDays": 5 }, "expect": true },
+      { "name": "paid subscription ended", "doc": { "verificationStatus": "active", "verifiedUntilOffsetDays": -1 }, "expect": false },
+      { "name": "cancelled subscription", "doc": { "verificationStatus": "cancelled", "verifiedUntilOffsetDays": 20 }, "expect": false },
+      { "name": "expired", "doc": { "verificationStatus": "expired", "verifiedUntilOffsetDays": 20 }, "expect": false },
+      { "name": "pending request", "doc": { "verificationStatus": "pending" }, "expect": false },
+      { "name": "rejected request", "doc": { "verificationStatus": "rejected" }, "expect": false },
+      { "name": "status none, subscription running", "doc": { "verificationStatus": "none", "verifiedUntilOffsetDays": 5 }, "expect": true },
+      { "name": "status none, nothing else", "doc": { "verificationStatus": "none" }, "expect": false },
+      { "name": "nothing", "doc": {}, "expect": false }
+    ],
+    "readPrice": [
+      { "raw": 85000, "expect": 85000 },
+      { "raw": 78000.5, "expect": 78000.5 },
+      { "raw": "85000", "expect": 85000 },
+      { "raw": "abc", "expect": 0 },
+      { "raw": null, "expect": 0 }
+    ]
+  }
+}

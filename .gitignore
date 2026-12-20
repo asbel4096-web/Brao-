@@ -1,3 +1,4 @@
 .wallet-admin-unit-build/
 .wallet-user-unit-build/
 .wallet-proxy-build/
+.contracts-unit-build/
