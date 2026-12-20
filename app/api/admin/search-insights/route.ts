@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
       return {
         query: t.query, queryRaw: t.queryRaw, city: t.city ?? null, category: t.category ?? null,
         countryCode: t.countryCode ?? null, source: t.source ?? null, zero: t.zero,
+        filters: t.filters ?? null,
         atMs: t.createdAt?.toMillis?.() || 0,
       };
     });

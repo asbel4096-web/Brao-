@@ -103,6 +103,7 @@ export interface StoredLog {
   countryCode?: string | null;
   source?: string | null;
   zero?: boolean;
+  filters?: Record<string, unknown> | null;
   atMs: number;
 }
 
@@ -124,12 +125,18 @@ export interface Insights {
   uniqueQueries: number;
   bySource: { app: number; web: number };
   daily: { day: string; count: number }[];
+  /** F03: demand across all searches in the window (cities, categories, brands from the filters). */
+  topCities: { name: string; count: number }[];
+  topCategories: { name: string; count: number }[];
+  topBrands: { name: string; count: number }[];
   windowDays: number;
   truncated: boolean;
 }
 
 const top = (m: Map<string, number>, n: number) =>
   [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+const ranked = (m: Map<string, number>, n: number) =>
+  [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }));
 const bump = (m: Map<string, number>, k: string | null | undefined) => {
   if (k) m.set(k, (m.get(k) ?? 0) + 1);
 };
@@ -146,6 +153,9 @@ export function aggregate(
     cities: Map<string, number>; categories: Map<string, number>; countries: Map<string, number>; app: number; web: number;
   }>();
   const daily = new Map<string, number>();
+  const allCities = new Map<string, number>();
+  const allCategories = new Map<string, number>();
+  const allBrands = new Map<string, number>();
   const bySource = { app: 0, web: 0 };
   let total = 0;
   for (const l of logs) {
@@ -159,6 +169,10 @@ export function aggregate(
     const src: Source = l.source === "app" ? "app" : "web";
     bySource[src]++;
     bump(daily, dayOf(l.atMs));
+    bump(allCities, l.city);
+    bump(allCategories, l.category);
+    const brand = l.filters && typeof l.filters.brand === "string" ? l.filters.brand.trim().toLowerCase() : null;
+    bump(allBrands, brand);
     let g = groups.get(key);
     if (!g) {
       g = { raws: new Map(), count: 0, lastAt: 0, firstAt: Infinity, cities: new Map(), categories: new Map(), countries: new Map(), app: 0, web: 0 };
@@ -193,7 +207,27 @@ export function aggregate(
     uniqueQueries: groups.size,
     bySource,
     daily: [...daily.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, count]) => ({ day, count })),
+    topCities: ranked(allCities, 10),
+    topCategories: ranked(allCategories, 10),
+    topBrands: ranked(allBrands, 10),
     windowDays: opts.windowDays,
     truncated: !!opts.truncated,
   };
+}
+
+/** F03: CSV (Excel opens it; the BOM keeps Arabic readable). One row per search phrase. */
+export function toCsv(items: InsightItem[]): string {
+  const esc = (v: unknown) => {
+    const t = String(v ?? "");
+    const safe = /^[=+\-@]/.test(t) ? "'" + t : t; // never a spreadsheet formula
+    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  };
+  const iso = (ms: number) => (ms ? new Date(ms).toISOString().slice(0, 10) : "");
+  const head = ["query", "count", "app", "web", "cities", "categories", "countries", "first_seen", "last_seen"];
+  const rows = items.map((i) =>
+    [i.query, i.count, i.app, i.web, i.cities.join(" | "), i.categories.join(" | "), i.countries.join(" | "), iso(i.firstAt), iso(i.lastAt)]
+      .map(esc)
+      .join(","),
+  );
+  return "\uFEFF" + [head.join(","), ...rows].join("\r\n") + "\r\n";
 }

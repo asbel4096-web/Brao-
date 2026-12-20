@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizeQuery, parseLogBody, parseWindow, aggregate, LOG_RETENTION_DAYS, WINDOWS_DAYS, type StoredLog,
+  normalizeQuery, parseLogBody, parseWindow, aggregate, toCsv, LOG_RETENTION_DAYS, WINDOWS_DAYS, type StoredLog,
 } from "../../lib/search-insights/core";
 
 const NOW = Date.UTC(2026, 11, 21, 12);
@@ -93,4 +93,33 @@ test("aggregate: country and category filters", () => {
   assert.deepEqual(aggregate(logs, { windowDays: 7, nowMs: NOW, country: "LY" }).items.map((i) => i.query), ["a2"]);
   assert.deepEqual(aggregate(logs, { windowDays: 7, nowMs: NOW, category: "سيارات" }).items.map((i) => i.query), ["a2"]);
   assert.equal(aggregate(logs, { windowDays: 7, nowMs: NOW, truncated: true }).truncated, true);
+});
+
+test("aggregate: demand by city, category and brand across all zero-result searches", () => {
+  const logs: StoredLog[] = [
+    { query: "a", city: "طرابلس", category: "قطع غيار", filters: { brand: "Toyota" }, zero: true, atMs: NOW - D },
+    { query: "b", city: "طرابلس", category: "سيارات", filters: { brand: "toyota " }, zero: true, atMs: NOW - D },
+    { query: "c", city: "سبها", category: "قطع غيار", zero: true, atMs: NOW - D },
+  ];
+  const r = aggregate(logs, { windowDays: 7, nowMs: NOW });
+  assert.deepEqual(r.topCities, [{ name: "طرابلس", count: 2 }, { name: "سبها", count: 1 }]);
+  assert.deepEqual(r.topCategories[0], { name: "قطع غيار", count: 2 });
+  assert.deepEqual(r.topBrands, [{ name: "toyota", count: 2 }]);
+});
+
+test("CSV: header, BOM for Excel, quoting, and no formula injection", () => {
+  const r = aggregate(
+    [
+      { query: "=HYPERLINK(1)", zero: true, atMs: NOW - D, city: "طرابلس" },
+      { query: 'كامري "2020", حديثة', zero: true, atMs: NOW - D },
+    ],
+    { windowDays: 7, nowMs: NOW },
+  );
+  const csv = toCsv(r.items);
+  assert.equal(csv.charCodeAt(0), 0xfeff);
+  const lines = csv.slice(1).trim().split("\r\n");
+  assert.equal(lines[0], "query,count,app,web,cities,categories,countries,first_seen,last_seen");
+  assert.equal(lines.length, 3);
+  assert.ok(csv.includes("'=HYPERLINK(1)"), "a leading = is prefixed with ' so Excel shows text");
+  assert.ok(csv.includes('"كامري ""2020"", حديثه"') || csv.includes('"كامري ""2020"", حديثة"'));
 });

@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import Link from "next/link";
-import { ArrowRight, SearchX, TrendingUp, MapPin, Smartphone, Globe, Tag } from "lucide-react";
+import { ArrowRight, SearchX, TrendingUp, MapPin, Smartphone, Globe, Tag, Download } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
-import { WINDOWS_DAYS, COUNTRY_CODES } from "@/lib/search-insights/core";
+import { WINDOWS_DAYS, COUNTRY_CODES, toCsv, type InsightItem } from "@/lib/search-insights/core";
+
+type Ranked = { name: string; count: number }[];
 
 const arNum = (v: number) => (Number(v) || 0).toLocaleString("ar-LY");
 
@@ -30,6 +32,9 @@ function SearchInsightsPageContent() {
   const [country, setCountry] = useState("");
   const [items, setItems] = useState<Insight[] | null>(null);
   const [meta, setMeta] = useState({ total: 0, unique: 0, app: 0, web: 0, truncated: false });
+  // F03: الاتجاه اليومي والطلب حسب المدينة/القسم/الشركة.
+  const [daily, setDaily] = useState<{ day: string; count: number }[]>([]);
+  const [demand, setDemand] = useState<{ cities: Ranked; categories: Ranked; brands: Ranked }>({ cities: [], categories: [], brands: [] });
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -56,6 +61,8 @@ function SearchInsightsPageContent() {
             web: json.bySource?.web || 0,
             truncated: !!json.truncated,
           });
+          setDaily(json.daily || []);
+          setDemand({ cities: json.topCities || [], categories: json.topCategories || [], brands: json.topBrands || [] });
         }
       } catch (e: any) {
         if (!cancelled) {
@@ -78,6 +85,17 @@ function SearchInsightsPageContent() {
   // (كان يحجب فريق التحليلات الذي يملك الصلاحية).
 
   const maxCount = items && items.length ? items[0].count : 1;
+  const maxDay = Math.max(1, ...daily.map((d) => d.count));
+  // F03: تصدير CSV يفتحه Excel (العبارات المجمّعة فقط — لا بيانات أفراد).
+  const exportCsv = () => {
+    if (!items?.length) return;
+    const blob = new Blob([toCsv(items as InsightItem[])], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `zero-results-${days}d${country ? "-" + country : ""}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 
   return (
     <div className="space-y-5" dir="rtl">
@@ -128,6 +146,14 @@ function SearchInsightsPageContent() {
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={!items?.length}
+          className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black text-white disabled:opacity-40"
+        >
+          <Download size={14} /> تصدير CSV / Excel
+        </button>
       </div>
 
       {items === null ? (
@@ -195,6 +221,50 @@ function SearchInsightsPageContent() {
               عُرضت أحدث 5000 عملية بحث فقط في هذه الفترة — اختر فترة أقصر لدقة أعلى.
             </p>
           )}
+
+          {daily.length > 1 && (
+            <div className="rounded-3xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="mb-3 text-xs font-black text-slate-700 dark:text-slate-200">اتجاه الطلب غير الملبّى يومياً</p>
+              <div className="flex h-24 items-end gap-0.5" dir="ltr">
+                {daily.map((d) => (
+                  <div
+                    key={d.day}
+                    title={`${d.day}: ${d.count}`}
+                    className="flex-1 rounded-t bg-rose-400/80 dark:bg-rose-500/70"
+                    style={{ height: `${Math.max(4, (d.count / maxDay) * 100)}%` }}
+                  />
+                ))}
+              </div>
+              <div className="mt-1 flex justify-between text-[10px] text-slate-400" dir="ltr">
+                <span>{daily[0].day}</span>
+                <span>{daily[daily.length - 1].day}</span>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              ["المدن الأعلى طلباً", demand.cities],
+              ["الأقسام التي تحتاج تجاراً", demand.categories],
+              ["الشركات الأكثر طلباً", demand.brands],
+            ] as [string, Ranked][]).map(([title, list]) => (
+              <div key={title} className="rounded-3xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <p className="mb-2 text-xs font-black text-slate-700 dark:text-slate-200">{title}</p>
+                {list.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">لا بيانات بعد</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {list.slice(0, 6).map((r) => (
+                      <li key={r.name} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+                        <span className="truncate">{r.name}</span>
+                        <span className="font-black tabular-nums">{arNum(r.count)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
 
           <div className="space-y-2">
             {items.map((it, idx) => (
