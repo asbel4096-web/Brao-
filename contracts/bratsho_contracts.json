@@ -41,7 +41,8 @@
     "reservationState": ["active", "awaiting_confirmation", "cancelled", "completed"],
     "reservationStateOpen": ["active", "awaiting_confirmation"],
     "waitlistEntryState": ["waiting", "notified", "cancelled", "closed"],
-    "reservationHours": [24, 48, 72, 168]
+    "reservationHours": [24, 48, 72, 168],
+    "listingExpiryStage": ["d3", "d1", "ended"]
   },
 
   "models": {
@@ -64,7 +65,11 @@
         "images": { "type": "list", "required": false },
         "createdAt": { "type": "timestamp", "required": true },
         "updatedAt": { "type": "timestamp", "required": false },
-        "reservation": { "type": "map", "required": false, "serverOnly": true, "note": "{state(reservationState), cycleId, hours, since, until, waitlistCount, awaitingSince?, remindedAt?, endedAt?, outcome?}" }
+        "reservation": { "type": "map", "required": false, "serverOnly": true, "note": "{state(reservationState), cycleId, hours, since, until, waitlistCount, awaitingSince?, remindedAt?, endedAt?, outcome?}" },
+        "renewedAt": { "type": "timestamp", "required": false, "note": "written by the owner on «تجديد»; the server then restarts the lifetime" },
+        "expiresAt": { "type": "timestamp", "required": false, "serverOnly": true, "note": "end of the listing lifetime; absent on unpublished and sold listings" },
+        "expiredAt": { "type": "timestamp", "required": false, "serverOnly": true },
+        "expiryNotice": { "type": "map", "required": false, "serverOnly": true, "note": "{forMs, stage(listingExpiryStage)}: last notice sent for that end date" }
       }
     },
     "waitlistEntry": {
@@ -118,9 +123,17 @@
     }
   },
 
+  "listingLifetime": {
+    "lifetimeDays": 60,
+    "reminderDaysBefore": [3, 1],
+    "renewPromptWithinDays": 7,
+    "note": "Owner decisions 2026-12-21. Published (approved, not sold) listings get expiresAt = publish/renew + 60 days; an open F01 reservation postpones expiry. Listings live before F02 get 60 days from launch."
+  },
+
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",
+    "listingExpiry": "status approved, not sold: expiresAt passed and no open reservation -> the server sets status expired (hidden from the public, frees an ad-quota slot). Owner «تجديد» (renewedAt) -> expiresAt = now + lifetimeDays, and an expired listing becomes approved again (subject to the ad quota).",
     "availability": "sold == true or status == sold -> sold; else reservation.state in reservationStateOpen -> (waitlistCount > 0 ? waitlist_active : reserved); else available. A run-out timer stays reserved (awaiting_confirmation) until the seller confirms."
   },
 

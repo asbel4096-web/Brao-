@@ -18,6 +18,13 @@ import {
   availabilityOf,
   isReserved,
 } from "../../lib/waitlist/availability";
+import {
+  LISTING_LIFETIME_DAYS,
+  REMINDER_DAYS_BEFORE,
+  RENEW_PROMPT_WITHIN_DAYS,
+  daysLeft,
+  expiryView,
+} from "../../lib/listing-expiry/expiry";
 
 const contract = JSON.parse(
   readFileSync(join(process.cwd(), "contracts", "bratsho_contracts.json"), "utf8")
@@ -98,3 +105,29 @@ for (const c of contract.cases.availability) {
     assert.equal(isReserved(c.doc), c.expect === "reserved" || c.expect === "waitlist_active");
   });
 }
+
+test("F02: lifetime numbers match the contract", () => {
+  assert.equal(LISTING_LIFETIME_DAYS, contract.listingLifetime.lifetimeDays);
+  assert.deepEqual([...REMINDER_DAYS_BEFORE], contract.listingLifetime.reminderDaysBefore);
+  assert.equal(RENEW_PROMPT_WITHIN_DAYS, contract.listingLifetime.renewPromptWithinDays);
+});
+
+test("F02: expiry view (owner card / renew prompt)", () => {
+  const D = 86_400_000;
+  assert.equal(daysLeft(NOW + 10 * D - 3_600_000, NOW), 10);
+  assert.equal(daysLeft(NOW - 1, NOW), 0);
+  assert.equal(daysLeft(undefined, NOW), null);
+  assert.equal(expiryView({ status: "approved", expiresAt: NOW + 20 * D }, NOW)?.prompt, false);
+  const soon = expiryView({ status: "approved", expiresAt: NOW + 2 * D }, NOW)!;
+  assert.equal(soon.prompt, true);
+  assert.equal(soon.urgent, true);
+  assert.equal(soon.title, "إعلانك ينتهي خلال 2 أيام");
+  assert.equal(expiryView({ status: "approved", expiresAt: NOW + D / 2 }, NOW)?.title, "إعلانك ينتهي غداً");
+  const gone = expiryView({ status: "expired", expiresAt: NOW - D }, NOW)!;
+  assert.equal(gone.expired, true);
+  assert.equal(gone.title, "انتهى إعلانك");
+  assert.equal(expiryView({ status: "approved", sold: true, expiresAt: NOW + D }, NOW), null);
+  assert.equal(expiryView({ status: "pending" }, NOW), null);
+  assert.equal(expiryView({ status: "approved" }, NOW), null);
+  assert.equal(expiryView({ status: "approved", expiresAt: { seconds: (NOW + D) / 1000 } }, NOW)?.daysLeft, 1);
+});

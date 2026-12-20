@@ -39,6 +39,7 @@ import { ImageGallery } from "@/components/image-gallery";
 import { DynamicSpecs } from "@/components/dynamic-specs";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ListingReservationPanel } from "@/components/listing-reservation-panel";
+import { ListingExpiryBar } from "@/components/listing-expiry-bar";
 import { isReserved } from "@/lib/waitlist/availability";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report/report-button";
@@ -326,6 +327,8 @@ export default function ListingDetailsPage() {
 
         {/* F01: حجز البائع وقائمة الانتظار */}
         <ListingReservationPanel listing={listing} />
+        {/* F02: مدة الإعلان وتجديده (لصاحبه فقط). */}
+        {user?.uid === listing.ownerId && !modState && <ListingExpiryBar listing={listing} variant="panel" />}
 
         {/* ============ 4. المواصفات حسب القسم (ديناميكية، لا حقل فارغ) ============ */}
         <Section className="mt-3">

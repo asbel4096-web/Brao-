@@ -21,6 +21,7 @@ import {
 import type { Listing, ListingStatus } from "@/lib/types";
 import { formatPrice, isListingFeatured, timeAgo } from "@/lib/utils";
 import { BoostButton } from "@/components/wallet/boost-button";
+import { ListingExpiryBar } from "@/components/listing-expiry-bar";
 
 const FALLBACK = "/icons/car-card.svg";
 
@@ -245,6 +246,9 @@ export function MyListingCard({
             onRequest={() => onRequestFeatured(listing.id)}
           />
         )}
+
+        {/* F02: مدة الإعلان (60 يوماً) وتجديده — لا يُعرض لإعلان تحت قرار الإدارة. */}
+        {!modState && <ListingExpiryBar listing={listing} />}
 
         {/* زر التعزيز (Wallet/Boosts) - يظهر فقط للمعتمدة + flag مفعَّل */}
         {listing.status === "approved" && (listing as any).ownerId && (

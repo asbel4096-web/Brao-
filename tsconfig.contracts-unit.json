@@ -20,6 +20,7 @@
     "lib/types.ts",
     "lib/contracts/verification-rule.ts",
     "lib/waitlist/availability.ts",
+    "lib/listing-expiry/expiry.ts",
     "lib/listing-payload.ts",
     "tests/contracts/contracts.test.ts"
   ]
