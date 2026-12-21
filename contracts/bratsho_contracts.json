@@ -198,6 +198,21 @@
     "pushDataKeys": ["listingId", "oldPrice", "newPrice", "dropAmount", "currency"]
   },
 
+  "storefront": {
+    "note": "F06 (2026-12-21). Public showroom page bratshocar.com/@{handle} (website rewrite to /store/{handle}). handle = usernames/{handle}.uid (one namespace with log-in usernames). Claimed by dealer/company accounts via claimStoreHandle; a reserved log-in username is the link. Stats are server-only (storeStats/{uid}); owner and staff (super_admin, admin, analytics) read them via getStoreStats.",
+    "handlePattern": "^[a-z0-9_.]{3,20}$",
+    "reservedPrefix": "^brat?sh?o",
+    "reservedNames": ["official", "admin", "administrator", "support", "help", "moderator", "staff"],
+    "publicPathPrefix": "/@",
+    "events": ["visit", "whatsapp", "share", "call"],
+    "eventFields": { "visit": "visits", "whatsapp": "whatsappClicks", "share": "shares", "call": "calls" },
+    "dedupe": "visit: once per viewer per Tripoli day; other events: once per viewer per hour; the owner never counts",
+    "statsWindowDays": 30,
+    "topListings": 5,
+    "inStockRule": "status approved, sold != true, no moderation.state, marketType != fridayMarket",
+    "sorts": ["newest", "price_asc", "price_desc"]
+  },
+
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",

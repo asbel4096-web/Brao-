@@ -19,7 +19,9 @@ import {
   SlidersHorizontal,
   Star,
   X,
+  ArrowUpDown,
 } from "lucide-react";
+import { STORE_SORTS, SORT_LABELS, parseSort, sortInventory, type StoreSort } from "@/lib/storefront/core";
 import { timeAgo, formatNumber, normalizeLibyanPhone } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -57,6 +59,8 @@ export function TraderTabs({
   // فلاتر للـlistings: نوع السيارة (الكل / فاخرة / SUV / ...)
   const [filterCat, setFilterCat] = useState<string>("all");
   const [searchQ, setSearchQ] = useState("");
+  // F06: order the store's cars (newest / price).
+  const [sort, setSort] = useState<StoreSort>("newest");
 
   // tabs تعرض بحث+فلاتر فقط لـ listings و services
   const showSearchBar = active === "listings" || active === "services";
@@ -159,6 +163,27 @@ export function TraderTabs({
             </button>
           </div>
 
+          {active === "listings" && (
+            <div className="mt-3 flex items-center gap-2">
+              <ArrowUpDown size={13} className="text-slate-500" aria-hidden />
+              <label htmlFor="store-sort" className="text-[12px] font-black text-slate-600 dark:text-slate-300">
+                ترتيب
+              </label>
+              <select
+                id="store-sort"
+                value={sort}
+                onChange={(e) => setSort(parseSort(e.target.value))}
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                {STORE_SORTS.map((s) => (
+                  <option key={s} value={s}>
+                    {SORT_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Category chips */}
           {active === "listings" && (
             <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
@@ -197,7 +222,7 @@ export function TraderTabs({
             case "listings":
               return (
                 <CardsGrid
-                  items={filterItems(listings, filterCat, searchQ)}
+                  items={sortInventory(filterItems(listings, filterCat, searchQ), sort)}
                   emptyLabel="لا توجد إعلانات منشورة حالياً."
                 />
               );

@@ -52,6 +52,12 @@ const nextConfig = {
 
   // 2026-11-19: روابط المشاركة القديمة من التطبيق كانت بصيغة /listing/{id} (لا توجد
   // صفحة بهذا المسار) — تُحوَّل إلى صفحة الإعلان الصحيحة /listings/{id}.
+  // F06: bratshocar.com/@{handle} is a showroom store page. A folder named "@x" would be a
+  // Next parallel route, so the public path is rewritten to /store/{handle}.
+  async rewrites() {
+    return [{ source: "/@:handle", destination: "/store/:handle" }];
+  },
+
   async redirects() {
     return [
       { source: "/listing/:id", destination: "/listings/:id", permanent: true },

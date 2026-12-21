@@ -38,6 +38,8 @@ import { useDealerStories } from "@/hooks/dealer/use-dealer-stories";
 import { STORY_CATEGORIES, type StoryCategory } from "@/lib/dealer/stories";
 import { OfficialAlbumsRow } from "@/components/trader/official-albums-row";
 import { OfficialCover } from "@/components/trader/official-cover";
+import { storePath } from "@/lib/storefront/core";
+import { trackStoreEvent } from "@/lib/storefront/client";
 
 /**
  * Trader Profile Header v3 - تصميم احترافي مطابق للصورة.
@@ -62,6 +64,8 @@ interface Props {
   averageRating: number;
   reviewsCount: number;
   onMessage: () => Promise<void> | void;
+  /** F06: the account's verified @handle (share link bratshocar.com/@handle). */
+  storeHandle?: string | null;
   onStoryOpen?: (category: StoryCategory) => void;
   onAddStory?: () => void;
   unreadNotifications?: number;
@@ -75,6 +79,7 @@ export function TraderProfileHeader({
   averageRating,
   reviewsCount,
   onMessage,
+  storeHandle,
   onStoryOpen,
   onAddStory,
   unreadNotifications = 0,
@@ -139,7 +144,8 @@ export function TraderProfileHeader({
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/traders/${traderId}`;
+    const url = `${window.location.origin}${storePath(traderId, storeHandle)}`;
+    trackStoreEvent(traderId, "share");
     const text = `${displayName} على براتشو كار`;
     if (navigator.share) {
       try {
@@ -372,6 +378,7 @@ export function TraderProfileHeader({
             {waNumber && (
               <motion.a
                 href={`https://wa.me/${waNumber}`}
+                onClick={() => trackStoreEvent(traderId, "whatsapp")}
                 target="_blank"
                 rel="noopener noreferrer"
                 whileTap={{ scale: 0.97 }}

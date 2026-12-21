@@ -175,6 +175,8 @@ export interface UserProfile {
   dealerName?: string;
   /** شعار المعرض - يُعرض بدل صورة الحساب في قائمة المعارض الموثقة. */
   dealerLogo?: string;
+  /** Public username; also the store link bratshocar.com/@username when reserved (F06). */
+  username?: string;
   /** صورة غلاف المعرض - تُعرض كبانر فوق الـheader في صفحة المعرض. */
   dealerCover?: string;
   /** نبذة عن المعرض - تظهر في تبويب "حول المعرض" للمعارض الموثقة. */

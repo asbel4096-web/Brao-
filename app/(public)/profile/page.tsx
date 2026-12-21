@@ -634,6 +634,21 @@ export default function ProfilePage() {
           />
         </div>
 
+        {/* F06: متجري — رابط المعرض @ وإحصاءاته */}
+        <Link
+          href="/my-store"
+          className="flex items-center justify-between gap-3 rounded-3xl border border-blue-200 bg-gradient-to-l from-blue-50 to-white p-4 transition active:scale-[0.99] hover:border-blue-300 dark:border-blue-500/20 dark:from-blue-950/20 dark:to-slate-900"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/90 text-xl">🏪</span>
+            <div>
+              <div className="text-sm font-black text-slate-900 dark:text-white">متجري</div>
+              <div className="text-xs font-medium text-slate-500">رابط معرضك وزياراته ونقرات واتساب</div>
+            </div>
+          </div>
+          <span className="text-slate-400">‹</span>
+        </Link>
+
         {/* مدير إعلاناتي */}
         <Link
           href="/ads-manager"

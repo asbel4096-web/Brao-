@@ -15,6 +15,7 @@ import {
 import { db } from "@/lib/firebase";
 import type { Listing, TraderReview, UserProfile } from "@/lib/types";
 import { inferListingEntityType } from "@/lib/utils";
+import { inStock } from "@/lib/storefront/core";
 
 interface TraderProfileState {
   profile: UserProfile | null;
@@ -81,17 +82,17 @@ export function useTraderProfile(uid: string): TraderProfileState {
       where("ownerId", "==", uid),
       where("status", "==", "approved"),
       orderBy("createdAt", "desc"),
-      limit(50)
+      limit(200)
     );
 
     const unsubListings = onSnapshot(
       listingsQuery,
       (snap) => {
         if (!mounted) return;
-        const items = snap.docs.map((item) => ({
-          ...(item.data() as Listing),
-          id: item.id,
-        }));
+        // F06: the store shows cars in stock only (no sold, moderated or Friday-market posts).
+        const items = snap.docs
+          .map((item) => ({ ...(item.data() as Listing), id: item.id }))
+          .filter((l) => inStock(l as any));
         setTraderItems(items);
         setListingsError(null);
         setLoading(false);
@@ -108,12 +109,13 @@ export function useTraderProfile(uid: string): TraderProfileState {
               collection(db, "listings"),
               where("ownerId", "==", uid),
               where("status", "==", "approved"),
-              limit(50)
+              limit(200)
             )
           );
           if (!mounted) return;
           const items = fallback.docs
             .map((item) => ({ ...(item.data() as Listing), id: item.id }))
+            .filter((l) => inStock(l as any))
             .sort((a, b) => {
               const am = a.createdAt?.toMillis?.() ?? 0;
               const bm = b.createdAt?.toMillis?.() ?? 0;

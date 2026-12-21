@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "outDir": ".storefront-unit-build",
+    "rootDir": "."
+  },
+  "include": [
+    "lib/storefront/core.ts",
+    "tests/storefront/storefront.test.ts"
+  ]
+}
