@@ -37,7 +37,7 @@ const EXPECTED_FIELDS: Record<string, string[]> = {
   agricultural: ["title", "brand", "model", "year", "enginePower", "operatingHours", "condition", "description", "price", "city", "phone"],
   "number-plates": ["title", "plateNumber", "plateType", "plateCity", "description", "price", "phone"],
   "e-mobility": ["title", "brand", "model", "year", "condition", "batteryCapacity", "rangeKm", "topSpeed", "description", "price", "city", "phone"],
-  "accessible-vehicles": ["title", "brand", "model", "condition", "year", "mileage", "bodyType", "engine", "fuel", "transmission", "color", "importSource", "registration", "vin", "customsStatus", "paintStatus", "features", "modificationType", "modificationNotes", "description", "price", "city", "phone"],
+  "accessible-vehicles": ["title", "brand", "model", "condition", "year", "mileage", "bodyType", "engine", "fuel", "transmission", "color", "importSource", "registration", "vin", "customsStatus", "paintStatus", "inspectionStatus", "ownershipTransfer", "mechanicalCondition", "features", "modificationType", "modificationNotes", "description", "price", "city", "phone"],
   "workshop-equipment": ["title", "brand", "model", "condition", "technicalSpecs", "description", "price", "city", "phone"],
   "moto-bus-parts": NEW_PARTS,
   lighting: NEW_PARTS,

@@ -994,8 +994,9 @@ const _accessibleVehiclesFields = <FieldDef>[
   _F.title, _F.brand, _F.model, _F.condition, _F.year, _F.mileage,
   _F.bodyType, _F.engine, _F.fuel, _F.transmission, _F.color,
   _F.importSource, _F.registration, _F.vin, _F.customsStatus,
-  _F.paintStatus, _F.features, _F.modificationType, _F.modificationNotes,
-  _F.descriptionOptional, _F.price, _F.city, _F.phone,
+  _F.paintStatus, _F.inspectionStatus, _F.ownershipTransfer, // F04
+  _F.mechanicalCondition, _F.features, _F.modificationType,
+  _F.modificationNotes, _F.descriptionOptional, _F.price, _F.city, _F.phone,
 ];
 
 const _workshopEquipmentFields = <FieldDef>[

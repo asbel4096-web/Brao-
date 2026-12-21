@@ -644,7 +644,8 @@ const ACCESSIBLE_VEHICLES_FIELDS: FieldDef[] = [
     options: ["أوتوماتيك", "عادي"],
   },
   F.color, F.importSource, F.registration, F.vin, F.customsStatus,
-  F.paintStatus, F.features, F.modificationType, F.modificationNotes,
+  F.paintStatus, F.inspectionStatus, F.ownershipTransfer, F.mechanicalCondition, // F04
+  F.features, F.modificationType, F.modificationNotes,
   F.descriptionOptional, F.price, F.city, F.phone,
 ];
 
