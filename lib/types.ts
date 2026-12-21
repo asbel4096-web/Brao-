@@ -366,7 +366,8 @@ export type NotificationType =
   // تذكيرات صيانة السيارة (التطبيق) — الرابط /my-cars/{id} للتطبيق فقط
   | "maintenance_soon"
   | "maintenance_due"
-  | "maintenance_overdue";
+  | "maintenance_overdue"
+  | "price_drop"; // F05: a favourited listing got cheaper
 
 /**
  * أنواع broadcast التي يستطيع الأدمن إرسالها. يُستخدم في صفحة

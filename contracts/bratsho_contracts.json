@@ -183,6 +183,21 @@
     "adminPermission": "analytics.view"
   },
 
+  "priceDropAlerts": {
+    "note": "F05 (2026-12-21). Server-only: a drop on a live listing (approved, not sold, not moderated) is measured against the last live price and sent to everyone with users/{uid}/favorites/{listingId}. Rises, other edits and repeats never notify.",
+    "minDropPercent": 1,
+    "maxDropPercent": 70,
+    "notifiedMemoryDays": 30,
+    "notificationType": "price_drop",
+    "notificationCategory": "priceDrops",
+    "settingsKey": "priceDrops",
+    "settingsDefault": true,
+    "favoriteListingIdField": "listingId",
+    "historyCollection": "listingPriceHistory",
+    "historyChangesSubcollection": "changes",
+    "pushDataKeys": ["listingId", "oldPrice", "newPrice", "dropAmount", "currency"]
+  },
+
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",

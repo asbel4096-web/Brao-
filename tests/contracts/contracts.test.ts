@@ -167,3 +167,16 @@ test("F04: Libyan filters, featured cities and seller-declared fields match the 
   }
   assert.equal(contract.models.listing.fields.sellerKind.serverOnly, true);
 });
+
+test("F05 price drop alerts: favourites carry listingId (the server finds watchers by it)", () => {
+  const p = contract.priceDropAlerts;
+  assert.equal(p.favoriteListingIdField, "listingId");
+  assert.equal(p.notificationType, "price_drop");
+  const hook = readFileSync(join(process.cwd(), "hooks", "useFavorites.ts"), "utf8");
+  // every favourite the website writes includes listingId: listing.id
+  const writes = hook.match(/setDoc\(ref, \{[\s\S]*?\}\);/g) ?? [];
+  assert.ok(writes.length >= 1, "setDoc writes found");
+  for (const w of writes) assert.match(w, new RegExp(`${p.favoriteListingIdField}: listing\.id`));
+  const page = readFileSync(join(process.cwd(), "app", "(public)", "notifications", "page.tsx"), "utf8");
+  assert.match(page, new RegExp(`n\.type === "${p.notificationType}"`));
+});
