@@ -155,6 +155,13 @@ const NAV_GROUPS: NavGroup[] = [
         Icon: Users,
         permission: "users.view",
       },
+      {
+        // F10: account verification + car ownership proofs
+        href: "/admin/seller-verification",
+        label: "مراجعة التوثيق",
+        Icon: BadgeCheck,
+        permission: "verification.review",
+      },
     ],
   },
   {

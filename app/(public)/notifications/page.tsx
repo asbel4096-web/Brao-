@@ -9,7 +9,7 @@ import {
 import {
   Bell, CheckCheck, MessageCircle, Check, X, Trash2, AlertCircle,
   UserPlus, Heart, Star, Sparkles, Wrench, Tag, Megaphone,
-  ShieldX, CirclePause, RotateCcw, CirclePlay, Smartphone, TrendingDown, MessageSquareQuote,
+  ShieldX, CirclePause, RotateCcw, CirclePlay, Smartphone, TrendingDown, MessageSquareQuote, BadgeCheck,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -161,6 +161,7 @@ export default function NotificationsPage() {
                 n.type === "part_request" || n.type === "part_offer" ? MessageSquareQuote : // F08
                 n.type === "part_offer_accepted" ? Check : // F08
                 n.type === "service_review" ? Star : // F09
+                n.type === "seller_verification" || n.type === "ownership_verification" ? BadgeCheck : // F10
                 // أيقونات broadcast من الأدمن
                 n.type === "broadcast_featured" ? Sparkles :
                 n.type === "broadcast_service" ? Wrench :

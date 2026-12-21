@@ -130,7 +130,7 @@ export default function SettingsPage() {
         <Group title="الحساب والأمان">
           <LinkRow icon={UserIcon} title="الملف الشخصي" desc="الاسم والصورة والمعلومات" href="/profile" />
           <CredentialsManager />
-          <LinkRow icon={BadgeCheck} title="توثيق المعرض" desc="احصل على شارة الموثَّق" href="/dealer-verification" />
+          <LinkRow icon={BadgeCheck} title="توثيق الحساب" desc="شارة «بائع موثّق» أو «معرض موثّق»" href="/verification" />
         </Group>
 
         {/* المحفظة */}

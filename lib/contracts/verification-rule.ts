@@ -21,6 +21,8 @@ export const VERIFICATION_STATUSES = [
   "active",
   "granted",
   "cancelled",
+  "under_review", // F10
+  "suspended", // F10
 ] as const;
 
 export type ContractVerificationStatus = (typeof VERIFICATION_STATUSES)[number];
@@ -30,6 +32,8 @@ export const VERIFICATION_STATUS_NOT_VERIFIED: readonly string[] = [
   "rejected",
   "expired",
   "cancelled",
+  "under_review", // F10
+  "suspended", // F10
 ];
 
 /** Firestore Timestamp | Date | null → epoch ms (or null). */

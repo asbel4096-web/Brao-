@@ -105,6 +105,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly (Permission | string)[
     "settings.*",
     "analytics.*",
     "finance.*", // E2: wallet / top-up / boost / subscription money actions
+    "verification.*", // F10: review seller verification + car ownership (suspend = admin)
     "logs.view",
     // ⚠️ بدون users.role_assign و system.manage - تلك للـSuper Admin فقط
   ],
@@ -119,6 +120,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly (Permission | string)[
     "comments.delete",
     "reports.*",
     "logs.view",
+    "verification.review", // F10 (server: REVIEW_ROLES); suspending stays with admins
   ],
 
   support: [

@@ -33,8 +33,8 @@
     "listingCondition": ["جديد", "مستعمل"],
     "reportStatus": ["pending", "reviewing", "resolved", "dismissed"],
     "appointmentStatus": ["pending", "accepted", "rejected", "rescheduled"],
-    "verificationStatus": ["none", "pending", "verified", "rejected", "expired", "active", "granted", "cancelled"],
-    "verificationStatusNotVerified": ["pending", "rejected", "expired", "cancelled"],
+    "verificationStatus": ["none", "pending", "verified", "rejected", "expired", "active", "granted", "cancelled", "under_review", "suspended"],
+    "verificationStatusNotVerified": ["pending", "rejected", "expired", "cancelled", "under_review", "suspended"],
     "verificationType": ["account", "dealer", "showroom"],
     "verificationRequestStatus": ["pending", "verified", "rejected"],
     "listingAvailability": ["available", "reserved", "waitlist_active", "sold"],
@@ -729,6 +729,152 @@
       }
     ]
   },
+  "sellerVerification": {
+    "note": "F10 — two-stage seller verification. Stage 1 verificationApplications/{uid} (business/seller identity); stage 2 ownershipProofs/{listingId} (car ownership or possession). Written only by the server (functions/src/sellerVerification); only staff decide; a badge is never granted by uploading a document. Documents: Storage private-docs/{uid}/verification/... and private-docs/{uid}/ownership/{listingId}/... (owner-only read); staff open them through getVerificationDocUrl (10-minute signed link, logged in adminLogs).",
+    "collections": {
+      "application": "verificationApplications/{uid}",
+      "applicationEvents": "verificationApplications/{uid}/events/{id}",
+      "proof": "ownershipProofs/{listingId}",
+      "proofEvents": "ownershipProofs/{listingId}/events/{id}"
+    },
+    "statuses": [
+      "unverified",
+      "pending",
+      "under_review",
+      "verified",
+      "rejected",
+      "suspended"
+    ],
+    "types": [
+      "account",
+      "dealer",
+      "showroom"
+    ],
+    "badges": {
+      "account": "بائع موثّق",
+      "dealer": "بائع موثّق",
+      "showroom": "معرض موثّق",
+      "official": "الحساب الرسمي",
+      "ownership": "ملكية موثّقة"
+    },
+    "badgeRule": "isOfficial -> official («الحساب الرسمي», the Bratsho Official badge approved in Phase 0; only accounts the server provisions); else isVerified (rules.isVerified) -> showroom badge when accountType or verificationType is showroom, otherwise seller badge. Listing ownershipVerified == true -> ownership badge.",
+    "transitions": [
+      {
+        "action": "submit",
+        "by": "owner",
+        "from": [
+          "unverified",
+          "rejected"
+        ],
+        "to": "pending"
+      },
+      {
+        "action": "start_review",
+        "by": "reviewer",
+        "from": [
+          "pending"
+        ],
+        "to": "under_review"
+      },
+      {
+        "action": "approve",
+        "by": "reviewer",
+        "from": [
+          "pending",
+          "under_review"
+        ],
+        "to": "verified"
+      },
+      {
+        "action": "reject",
+        "by": "reviewer",
+        "from": [
+          "pending",
+          "under_review"
+        ],
+        "to": "rejected",
+        "reasonRequired": true
+      },
+      {
+        "action": "suspend",
+        "by": "admin",
+        "from": [
+          "verified"
+        ],
+        "to": "suspended",
+        "reasonRequired": true,
+        "accountOnly": true
+      },
+      {
+        "action": "reinstate",
+        "by": "admin",
+        "from": [
+          "suspended"
+        ],
+        "to": "verified",
+        "accountOnly": true
+      }
+    ],
+    "roles": {
+      "reviewer": [
+        "super_admin",
+        "admin",
+        "moderator"
+      ],
+      "admin": [
+        "super_admin",
+        "admin"
+      ]
+    },
+    "userFields": {
+      "approveOrReinstate": {
+        "verificationStatus": "verified",
+        "verificationType": "<type>",
+        "isVerifiedDealer": true
+      },
+      "suspend": {
+        "verificationStatus": "suspended",
+        "isVerifiedDealer": false
+      },
+      "other": "submit, start_review and reject do not touch users/{uid} (a paid or older verification stays)"
+    },
+    "registryRequiredFor": [
+      "dealer",
+      "showroom"
+    ],
+    "limits": {
+      "minDocs": 1,
+      "maxDocs": 5,
+      "businessNameMin": 2,
+      "businessNameMax": 100,
+      "registryMax": 40,
+      "taxMax": 40,
+      "reasonMin": 5,
+      "reasonMax": 500,
+      "noteMax": 500,
+      "signedUrlMinutes": 10
+    },
+    "ownership": {
+      "kinds": [
+        "ownership",
+        "possession"
+      ],
+      "vehicleKeys": [
+        "vin",
+        "brand",
+        "model",
+        "year",
+        "category"
+      ],
+      "vinPattern": "^[A-HJ-NPR-Z0-9]{17}$",
+      "listingFields": [
+        "ownershipVerified",
+        "ownershipVerifiedAt"
+      ],
+      "reset": "a verified listing whose vehicle keys or ownerId change loses ownershipVerified; the proof returns to unverified"
+    }
+  },
+
   "serviceProviders": {
     "note": "F09 «دليل الورش والخدمات». A provider is a users/{uid} account with accountType in providerAccountTypes. Its public card serviceProviders/{uid} and its reviews are written only by Cloud Functions (saveServiceProfile, onProviderAccountWrite, submitServiceReview, deleteServiceReview). Business phone/WhatsApp/location appear only because the provider published them for the directory.",
     "collections": {
@@ -919,6 +1065,8 @@
       { "name": "public profile: no status, subscription running", "doc": { "verifiedUntilOffsetDays": 5 }, "expect": true },
       { "name": "paid subscription ended", "doc": { "verificationStatus": "active", "verifiedUntilOffsetDays": -1 }, "expect": false },
       { "name": "cancelled subscription", "doc": { "verificationStatus": "cancelled", "verifiedUntilOffsetDays": 20 }, "expect": false },
+      { "name": "F10 suspended with a running subscription", "doc": { "verificationStatus": "suspended", "verifiedUntilOffsetDays": 20 }, "expect": false },
+      { "name": "F10 under review", "doc": { "verificationStatus": "under_review" }, "expect": false },
       { "name": "expired", "doc": { "verificationStatus": "expired", "verifiedUntilOffsetDays": 20 }, "expect": false },
       { "name": "pending request", "doc": { "verificationStatus": "pending" }, "expect": false },
       { "name": "rejected request", "doc": { "verificationStatus": "rejected" }, "expect": false },

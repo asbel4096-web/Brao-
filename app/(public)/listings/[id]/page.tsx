@@ -297,6 +297,12 @@ export default function ListingDetailsPage() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-xl font-black text-slate-900">{listing.title}</h1>
+              {/* F10: «ملكية موثّقة» after staff approved the ownership proof; the owner can request it. */}
+              {(listing as any).ownershipVerified === true ? (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">✓ ملكية موثّقة</span>
+              ) : user?.uid === listing.ownerId ? (
+                <Link href={`/ownership-proof/${listing.id}`} className="mt-1 inline-block text-xs font-bold text-blue-600">وثّق ملكية السيارة</Link>
+              ) : null}
               <div className="mt-1.5 flex items-center gap-1 text-sm text-slate-500">
                 <MapPin size={14} />
                 {listing.city}

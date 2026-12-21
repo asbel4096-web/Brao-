@@ -805,7 +805,7 @@ export default function ProfilePage() {
            ============================================================ */}
         {!profile?.isVerifiedDealer && !isVerifiedNow(profile as any) && (
           <Link
-            href="/dealer-verification"
+            href="/verification"
             className="
               group relative flex items-center gap-3 overflow-hidden
               rounded-3xl border border-brand-200/70 bg-gradient-to-l

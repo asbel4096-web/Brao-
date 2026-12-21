@@ -36,6 +36,9 @@ import { normalizeLibyanPhone } from "@/lib/utils";
  *   نُظهر رسالة بدلاً من النموذج.
  */
 export default function DealerVerificationPage() {
+  // F10: the two-stage verification (/verification) replaces this form, as in the app.
+  const f10Router = useRouter();
+  useEffect(() => { f10Router.replace("/verification"); }, [f10Router]);
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const toast = useToast();

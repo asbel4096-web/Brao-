@@ -374,7 +374,9 @@ export type NotificationType =
   | "part_request" // طلب قطعة جديد يناسب التاجر
   | "part_offer" // عرض جديد على طلب المشتري
   | "part_offer_accepted" // المشتري قبل عرض التاجر
-  | "service_review"; // F09: تقييم جديد لمقدم الخدمة — الرابط /service-providers/{uid}
+  | "service_review" // F09: تقييم جديد لمقدم الخدمة — الرابط /service-providers/{uid}
+  | "seller_verification" // F10: قرار طلب توثيق الحساب — الرابط /verification
+  | "ownership_verification"; // F10: قرار إثبات ملكية السيارة — الرابط /listing/{id}
 
 /**
  * أنواع broadcast التي يستطيع الأدمن إرسالها. يُستخدم في صفحة
