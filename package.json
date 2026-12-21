@@ -20,7 +20,8 @@
     "test:libya-filters": "tsc -p tsconfig.libya-unit.json && node --test .libya-unit-build/tests/libya-filters/",
     "test:storefront": "tsc -p tsconfig.storefront-unit.json && node --test .storefront-unit-build/tests/storefront/",
     "test:parts-finder": "tsc -p tsconfig.parts-unit.json && node --test .parts-unit-build/tests/parts-finder/",
-    "test:part-requests": "tsc -p tsconfig.partreq-unit.json && node --test .partreq-unit-build/tests/part-requests/"
+    "test:part-requests": "tsc -p tsconfig.partreq-unit.json && node --test .partreq-unit-build/tests/part-requests/",
+    "test:service-providers": "tsc -p tsconfig.svcprov-unit.json && node --test .svcprov-unit-build/tests/service-providers/"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^6.3.1",

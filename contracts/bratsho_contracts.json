@@ -729,6 +729,179 @@
       }
     ]
   },
+  "serviceProviders": {
+    "note": "F09 «دليل الورش والخدمات». A provider is a users/{uid} account with accountType in providerAccountTypes. Its public card serviceProviders/{uid} and its reviews are written only by Cloud Functions (saveServiceProfile, onProviderAccountWrite, submitServiceReview, deleteServiceReview). Business phone/WhatsApp/location appear only because the provider published them for the directory.",
+    "collections": {
+      "card": "serviceProviders/{uid}",
+      "reviews": "serviceProviders/{uid}/reviews/{raterUid}",
+      "daily": "serviceReviewDaily/{uid}_{yyyymmdd}"
+    },
+    "providerAccountTypes": [
+      "service"
+    ],
+    "categories": [
+      {
+        "id": "mechanic",
+        "label": "ميكانيكا"
+      },
+      {
+        "id": "auto_electric",
+        "label": "كهرباء سيارات"
+      },
+      {
+        "id": "body_work",
+        "label": "سمكرة"
+      },
+      {
+        "id": "paint",
+        "label": "دهان"
+      },
+      {
+        "id": "inspection",
+        "label": "فحص سيارات"
+      },
+      {
+        "id": "ac",
+        "label": "تكييف"
+      },
+      {
+        "id": "oil_filters",
+        "label": "زيوت وفلاتر"
+      },
+      {
+        "id": "tires",
+        "label": "إطارات"
+      },
+      {
+        "id": "parts",
+        "label": "قطع غيار"
+      },
+      {
+        "id": "towing",
+        "label": "سطحات ونقل سيارات"
+      },
+      {
+        "id": "mobile",
+        "label": "خدمات متنقلة"
+      }
+    ],
+    "days": [
+      "sat",
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "limits": {
+      "maxCategories": 5,
+      "maxServices": 30,
+      "maxPhotos": 10,
+      "aboutMax": 1000,
+      "reviewCommentMax": 500,
+      "minAccountAgeDays": 3,
+      "maxReviewsPerDay": 10,
+      "geohashPrecision": 7
+    },
+    "verifiedExperience": "a chat between rater and provider with at least one message, or an appointment (userId = rater, dealerId = provider), or a part request of the rater whose acceptedOfferId is the provider",
+    "ratingCases": [
+      {
+        "name": "first review",
+        "cur": null,
+        "before": null,
+        "after": {
+          "rating": 4,
+          "verified": false
+        },
+        "expect": {
+          "sum": 4,
+          "count": 1,
+          "verifiedCount": 0,
+          "avg": 4
+        }
+      },
+      {
+        "name": "second, verified",
+        "cur": {
+          "sum": 4,
+          "count": 1,
+          "verifiedCount": 0
+        },
+        "before": null,
+        "after": {
+          "rating": 5,
+          "verified": true
+        },
+        "expect": {
+          "sum": 9,
+          "count": 2,
+          "verifiedCount": 1,
+          "avg": 4.5
+        }
+      },
+      {
+        "name": "edit 5 to 2",
+        "cur": {
+          "sum": 9,
+          "count": 2,
+          "verifiedCount": 1
+        },
+        "before": {
+          "rating": 5,
+          "verified": true
+        },
+        "after": {
+          "rating": 2,
+          "verified": true
+        },
+        "expect": {
+          "sum": 6,
+          "count": 2,
+          "verifiedCount": 1,
+          "avg": 3
+        }
+      },
+      {
+        "name": "delete",
+        "cur": {
+          "sum": 6,
+          "count": 2,
+          "verifiedCount": 1
+        },
+        "before": {
+          "rating": 2,
+          "verified": true
+        },
+        "after": null,
+        "expect": {
+          "sum": 4,
+          "count": 1,
+          "verifiedCount": 0,
+          "avg": 4
+        }
+      },
+      {
+        "name": "delete last",
+        "cur": {
+          "sum": 4,
+          "count": 1,
+          "verifiedCount": 0
+        },
+        "before": {
+          "rating": 4,
+          "verified": false
+        },
+        "after": null,
+        "expect": {
+          "sum": 0,
+          "count": 0,
+          "verifiedCount": 0,
+          "avg": 0
+        }
+      }
+    ]
+  },
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",

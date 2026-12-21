@@ -373,7 +373,8 @@ export type NotificationType =
   // F08 «اطلب قطعة» — الرابط /part-requests/{id}
   | "part_request" // طلب قطعة جديد يناسب التاجر
   | "part_offer" // عرض جديد على طلب المشتري
-  | "part_offer_accepted"; // المشتري قبل عرض التاجر
+  | "part_offer_accepted" // المشتري قبل عرض التاجر
+  | "service_review"; // F09: تقييم جديد لمقدم الخدمة — الرابط /service-providers/{uid}
 
 /**
  * أنواع broadcast التي يستطيع الأدمن إرسالها. يُستخدم في صفحة

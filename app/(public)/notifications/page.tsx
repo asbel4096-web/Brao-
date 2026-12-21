@@ -160,6 +160,7 @@ export default function NotificationsPage() {
                 n.type === "price_drop" ? TrendingDown : // F05
                 n.type === "part_request" || n.type === "part_offer" ? MessageSquareQuote : // F08
                 n.type === "part_offer_accepted" ? Check : // F08
+                n.type === "service_review" ? Star : // F09
                 // أيقونات broadcast من الأدمن
                 n.type === "broadcast_featured" ? Sparkles :
                 n.type === "broadcast_service" ? Wrench :
