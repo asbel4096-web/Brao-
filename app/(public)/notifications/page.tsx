@@ -9,7 +9,7 @@ import {
 import {
   Bell, CheckCheck, MessageCircle, Check, X, Trash2, AlertCircle,
   UserPlus, Heart, Star, Sparkles, Wrench, Tag, Megaphone,
-  ShieldX, CirclePause, RotateCcw, CirclePlay, Smartphone, TrendingDown,
+  ShieldX, CirclePause, RotateCcw, CirclePlay, Smartphone, TrendingDown, MessageSquareQuote,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -158,6 +158,8 @@ export default function NotificationsPage() {
                 n.type === "new_review" ? Star :
                 n.type === "search_alert_match" ? Bell :
                 n.type === "price_drop" ? TrendingDown : // F05
+                n.type === "part_request" || n.type === "part_offer" ? MessageSquareQuote : // F08
+                n.type === "part_offer_accepted" ? Check : // F08
                 // أيقونات broadcast من الأدمن
                 n.type === "broadcast_featured" ? Sparkles :
                 n.type === "broadcast_service" ? Wrench :

@@ -547,6 +547,188 @@
     ]
   },
 
+  "partRequests": {
+    "note": "F08 «اطلب قطعة» (reverse marketplace / RFQ). All writes go through Cloud Functions (createPartRequest, submitPartOffer, withdrawPartOffer, updatePartRequest); clients read. Compatibility is never inferred: the buyer compares offers.",
+    "collections": {
+      "requests": "partRequests/{id}",
+      "offers": "partRequests/{id}/offers/{sellerUid}",
+      "sellerOffers": "users/{uid}/partOffers/{requestId}",
+      "daily": "partRequestDaily/{uid}_{yyyymmdd}"
+    },
+    "statuses": [
+      {
+        "id": "open",
+        "label": "مفتوح"
+      },
+      {
+        "id": "receiving_offers",
+        "label": "يستقبل عروضاً"
+      },
+      {
+        "id": "under_review",
+        "label": "قيد المراجعة"
+      },
+      {
+        "id": "accepted",
+        "label": "مقبول"
+      },
+      {
+        "id": "completed",
+        "label": "مكتمل"
+      },
+      {
+        "id": "cancelled",
+        "label": "ملغى"
+      },
+      {
+        "id": "expired",
+        "label": "منتهي"
+      }
+    ],
+    "activeStatuses": [
+      "open",
+      "receiving_offers",
+      "under_review"
+    ],
+    "acceptsOffers": [
+      "open",
+      "receiving_offers"
+    ],
+    "conditions": [
+      {
+        "id": "new",
+        "label": "جديدة"
+      },
+      {
+        "id": "used",
+        "label": "مستعملة"
+      },
+      {
+        "id": "any",
+        "label": "لا يهم"
+      }
+    ],
+    "offerConditions": [
+      "new",
+      "used"
+    ],
+    "offerStatuses": [
+      {
+        "id": "active",
+        "label": "نشط"
+      },
+      {
+        "id": "withdrawn",
+        "label": "مسحوب"
+      },
+      {
+        "id": "accepted",
+        "label": "مقبول"
+      }
+    ],
+    "limits": {
+      "requestDays": 14,
+      "maxActivePerBuyer": 5,
+      "maxNewPerBuyerPerDay": 5,
+      "maxNewOffersPerSellerPerDay": 30,
+      "maxOfferImages": 5,
+      "offerValidDays": [
+        1,
+        30
+      ],
+      "deliveryDays": [
+        0,
+        60
+      ],
+      "notifySellers": 40
+    },
+    "transitions": [
+      {
+        "from": "open",
+        "action": "review",
+        "to": "under_review"
+      },
+      {
+        "from": "receiving_offers",
+        "action": "review",
+        "to": "under_review"
+      },
+      {
+        "from": "under_review",
+        "action": "review",
+        "to": null
+      },
+      {
+        "from": "under_review",
+        "action": "reopen",
+        "offers": 2,
+        "to": "receiving_offers"
+      },
+      {
+        "from": "under_review",
+        "action": "reopen",
+        "offers": 0,
+        "to": "open"
+      },
+      {
+        "from": "under_review",
+        "action": "reopen",
+        "expired": true,
+        "to": null
+      },
+      {
+        "from": "open",
+        "action": "accept",
+        "to": null
+      },
+      {
+        "from": "receiving_offers",
+        "action": "accept",
+        "to": "accepted"
+      },
+      {
+        "from": "under_review",
+        "action": "accept",
+        "to": "accepted"
+      },
+      {
+        "from": "receiving_offers",
+        "action": "accept",
+        "expired": true,
+        "to": null
+      },
+      {
+        "from": "accepted",
+        "action": "complete",
+        "to": "completed"
+      },
+      {
+        "from": "receiving_offers",
+        "action": "complete",
+        "to": null
+      },
+      {
+        "from": "open",
+        "action": "cancel",
+        "to": "cancelled"
+      },
+      {
+        "from": "accepted",
+        "action": "cancel",
+        "to": "cancelled"
+      },
+      {
+        "from": "completed",
+        "action": "cancel",
+        "to": null
+      },
+      {
+        "from": "expired",
+        "action": "cancel",
+        "to": null
+      }
+    ]
+  },
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",

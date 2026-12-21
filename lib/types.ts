@@ -369,7 +369,11 @@ export type NotificationType =
   | "maintenance_soon"
   | "maintenance_due"
   | "maintenance_overdue"
-  | "price_drop"; // F05: a favourited listing got cheaper
+  | "price_drop" // F05: a favourited listing got cheaper
+  // F08 «اطلب قطعة» — الرابط /part-requests/{id}
+  | "part_request" // طلب قطعة جديد يناسب التاجر
+  | "part_offer" // عرض جديد على طلب المشتري
+  | "part_offer_accepted"; // المشتري قبل عرض التاجر
 
 /**
  * أنواع broadcast التي يستطيع الأدمن إرسالها. يُستخدم في صفحة

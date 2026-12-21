@@ -284,7 +284,23 @@ export default function PartsFinderPage() {
           {loadError && <p className="mt-3 text-sm text-rose-600">تعذّر تحميل القطع. حاول مجدداً.</p>}
           {!ranked && !loadError && <div className="skeleton mt-3 h-28 w-full rounded-3xl" />}
           {ranked && ranked.length === 0 && (
-            <p className="mt-3 text-sm text-slate-600">لا توجد قطع معروضة تطابق بحثك حالياً. جرّب اسماً أعمّ للقطعة.</p>
+            <div className="mt-3">
+              <p className="text-sm text-slate-600">لا توجد قطع معروضة تطابق بحثك حالياً. جرّب اسماً أعمّ للقطعة.</p>
+              {/* F08: اطلبها من التجار بنفس بيانات السيارة */}
+              <Link
+                href={`/part-requests/new?${new URLSearchParams({
+                  part: query,
+                  brand: car.brandNames[0] ?? "",
+                  model: car.modelNames[0] ?? "",
+                  year: car.year ? String(car.year) : "",
+                  engine: car.engine ?? "",
+                  vin: car.vin ?? "",
+                }).toString()}`}
+                className="btn-primary mt-3 inline-flex h-11 items-center px-5 text-sm"
+              >
+                اطلبها من التجار واستقبل عروض أسعار
+              </Link>
+            </div>
           )}
           {ranked &&
             SECTIONS.filter(([fit]) => ranked.some((r) => r.fit === fit)).map(([fit, title]) => (
