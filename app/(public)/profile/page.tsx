@@ -35,6 +35,7 @@ import {
   Store,
   Users,
   Eye,
+  Wrench,
 } from "lucide-react";
 import { auth, db, storage } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -875,6 +876,12 @@ export default function ProfilePage() {
             href="/vehicle-report"
             icon={FileText}
             label="تقرير المركبة (VIN)"
+          />
+          {/* F07: ابحث عن قطعة لسيارتك (VIN-to-Part) */}
+          <MenuRow
+            href="/parts-finder"
+            icon={Wrench}
+            label="ابحث عن قطعة لسيارتك"
           />
           <MenuRow
             href="/contact"

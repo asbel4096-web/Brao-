@@ -213,6 +213,340 @@
     "sorts": ["newest", "price_asc", "price_desc"]
   },
 
+  "partsFinder": {
+    "note": "F07 (2026-12-21). VIN-to-Part. The car comes from «سياراتي» (users/{uid}/cars) or a VIN decoded by NHTSA vPIC (no key, client side; make mapped to the Arabic brand list). Parts are listings in partCategories (status approved, not sold, not moderated). A part is shown as compatible only from what its seller declared (compatibleBrand/compatibleModel/compatibleYear in the app, compatibleCar on the website): nothing is inferred and no image recognition is used.",
+    "partCategories": [
+      {
+        "slug": "car-parts",
+        "name": "قطع غيار سيارات"
+      },
+      {
+        "slug": "truck-parts",
+        "name": "قطع غيار شاحنات"
+      },
+      {
+        "slug": "electric-parts",
+        "name": "قطع غيار كهربائية"
+      },
+      {
+        "slug": "used-parts",
+        "name": "قطع غيار مستعملة"
+      },
+      {
+        "slug": "moto-bus-parts",
+        "name": "قطع غيار دراجات نارية وحافلات"
+      },
+      {
+        "slug": "lighting",
+        "name": "إضاءة السيارات"
+      },
+      {
+        "slug": "body-parts",
+        "name": "قطع الهيكل الخارجي"
+      },
+      {
+        "slug": "suspension-brakes",
+        "name": "التعليق والفرامل"
+      }
+    ],
+    "compatibilityFields": [
+      "compatibleBrand",
+      "compatibleModel",
+      "compatibleYear",
+      "compatibleCar"
+    ],
+    "levels": [
+      "confirmed",
+      "partial",
+      "unknown",
+      "mismatch"
+    ],
+    "levelRules": "mismatch: a declared brand, model or year contradicts the car (hidden). confirmed: brand, model and year all declared and matching. partial: brand matches, model or year not declared. unknown: nothing declared (listed apart, «تحقّق مع البائع»).",
+    "yearRange": [
+      1950,
+      2035
+    ],
+    "searchLimit": 200,
+    "searchHistoryCollection": "users/{uid}/partSearches",
+    "searchImageStoragePrefix": "users/{uid}/part-searches/",
+    "cases": [
+      {
+        "name": "all declared and matching",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كامري",
+          "compatibleYear": "2015-2020"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "confirmed"
+      },
+      {
+        "name": "English brand and model",
+        "part": {
+          "compatibleBrand": "Toyota",
+          "compatibleModel": "CAMRY",
+          "compatibleYear": "2017"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "confirmed"
+      },
+      {
+        "name": "year outside the range",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كامري",
+          "compatibleYear": "2010-2014"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "mismatch"
+      },
+      {
+        "name": "other model",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كورولا",
+          "compatibleYear": "2017"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "mismatch"
+      },
+      {
+        "name": "other brand",
+        "part": {
+          "compatibleBrand": "نيسان",
+          "compatibleModel": "التيما"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "mismatch"
+      },
+      {
+        "name": "brand only",
+        "part": {
+          "compatibleBrand": "تويوتا"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "partial"
+      },
+      {
+        "name": "no year declared",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كامري"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "partial"
+      },
+      {
+        "name": "nothing declared",
+        "part": {
+          "title": "فلتر زيت تويوتا كامري"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "unknown"
+      },
+      {
+        "name": "website free text, full",
+        "part": {
+          "compatibleCar": "تويوتا كامري 2015 - 2020"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "confirmed"
+      },
+      {
+        "name": "website free text, brand only",
+        "part": {
+          "compatibleCar": "تويوتا"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "partial"
+      },
+      {
+        "name": "website free text, other model",
+        "part": {
+          "compatibleCar": "تويوتا كورولا 2016"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "mismatch"
+      },
+      {
+        "name": "Arabic letter forms normalised",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كامرى",
+          "compatibleYear": "٢٠١٧"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": 2017
+        },
+        "level": "confirmed"
+      },
+      {
+        "name": "car without a year",
+        "part": {
+          "compatibleBrand": "تويوتا",
+          "compatibleModel": "كامري",
+          "compatibleYear": "2015-2020"
+        },
+        "car": {
+          "brandNames": [
+            "تويوتا",
+            "Toyota",
+            "toyota",
+            "تيوتا"
+          ],
+          "modelNames": [
+            "كامري",
+            "Camry"
+          ],
+          "year": null
+        },
+        "level": "partial"
+      }
+    ]
+  },
+
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",

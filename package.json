@@ -18,7 +18,8 @@
     "test:contracts": "tsc -p tsconfig.contracts-unit.json && node --test .contracts-unit-build/tests/contracts/",
     "test:search-insights": "tsc -p tsconfig.search-unit.json && node --test .search-unit-build/tests/search-insights/",
     "test:libya-filters": "tsc -p tsconfig.libya-unit.json && node --test .libya-unit-build/tests/libya-filters/",
-    "test:storefront": "tsc -p tsconfig.storefront-unit.json && node --test .storefront-unit-build/tests/storefront/"
+    "test:storefront": "tsc -p tsconfig.storefront-unit.json && node --test .storefront-unit-build/tests/storefront/",
+    "test:parts-finder": "tsc -p tsconfig.parts-unit.json && node --test .parts-unit-build/tests/parts-finder/"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^6.3.1",

@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "outDir": ".parts-unit-build",
+    "rootDir": "."
+  },
+  "include": [
+    "lib/parts-finder/match.ts",
+    "lib/car-brands.ts",
+    "tests/parts-finder/parts-finder.test.ts"
+  ]
+}
