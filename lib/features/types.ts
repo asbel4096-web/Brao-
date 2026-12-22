@@ -49,6 +49,12 @@ export const FEATURE_FLAGS = {
   LIKES: "likes",
   /** نظام متابعة المعارض. */
   FOLLOWS: "follows",
+  /** مفاتيح يتحكم بها التطبيق من لوحته؛ الموقع يحفظها فقط. */
+  CAR_SCAN: "car_scan",
+  NEARBY_GEO_QUERY: "nearby_geo_query",
+  REELS: "reels",
+  OTP_VIA_PROVIDER: "otp_via_provider",
+  VEHICLE_AUCTION_HISTORY: "vehicle_auction_history",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -145,6 +151,31 @@ export const FLAG_METADATA: Record<
     label: "نظام المتابعة",
     description: "متابعة المعارض وعدّاد المتابعين",
     defaultEnabled: true,
+  },
+  car_scan: {
+    label: "فحص السيارة بالكاميرا",
+    description: "مدخل الفحص في رئيسية التطبيق",
+    defaultEnabled: false,
+  },
+  nearby_geo_query: {
+    label: "بحث الخدمات القريبة بالنطاق",
+    description: "يجلب «خدمات قريبة» في التطبيق حسب المسافة من الخادم",
+    defaultEnabled: false,
+  },
+  reels: {
+    label: "الريلز",
+    description: "إظهار الريلز لكل مستخدمي التطبيق",
+    defaultEnabled: false,
+  },
+  otp_via_provider: {
+    label: "رمز الدخول عبر رسالة SMS",
+    description: "إرسال رمز الدخول عبر مزوّد الرسائل الليبي",
+    defaultEnabled: false,
+  },
+  vehicle_auction_history: {
+    label: "سجل مزادات Copart وIAAI",
+    description: "تقارير المزادات لكل مستخدمي التطبيق",
+    defaultEnabled: false,
   },
 };
 

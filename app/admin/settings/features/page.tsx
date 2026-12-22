@@ -18,6 +18,11 @@ import {
   MessageCircle,
   ThumbsUp,
   UserCheck,
+  Camera,
+  MapPin,
+  Clapperboard,
+  Smartphone,
+  Gavel,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -47,6 +52,11 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   chat: MessageCircle,
   likes: ThumbsUp,
   follows: UserCheck,
+  car_scan: Camera,
+  nearby_geo_query: MapPin,
+  reels: Clapperboard,
+  otp_via_provider: Smartphone,
+  vehicle_auction_history: Gavel,
 };
 
 export default function FeatureFlagsPage() {
