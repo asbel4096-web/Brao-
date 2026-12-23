@@ -54,10 +54,10 @@ export default async function DownloadPage() {
             <Image
               src="/brand/bratsho-logo.png"
               alt="شعار Bratsho Car"
-              width={96}
-              height={96}
+              width={539}
+              height={200}
               priority
-              className="rounded-3xl bg-white p-1"
+              className="h-auto w-52 rounded-2xl bg-ink px-4 py-2 ring-1 ring-white/20"
             />
             <h1 className="text-3xl font-black leading-tight sm:text-5xl">حمّل تطبيق براتشو كار</h1>
             <p className="max-w-xl text-base leading-8 text-brand-100 sm:text-lg">{DESCRIPTION}</p>
