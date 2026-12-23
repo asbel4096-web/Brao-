@@ -43,7 +43,9 @@ const toolDir = join(sdk, "build-tools", buildTools.at(-1));
 
 const quote = (s) => `"${s}"`;
 function run(cmd, cmdArgs, opts = {}) {
-  const r = spawnSync([cmd, ...cmdArgs].map(quote).join(" "), {
+  // "npx" بين علامتي تنصيص يكسر npx.cmd على ويندوز (يبحث عن npm داخل المجلد الحالي).
+  const program = /[\\/ ]/.test(cmd) ? quote(cmd) : cmd;
+  const r = spawnSync([program, ...cmdArgs.map(quote)].join(" "), {
     shell: true,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
