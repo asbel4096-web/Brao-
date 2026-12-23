@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "outDir": ".apprelease-unit-build",
+    "rootDir": "."
+  },
+  "include": [
+    "lib/app-release/core.ts",
+    "tests/app-release/app-release.test.ts"
+  ]
+}

@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
  *   - "/terms" "/privacy"  صفحات قانونية (مرتبطة من صفحة الدخول)
  *   - "/delete-account"    صفحة حذف الحساب (شرط Google Play: رابط عام يُقرأ دون دخول)
  *   - "/contact"           التواصل — لمن لا يستطيع الدخول (مرتبطة من صفحة الحذف)
+ *   - "/download"          تحميل تطبيق أندرويد — يصل إليه من لا حساب له بعد
  *   - "/reels/watch/<id>"  مشاهدة ريلز مُشارَك (للقراءة فقط، تُفتح من الرابط المُشارَك دون دخول)
  *
  * ملاحظة: البوّابة عميل-side لأن حالة Firebase Auth تُقرأ في المتصفح.
@@ -25,7 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
  */
 
 // عدّل هذه القائمة للتحكّم فيما يراه الزائر دون تسجيل دخول.
-const GUEST_ALLOWED_EXACT = ["/", "/login", "/verify-phone", "/terms", "/privacy", "/delete-account", "/contact"];
+const GUEST_ALLOWED_EXACT = ["/", "/login", "/verify-phone", "/terms", "/privacy", "/delete-account", "/contact", "/download"];
 // أي مسار يبدأ بهذه البادئات يُسمح به أيضاً (للمسارات الفرعية).
 const GUEST_ALLOWED_PREFIXES = ["/login/", "/verify-phone/", "/terms/", "/privacy/", "/reels/watch/"];
 
