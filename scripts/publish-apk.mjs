@@ -17,6 +17,8 @@ const PACKAGE_ID = "com.bratshocar.app";
 const SIGNER_SHA256 = "3ff18ef44f0dca61e8c65eb814cb7c65b1d259c839fc06ffe74df2ada115ee64";
 const BUCKET = process.env.R2_BUCKET || "bratsho-downloads";
 const BASE_URL = (process.env.APP_DOWNLOAD_BASE_URL || "https://downloads.bratshocar.com").replace(/\/$/, "");
+// wrangler 3 يعمل على Node 20 ويرفع إلى الحساب الحقيقي افتراضياً (v4 يطلب Node 22).
+const WRANGLER = "wrangler@3.114.17";
 const WRANGLER_MAX_BYTES = 315 * 1000 * 1000;
 
 const fail = (msg) => {
@@ -26,6 +28,8 @@ const fail = (msg) => {
 
 const args = process.argv.slice(2);
 const upload = args.includes("--upload");
+// أول نشر فقط: النطاق لم يُربط بعد فلا يوجد latest.json نقارن به.
+const first = args.includes("--first");
 const notes = args.flatMap((a, i) => (a === "--note" && args[i + 1] ? [args[i + 1]] : []));
 const apkArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--note");
 if (!apkArg) fail('الاستعمال: node scripts/publish-apk.mjs <app.apk> [--note "..."] [--upload]');
@@ -92,8 +96,8 @@ if (current?.ok) {
   if (published >= versionCode) fail(`المنشور حالياً vc${published}؛ يلزم رقم أكبر من ${versionCode}`);
 } else if (current && current.status !== 404) {
   fail(`تعذّر قراءة latest.json (HTTP ${current.status})`);
-} else if (!current && upload) {
-  fail(`تعذّر الوصول إلى ${BASE_URL}؛ تأكد من ربط النطاق بالـ bucket`);
+} else if (!current && upload && !first) {
+  fail(`تعذّر الوصول إلى ${BASE_URL}؛ تأكد من ربط النطاق بالـ bucket (لأول نشر أضف --first)`);
 }
 
 if (!upload) {
@@ -104,7 +108,7 @@ if (!upload) {
 const put = (objectKey, file, extra) =>
   run(
     "npx",
-    ["wrangler", "r2", "object", "put", `${BUCKET}/${objectKey}`, `--file=${file}`, "--remote", ...extra],
+    ["--yes", WRANGLER, "r2", "object", "put", `${BUCKET}/${objectKey}`, `--file=${file}`, ...extra],
     { stdio: "inherit" },
   );
 

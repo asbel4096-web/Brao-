@@ -9,9 +9,9 @@
 ## الإعداد مرة واحدة
 
 ```powershell
-npx wrangler login
-npx wrangler r2 bucket create bratsho-downloads
-npx wrangler r2 bucket domain add bratsho-downloads --domain downloads.bratshocar.com --zone-id <ZONE_ID>
+npx wrangler@3.114.17 login
+npx wrangler@3.114.17 r2 bucket create bratsho-downloads
+npx wrangler@3.114.17 r2 bucket domain add bratsho-downloads --domain downloads.bratshocar.com --zone-id <ZONE_ID>
 ```
 
 `ZONE_ID` يظهر في لوحة Cloudflare داخل صفحة النطاق bratshocar.com. يجب تفعيل R2 في الحساب أولاً.
@@ -33,6 +33,8 @@ npx wrangler r2 bucket domain add bratsho-downloads --domain downloads.bratshoca
    ```powershell
    node scripts/publish-apk.mjs C:\path\app-release.apk --note "ما الجديد" --upload
    ```
+
+في أول نشر فقط، قبل ربط النطاق، أضف `--first`.
 
 لا حاجة لإعادة نشر الموقع؛ تتحدّث الصفحة خلال نحو 5 دقائق.
 
