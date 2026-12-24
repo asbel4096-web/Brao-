@@ -109,6 +109,9 @@ export interface HomepageConfig {
   enabledSections: HomepageSection[];
   /** قائمة id الإعلانات المختارة يدوياً للظهور في "مميَّزة" (بالترتيب). */
   featuredListings: string[];
+  /** ترتيب أقسام الموقع والمخفي منها (المفاتيح في lib/home-layout.ts). */
+  webOrder?: string[];
+  webHidden?: string[];
   updatedBy?: string;
   updatedAt?: Timestamp | null;
 }

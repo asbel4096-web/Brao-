@@ -157,6 +157,11 @@ async function fetchGroups(): Promise<Group[]> {
   }
 }
 
+/** يبدأ القراءة قبل رسم الأقسام؛ الأقسام تشارك النتيجة نفسها. */
+export function prefetchCategoryRows() {
+  void loadGroups();
+}
+
 /** «أحدث السيارات» — أول ما يراه الزائر بعد البحث. */
 export function LatestCarsSection() {
   return <CategoryRows pick={rowsAtTop} skeletons={1} eager />;

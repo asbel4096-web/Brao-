@@ -75,7 +75,6 @@ export function useHomepageConfig() {
         await setDoc(
           ref,
           {
-            ...config,
             ...patch,
             updatedAt: serverTimestamp(),
             updatedBy: profile?.email || "",
@@ -87,7 +86,7 @@ export function useHomepageConfig() {
         setSaving(false);
       }
     },
-    [config, profile]
+    [profile]
   );
 
   return { config, loading, saving, save, refresh: load };

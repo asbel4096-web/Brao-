@@ -13,6 +13,7 @@
     "test:admin-notifications": "tsc -p tsconfig.adminnotif-unit.json && node --test .adminnotif-unit-build/tests/admin-notifications/",
     "test:reels": "tsc -p tsconfig.reels-unit.json && node --test tests/reels/",
     "test:wallet-admin": "tsc -p tsconfig.wallet-admin-unit.json && node --test tests/wallet/admin-finance.test.cjs",
+    "test:home": "tsc -p tsconfig.home-unit.json && node --test .home-unit-build/tests/home/",
     "test:categories": "tsc -p tsconfig.categories-unit.json && node --test .categories-unit-build/tests/categories/",
     "cap:sync": "next build && cap sync",
     "cap:android": "cap open android",

@@ -82,6 +82,11 @@ const nextConfig = {
           },
         ],
       },
+      // روابط الآيفون (Universal Links): الملف بلا امتداد، وApple تطلبه JSON.
+      {
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
     ];
   },
 };

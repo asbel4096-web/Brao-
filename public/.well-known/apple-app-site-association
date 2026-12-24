@@ -1,0 +1,43 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "F32MBHW677.com.bratshocar.app"
+        ],
+        "components": [
+          {
+            "/": "/listings/*"
+          },
+          {
+            "/": "/listing/*"
+          },
+          {
+            "/": "/traders/*"
+          },
+          {
+            "/": "/trader/*"
+          },
+          {
+            "/": "/friday-market/post/*"
+          },
+          {
+            "/": "/friday-market/product/*"
+          },
+          {
+            "/": "/reels/watch/*"
+          },
+          {
+            "/": "/listings"
+          },
+          {
+            "/": "/traders"
+          },
+          {
+            "/": "/friday-market"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bratshocar.app",
+      "sha256_cert_fingerprints": [
+        "3F:F1:8E:F4:4F:0D:CA:61:E8:C6:5E:B8:14:CB:7C:65:B1:D2:59:C8:39:FC:06:FF:E7:4D:F2:AD:A1:15:EE:64",
+        "EB:BA:B4:C2:EA:5C:55:F0:81:8A:C0:90:8F:22:A2:FC:AB:52:30:ED:E4:09:7B:1C:9F:F9:21:95:C3:88:BA:63",
+        "FA:5E:CC:AE:49:CD:C8:55:E2:65:C1:01:E5:C2:F6:0A:59:5B:8F:08:B5:74:C6:6C:E2:D4:D3:33:0B:F6:11:F5"
+      ]
+    }
+  }
+]

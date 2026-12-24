@@ -34,11 +34,8 @@ import {
 } from "@/hooks/admin/use-homepage-config";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
-import {
-  HOMEPAGE_SECTIONS,
-  type HomepageSection,
-  type HomepageBanner,
-} from "@/lib/cms/types";
+import type { HomepageBanner } from "@/lib/cms/types";
+import { HomeOrderTab } from "@/components/admin/modules/content/home-order-tab";
 
 /**
  * محرّر الصفحة الرئيسية:
@@ -109,7 +106,7 @@ export default function HomepageEditorPage() {
       </div>
 
       {tab === "banners" && <BannersTab />}
-      {tab === "sections" && <SectionsTab />}
+      {tab === "sections" && <HomeOrderTab />}
       {tab === "featured" && <FeaturedTab />}
     </div>
   );
@@ -792,94 +789,6 @@ function BannersTab() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ============================================================
-// Sections Tab
-// ============================================================
-function SectionsTab() {
-  const { config, save, saving } = useHomepageConfig();
-  const toast = useToast();
-
-  const move = async (key: HomepageSection, direction: 1 | -1) => {
-    const order = [...config.sectionsOrder];
-    const idx = order.indexOf(key);
-    if (idx === -1) return;
-    const newIdx = idx + direction;
-    if (newIdx < 0 || newIdx >= order.length) return;
-    [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
-    try {
-      await save({ sectionsOrder: order });
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحديث");
-    }
-  };
-
-  const toggle = async (key: HomepageSection) => {
-    const enabled = config.enabledSections.includes(key);
-    const next = enabled
-      ? config.enabledSections.filter((s) => s !== key)
-      : [...config.enabledSections, key];
-    try {
-      await save({ enabledSections: next });
-    } catch (err: any) {
-      toast.error(err?.message || "فشل التحديث");
-    }
-  };
-
-  return (
-    <div className="space-y-2">
-      <p className="px-1 text-[11px] text-slate-500 dark:text-slate-400">
-        رتّبي الأقسام بالأسهم. يمكن إخفاء قسم دون حذفه.
-      </p>
-      {config.sectionsOrder.map((key, idx) => {
-        const meta = HOMEPAGE_SECTIONS.find((s) => s.key === key);
-        const enabled = config.enabledSections.includes(key);
-        return (
-          <div
-            key={key}
-            className={`flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 ${
-              !enabled ? "opacity-60" : ""
-            }`}
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              {idx + 1}
-            </span>
-            <p className="flex-1 text-sm font-black text-slate-900 dark:text-white">
-              {meta?.label || key}
-            </p>
-            <button
-              type="button"
-              onClick={() => toggle(key)}
-              disabled={saving}
-              aria-label={enabled ? "إخفاء" : "إظهار"}
-              className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
-            >
-              {enabled ? <Eye size={14} /> : <EyeOff size={14} />}
-            </button>
-            <div className="flex flex-col gap-1">
-              <button
-                type="button"
-                onClick={() => move(key, -1)}
-                disabled={idx === 0 || saving}
-                className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
-              >
-                <ArrowUp size={12} />
-              </button>
-              <button
-                type="button"
-                onClick={() => move(key, 1)}
-                disabled={idx === config.sectionsOrder.length - 1 || saving}
-                className="grid h-6 w-6 place-items-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
-              >
-                <ArrowDown size={12} />
-              </button>
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 }
