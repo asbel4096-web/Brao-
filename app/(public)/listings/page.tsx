@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { createSearchTracking } from "@/lib/analytics/search-tracking";
+import { searchTracking } from "@/lib/analytics/search-tracking";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   collection,
@@ -421,11 +421,9 @@ function ListingsContent() {
   }, [serverMode, filtered.length, hasMore, pageLoading, clientFiltersActive, autoFills, pageError, loadMore]);
 
   // بعد هدوء 1.5 ث، كي لا يُحسب كل حرف بحثاً.
-  const searchTracking = useRef<ReturnType<typeof createSearchTracking> | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
-      searchTracking.current ??= createSearchTracking();
-      searchTracking.current({
+      searchTracking.apply({
         query: search,
         category,
         brand,

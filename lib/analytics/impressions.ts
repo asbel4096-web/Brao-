@@ -1,4 +1,4 @@
-import { track } from "./track";
+import { onAnalyticsSession, track } from "./track";
 
 type Delay = (fn: () => void, ms: number) => () => void;
 
@@ -6,7 +6,6 @@ type Delay = (fn: () => void, ms: number) => () => void;
 export function createImpressionLog(delay: Delay) {
   const reported = new Set<string>();
   return {
-    /** تُستدعى عند بدء جلسة جديدة. */
     reset: () => reported.clear(),
     watch(listingId: string) {
       let cancel: (() => void) | null = null;
@@ -34,3 +33,5 @@ export const impressions = createImpressionLog((fn, ms) => {
   const id = setTimeout(fn, ms);
   return () => clearTimeout(id);
 });
+
+onAnalyticsSession(impressions.reset);

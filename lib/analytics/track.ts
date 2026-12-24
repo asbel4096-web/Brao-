@@ -20,6 +20,12 @@ export function track(name: string, params: EventParams = {}) {
   }
 }
 
+const sessionListeners = new Set<() => void>();
+
+/** ما يُحسب مرة في الجلسة يبدأ من جديد مع كل جلسة. */
+export const onAnalyticsSession = (reset: () => void) => void sessionListeners.add(reset);
+export const newAnalyticsSession = () => sessionListeners.forEach((reset) => reset());
+
 const categorySlug = (category: string) =>
   (findCategoryBySlug(category) ?? findCategoryByName(category))?.slug ?? category;
 
@@ -46,25 +52,26 @@ export function serviceKind(category: string | null | undefined): string | undef
   return category ? SERVICE_KINDS[categorySlug(category)] : undefined;
 }
 
-export function trackServiceView(category: string | null | undefined, id: string) {
+/** listingId عندما تأتي الخدمة من إعلان، كي يستثني الخادم صاحبه. */
+export function trackServiceView(category: string | null | undefined, id: string, listingId?: string) {
   const kind = serviceKind(category);
-  if (kind) track(SERVICE_EVENTS[kind], { serviceId: id, category: kind });
+  if (kind) track(SERVICE_EVENTS[kind], { serviceId: id, category: kind, ...(listingId ? { listingId } : {}) });
 }
 
-export function trackServiceContact(category: string | null | undefined) {
+export function trackServiceContact(category: string | null | undefined, listingId?: string) {
   const kind = serviceKind(category);
-  if (kind) track("service_contact_click", { category: kind });
+  if (kind) track("service_contact_click", { category: kind, ...(listingId ? { listingId } : {}) });
 }
 
 export function trackListingOpen(id: string, category: string | null | undefined) {
   track("listing_details_open", { listingId: id });
   track("listing_view", { listingId: id });
-  trackServiceView(category, id);
+  trackServiceView(category, id, id);
 }
 
 export function trackContact(name: string, listingId: string, category: string | null | undefined) {
   track(name, { listingId });
-  trackServiceContact(category);
+  trackServiceContact(category, listingId);
 }
 
 const FRESH_MS = 2 * 60_000;

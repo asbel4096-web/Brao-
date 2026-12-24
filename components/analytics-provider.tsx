@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { impressions } from "@/lib/analytics/impressions";
-import { authEvents, setAnalyticsSink, track } from "@/lib/analytics/track";
+import { authEvents, newAnalyticsSession, setAnalyticsSink, track } from "@/lib/analytics/track";
 import { usePathname } from "next/navigation";
 import type { User } from "firebase/auth";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,7 +26,7 @@ function getClient(): AnalyticsClient | null {
         const id = window.setInterval(fn, ms);
         return () => window.clearInterval(id);
       },
-      onNewSession: impressions.reset,
+      onNewSession: newAnalyticsSession,
       send: async (batch, { keepalive }) => {
         const token = await auth.currentUser?.getIdToken().catch(() => undefined);
         const response = await fetch(ENDPOINT, {

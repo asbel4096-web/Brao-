@@ -56,11 +56,11 @@ export function parseRange(from: string | null, to: string | null, today: string
   return Array.from({ length: count }, (_, i) => new Date(start + i * DAY_MS).toISOString().slice(0, 10));
 }
 
-const FIELDS = ["impressions", "opens", "uniques", "contacts"] as const;
+export const LISTING_FIELDS = ["impressions", "opens", "uniques", "contacts"] as const;
 
-function totalsOf(rows: Partial<Record<(typeof FIELDS)[number], number>>[]): ListingTotals {
+function totalsOf(rows: Partial<Record<(typeof LISTING_FIELDS)[number], number>>[]): ListingTotals {
   const t = { impressions: 0, opens: 0, uniques: 0, contacts: 0 };
-  for (const row of rows) for (const f of FIELDS) t[f] += row[f] ?? 0;
+  for (const row of rows) for (const f of LISTING_FIELDS) t[f] += row[f] ?? 0;
   return { ...t, conversion: t.uniques ? t.contacts / t.uniques : null };
 }
 

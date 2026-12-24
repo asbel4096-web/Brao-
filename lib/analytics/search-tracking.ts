@@ -1,7 +1,7 @@
 import { findCategoryByName, findCategoryBySlug } from "../categories";
 import brandList from "./brands.json";
 import { priceBand } from "./params";
-import { track, type EventParams } from "./track";
+import { onAnalyticsSession, track, type EventParams } from "./track";
 
 // brands.json منسوخ من functions-analytics/src/brands.json في مستودع التطبيق.
 const BRANDS = Object.entries(brandList as Record<string, { names: string[]; models: string[] }>);
@@ -25,7 +25,7 @@ export interface SearchState {
 export function createSearchTracking() {
   const sent = new Map<string, string>();
 
-  return function apply(s: SearchState) {
+  function apply(s: SearchState) {
     const typed = s.query?.trim() ?? "";
     const words = typed.split(/\s+/);
     let match = matchBrand(s.brand);
@@ -41,9 +41,11 @@ export function createSearchTracking() {
       ? (findCategoryBySlug(s.category) ?? findCategoryByName(s.category))?.slug ?? ""
       : "";
     const found = Object.values(values).filter(Boolean);
+    // المدينة وحدها قد تكون المحفوظة من زيارة سابقة، فليست بحثاً (كما في التطبيق).
+    const searched = typed || category || values.brand || values.priceBand;
     const state = [typed, category, ...found].join("|");
     if (state === sent.get("state")) return;
-    if (!typed && !category && !found.length) {
+    if (!searched) {
       sent.clear();
       return;
     }
@@ -67,5 +69,11 @@ export function createSearchTracking() {
     once("model", "vehicle_model_search", { brand: values.brand ?? "", model: values.model ?? "" });
     once("priceBand", "vehicle_price_filter", { priceBand: values.priceBand ?? "" });
     once("city", "location_filter", { city: values.city ?? "" });
-  };
+  }
+
+  return { apply, reset: () => sent.clear() };
 }
+
+/** واحد للموقع كله: الرجوع إلى صفحة النتائج لا يعيد إحصاء البحث نفسه. */
+export const searchTracking = createSearchTracking();
+onAnalyticsSession(searchTracking.reset);
