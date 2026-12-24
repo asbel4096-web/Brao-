@@ -25,13 +25,15 @@ interface Props {
    * العلامة مدموجة في الفيديو نفسه من الخادم، فلا نضيف شيئاً فوقه.
    */
   video?: { url: string; posterUrl: string } | null;
+  /** عند الانتقال إلى صورة أخرى. */
+  onView?: () => void;
 }
 
 type Item =
   | { kind: "image"; src: string }
   | { kind: "video"; src: string; poster: string };
 
-export function ImageGallery({ images, alt, video }: Props) {
+export function ImageGallery({ images, alt, video, onView }: Props) {
   const photos = images ?? [];
   const hasVideo = !!video?.url && video.url.startsWith("https://");
   const videoItem: Item | null = hasVideo
@@ -47,6 +49,12 @@ export function ImageGallery({ images, alt, video }: Props) {
 
   const [idx, setIdx] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  const viewed = useRef(0);
+  useEffect(() => {
+    if (viewed.current === idx) return;
+    viewed.current = idx;
+    onView?.();
+  }, [idx, onView]);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lbVideoRef = useRef<HTMLVideoElement | null>(null);

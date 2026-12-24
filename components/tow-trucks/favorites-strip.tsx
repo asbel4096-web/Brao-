@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { trackServiceContact } from "@/lib/analytics/track";
 import Link from "next/link";
 import { Heart, Phone, Truck } from "lucide-react";
 import type { Listing } from "@/lib/types";
@@ -116,7 +117,10 @@ function FavoriteChip({ listing }: { listing: Listing }) {
         <a
           href={`tel:${phone}`}
           aria-label="اتصال سريع"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            trackServiceContact("towing");
+          }}
           className="
             grid h-9 w-9 shrink-0 place-items-center rounded-full
             bg-brand-700 text-white shadow-sm transition
