@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", "module": "commonjs", "moduleResolution": "node", "strict": true,
+    "skipLibCheck": true, "esModuleInterop": true, "resolveJsonModule": true, "declaration": false,
+    "noEmit": false, "incremental": false, "types": ["node"], "outDir": ".analytics-unit-build",
+    "rootDir": ".", "lib": ["ES2020"]
+  },
+  "include": ["tests/analytics/*.test.ts"]
+}

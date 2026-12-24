@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "events": {
+    "listing_view": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_details_open": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_image_view": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_share": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_favorite": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_contact_click": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_whatsapp_click": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_impression": {
+      "category": "listings",
+      "params": [
+        "listingId",
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "source",
+        "position"
+      ]
+    },
+    "listing_search": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "search_performed": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "listing_filter": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "search_result_click": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "vehicle_brand_search": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "vehicle_model_search": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "vehicle_price_filter": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "location_filter": {
+      "category": "search",
+      "params": [
+        "brand",
+        "model",
+        "priceBand",
+        "city",
+        "category",
+        "listingId",
+        "position"
+      ]
+    },
+    "reel_view": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_complete": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_like": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_share": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_comment": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_skip": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "reel_watch_duration": {
+      "category": "reels",
+      "params": [
+        "reelId",
+        "seconds",
+        "percent",
+        "source"
+      ]
+    },
+    "mechanic_view": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "electrician_view": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "tire_service_view": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "towing_service_view": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "spare_parts_view": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "service_contact_click": {
+      "category": "services",
+      "params": [
+        "serviceId",
+        "category",
+        "city",
+        "source"
+      ]
+    },
+    "user_registration": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "login": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "logout": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "ad_creation_started": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "ad_published": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "chat_started": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "notification_opened": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "favorite_added": {
+      "category": "account",
+      "params": [
+        "listingId",
+        "category",
+        "source"
+      ]
+    },
+    "session_start": {
+      "category": "session",
+      "params": []
+    },
+    "heartbeat": {
+      "category": "session",
+      "params": []
+    }
+  }
+}
