@@ -129,7 +129,7 @@ function SimilarCard({ item }: { item: Listing }) {
           {item.title}
         </h4>
         <p className="mt-1 text-[13px] font-black text-brand-700 dark:text-brand-300">
-          {formatPrice(item.price)} د.ل
+          {formatPrice(item.price)}
         </p>
         {item.city && (
           <p className="mt-0.5 text-[10px] text-slate-400">{item.city}</p>
