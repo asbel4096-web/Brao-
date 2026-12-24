@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { trackContact } from "@/lib/analytics/track";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -285,6 +286,7 @@ export function SponsoredSpotlight({
               }
               void trackEvent(ad.id, "sponsoredClick");
               void trackEvent(ad.id, "phone");
+              trackContact("listing_contact_click", ad.id, ad.category);
             }}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 text-sm font-black text-slate-900 transition hover:bg-slate-100 active:scale-95"
           >
@@ -299,6 +301,7 @@ export function SponsoredSpotlight({
               onClick={() => {
                 void trackEvent(ad.id, "sponsoredClick");
                 void trackEvent(ad.id, "whatsapp");
+                trackContact("listing_whatsapp_click", ad.id, ad.category);
               }}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 py-2.5 text-sm font-black text-white transition hover:bg-emerald-600 active:scale-95"
             >

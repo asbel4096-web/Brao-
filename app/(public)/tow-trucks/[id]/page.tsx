@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackServiceContact, trackServiceView } from "@/lib/analytics/track";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,7 +18,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import type { Listing } from "@/lib/types";
 import {
   calculateDistanceKm,
@@ -69,6 +70,7 @@ export default function TowTruckDetailPage() {
           return;
         }
         setListing(data);
+        if (data.ownerId !== auth.currentUser?.uid) trackServiceView("towing", data.id);
         setLoading(false);
       } catch (err: any) {
         if (cancelled) return;
@@ -255,6 +257,7 @@ export default function TowTruckDetailPage() {
           {phone && (
             <a
               href={`tel:${phone}`}
+              onClick={() => trackServiceContact("towing")}
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-700 text-sm font-black text-white shadow-blue transition active:scale-95 hover:bg-brand-600"
             >
               <Phone size={16} />
@@ -264,6 +267,7 @@ export default function TowTruckDetailPage() {
           {wa && (
             <a
               href={`https://wa.me/${wa}`}
+              onClick={() => trackServiceContact("towing")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 text-sm font-black text-white transition active:scale-95 hover:bg-emerald-600"

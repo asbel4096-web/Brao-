@@ -5,6 +5,7 @@
  * Reviews are saved by the server (one per person, «تجربة موثّقة» when they really dealt together).
  */
 import { useEffect, useState } from "react";
+import { trackServiceContact, trackServiceView } from "@/lib/analytics/track";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { BadgeCheck, MessageCircle, MessagesSquare, Navigation, Pencil, Phone, ShieldCheck, Star } from "lucide-react";
@@ -36,6 +37,12 @@ export default function ServiceProviderPage() {
 
   useEffect(() => (id ? watchProvider(id, setP, () => setP(null)) : undefined), [id]);
   useEffect(() => (id ? watchReviews(id, setReviews) : undefined), [id]);
+
+  const category = p?.categories[0];
+  const viewable = !!p?.visible && user?.uid !== id;
+  useEffect(() => {
+    if (viewable) trackServiceView(category, id);
+  }, [viewable, category, id]);
 
   if (p === undefined) return <div className="container max-w-3xl py-8"><div className="skeleton h-48 w-full rounded-3xl" /></div>;
   const own = user?.uid === id;
@@ -78,8 +85,8 @@ export default function ServiceProviderPage() {
         <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{[p.city, p.address].filter(Boolean).join(" — ")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {own && <Link href="/service-providers/edit" className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Pencil className="h-4 w-4" /> تعديل ملفي</Link>}
-          {p.phone && <a href={`tel:${p.phone}`} className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Phone className="h-4 w-4" /> اتصال</a>}
-          {p.whatsapp && <a href={`https://wa.me/${waDigits(p.whatsapp)}`} target="_blank" rel="noreferrer" className={btn}><MessageCircle className="h-4 w-4" /> واتساب</a>}
+          {p.phone && <a href={`tel:${p.phone}`} onClick={() => trackServiceContact(category)} className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Phone className="h-4 w-4" /> اتصال</a>}
+          {p.whatsapp && <a href={`https://wa.me/${waDigits(p.whatsapp)}`} target="_blank" rel="noreferrer" onClick={() => trackServiceContact(category)} className={btn}><MessageCircle className="h-4 w-4" /> واتساب</a>}
           {!own && <button type="button" onClick={chat} className={btn}><MessagesSquare className="h-4 w-4" /> مراسلة</button>}
           {p.lat != null && p.lng != null && (
             <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className={btn}><Navigation className="h-4 w-4" /> الاتجاهات</a>

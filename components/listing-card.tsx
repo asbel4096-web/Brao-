@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { track, trackContact } from "@/lib/analytics/track";
+import { useImpression } from "@/components/analytics/impression";
 import Image from "next/image";
-import { memo, useState, type MouseEvent } from "react";
+import { memo, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -41,6 +43,8 @@ interface ListingCardProps {
   listing: Listing;
   /** أول 2-3 بطاقات في الـ fold تأخذ priority للحصول على LCP أفضل */
   priority?: boolean;
+  /** ترتيب البطاقة في نتائج البحث. */
+  searchPosition?: number;
 }
 
 /**
@@ -59,7 +63,14 @@ interface ListingCardProps {
  * كل البيانات تُعرض فقط إن وُجدت → توافق كامل مع الإعلانات القديمة.
  */
 
-function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
+function ListingCardImpl({ listing, priority = false, searchPosition }: ListingCardProps) {
+  const cardRef = useRef<HTMLElement>(null);
+  useImpression(cardRef, listing.id);
+  const trackOpen = () => {
+    if (searchPosition !== undefined) {
+      track("search_result_click", { listingId: listing.id, position: searchPosition });
+    }
+  };
   const [imgLoaded, setImgLoaded] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
   const { user, profile } = useAuth();
@@ -118,6 +129,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
         },
         { merge: true }
       );
+      trackContact("chat_started", listing.id, listing.category);
       router.push(`/messages/${chatId}`);
     } catch (err: any) {
       toast.error(err?.message || "تعذّر فتح المحادثة.");
@@ -161,6 +173,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
 
   return (
     <motion.article
+      ref={cardRef}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
@@ -180,7 +193,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
       dir="rtl"
     >
       {/* ============ الصورة (تشغل الجزء الأكبر) ============ */}
-      <Link href={detailsHref} className="relative block aspect-[4/3] overflow-hidden">
+      <Link href={detailsHref} onClick={trackOpen} className="relative block aspect-[4/3] overflow-hidden">
         {!imgLoaded && !isFallback && (
           <div className="absolute inset-0 animate-pulse bg-slate-200 dark:bg-slate-800" />
         )}
@@ -263,7 +276,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
       {/* ============ المحتوى (مضغوط) ============ */}
       <div className="flex flex-1 flex-col p-3.5">
         {/* العنوان */}
-        <Link href={detailsHref}>
+        <Link href={detailsHref} onClick={trackOpen}>
           <h3 className="line-clamp-1 text-base font-black text-slate-900 transition-colors group-hover:text-brand-700 dark:text-white">
             {listing.title}
           </h3>
@@ -341,6 +354,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
                 return;
               }
               trackEvent(listing.id, "whatsapp");
+              trackContact("listing_whatsapp_click", listing.id, listing.category);
             }}
             className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-50 py-2.5 text-[11px] font-black text-emerald-700 transition active:scale-95 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300"
             aria-label="واتساب"
@@ -357,6 +371,7 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
                 return;
               }
               trackEvent(listing.id, "phone");
+              trackContact("listing_contact_click", listing.id, listing.category);
             }}
             className="inline-flex items-center justify-center gap-1 rounded-xl bg-brand-700 py-2.5 text-[11px] font-black text-white transition active:scale-95 hover:bg-brand-800"
             aria-label="اتصال"
@@ -390,7 +405,8 @@ export const ListingCard = memo(ListingCardImpl, (prev, next) => {
     a.title === b.title &&
     a.featured === b.featured &&
     a.images?.[0] === b.images?.[0] &&
-    prev.priority === next.priority
+    prev.priority === next.priority &&
+    prev.searchPosition === next.searchPosition
   );
 });
 
