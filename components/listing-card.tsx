@@ -1,7 +1,7 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
-import Image from "next/image";
 import { memo, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -185,17 +185,14 @@ function ListingCardImpl({ listing, priority = false }: ListingCardProps) {
           <div className="absolute inset-0 animate-pulse bg-slate-200 dark:bg-slate-800" />
         )}
 
-        <Image
+        <SmartImage
           src={img}
           alt={listing.title || "إعلان"}
-          fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           priority={priority}
-          loading={priority ? undefined : "lazy"}
           onLoad={() => setImgLoaded(true)}
-          className={`
-            object-cover transition-all duration-500 group-hover:scale-105
-            ${isFallback ? "object-contain p-8 opacity-60" : ""}
+          className={`transition-all duration-500 group-hover:scale-105
+            ${isFallback ? "p-8 opacity-60" : ""}
             ${imgLoaded || isFallback ? "opacity-100" : "opacity-0"}
           `}
         />

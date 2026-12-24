@@ -31,6 +31,7 @@ import {
   Star,
   Tag,
   Car,
+  Wand2,
   X,
 } from "lucide-react";
 import { auth, db, storage } from "@/lib/firebase";
@@ -62,8 +63,11 @@ import {
 import { useCategorySettings } from "@/hooks/useCategorySettings";
 import { PlateOwnership } from "@/components/categories/plate-ownership";
 import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
-import { applyBratshoWatermark } from "@/lib/image-watermark";
-import { enhanceImage } from "@/lib/image-enhance";
+import { ImageEditor } from "@/components/listing-images/image-editor";
+import { PhotoThumb } from "@/components/listing-images/photo-thumb";
+import { NO_EDIT, isNoEdit, type PhotoEdit } from "@/lib/listing-image/core";
+import { loadPhoto, releasePhoto } from "@/lib/listing-image/process";
+import { uploadListingPhoto } from "@/lib/listing-image/upload";
 import { cn } from "@/lib/utils";
 import { DynamicFields } from "@/components/categories/dynamic-fields";
 import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
@@ -72,7 +76,8 @@ type FormState = ListingFormState;
 const initialState: FormState = initialListingForm;
 
 const MAX_IMAGES = 20;
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+/** حد الملف الأصلي؛ المرفوع يُصغَّر إلى أقل بكثير من حد التخزين. */
+const MAX_IMAGE_SIZE = 25 * 1024 * 1024;
 const DRAFT_KEY = "bratsho:addListingDraft";
 const TOTAL_STEPS = 5;
 
@@ -109,7 +114,9 @@ export default function AddListingPage() {
   const [form, setForm] = useState<FormState>(initialState);
   const [images, setImages] = useState<File[]>([]);
   const [autoEnhance, setAutoEnhance] = useState(true);
-  const [previews, setPreviews] = useState<string[]>([]);
+  /** تعديلات المستخدم لكل صورة (تُطبَّق عند الرفع فقط). */
+  const [edits, setEdits] = useState<Map<File, PhotoEdit>>(new Map());
+  const [editing, setEditing] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -138,13 +145,6 @@ export default function AddListingPage() {
       }));
     }
   }, [user, profile]);
-
-  // Image previews
-  useEffect(() => {
-    const urls = images.map((f) => URL.createObjectURL(f));
-    setPreviews(urls);
-    return () => urls.forEach((u) => URL.revokeObjectURL(u));
-  }, [images]);
 
   // استرجاع المسودة المحفوظة (مرّة واحدة عند الفتح). النصوص فقط — الصور
   // لا يمكن حفظها محلياً، فيُعاد إضافتها.
@@ -272,7 +272,7 @@ export default function AddListingPage() {
   /* ----------------------------------------------------------
    * Image handling
    * ---------------------------------------------------------- */
-  const addFiles = (files: File[]) => {
+  const addFiles = async (files: File[]) => {
     setError("");
     if (!files.length) return;
     if (images.length + files.length > MAX_IMAGES) {
@@ -285,10 +285,19 @@ export default function AddListingPage() {
       (f) => !f.type.startsWith("image/") || f.size > MAX_IMAGE_SIZE
     );
     if (invalid) {
-      setError("كل الملفات يجب أن تكون صوراً أقل من 10 ميجابايت.");
+      setError("كل الملفات يجب أن تكون صوراً أقل من 25 ميجابايت.");
       return;
     }
-    setImages((prev) => [...prev, ...files]);
+    // نرفض الآن ما لا يستطيع المتصفح قراءته (مثل HEIC) بدل الفشل عند النشر.
+    for (const f of files) {
+      try {
+        releasePhoto(await loadPhoto(f));
+      } catch {
+        setError(`تعذّرت قراءة الصورة «${f.name}». استخدم JPG أو PNG أو WebP.`);
+        return;
+      }
+    }
+    setImages((prev) => [...prev, ...files].slice(0, MAX_IMAGES));
   };
 
   const handleImages = (e: ChangeEvent<HTMLInputElement>) => {
@@ -481,20 +490,12 @@ export default function AddListingPage() {
     try {
       setSubmitting(true);
 
-      // رفع الصور - تحسين تلقائي (اختياري) ثم دمج شعار براتشو كار قبل الرفع
+      // معالجة كل صورة (تعديل المستخدم أو التحسين التلقائي + العلامة) ثم رفعها
+      // بنفس الترتيب: الأولى هي الرئيسية.
       const imageUrls: string[] = [];
       for (let i = 0; i < images.length; i++) {
-        const original = images[i];
-        const prepared = autoEnhance ? await enhanceImage(original) : original;
-        const stamped = await applyBratshoWatermark(prepared);
-        const safe = stamped.name.replace(/\s+/g, "-").toLowerCase();
-        const r = ref(
-          storage,
-          `listing-images/${user.uid}/${Date.now()}-${i + 1}-${safe}`
-        );
-        await uploadBytes(r, stamped, { contentType: stamped.type });
-        const url = await getDownloadURL(r);
-        imageUrls.push(url);
+        const choice = edits.get(images[i]) ?? (autoEnhance ? "auto" : NO_EDIT);
+        imageUrls.push(await uploadListingPhoto(user.uid, images[i], i + 1, choice));
       }
 
       const ownerName =
@@ -679,7 +680,7 @@ export default function AddListingPage() {
               {step === 1 && (
                 <Card title="صور السيارة" subtitle="أضف صوراً واضحة وجذابة لسيارتك">
                   <p className="mb-3 text-xs font-bold text-slate-400">
-                    الحد الأدنى 3 صور · الأقصى {MAX_IMAGES} · حتى 10MB لكل صورة
+                    الحد الأدنى 3 صور · الأقصى {MAX_IMAGES} · حتى 25MB لكل صورة
                   </p>
 
                   {/* رفع رئيسي كبير + Drag&Drop */}
@@ -692,7 +693,7 @@ export default function AddListingPage() {
                     className="hidden"
                   />
 
-                  {previews.length === 0 ? (
+                  {images.length === 0 ? (
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
@@ -729,12 +730,20 @@ export default function AddListingPage() {
                           dragOverIdx === 0 && dragFrom.current !== null && "ring-4 ring-brand-400"
                         )}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={previews[0]}
+                        <PhotoThumb
+                          file={images[0]}
+                          edit={edits.get(images[0])}
                           alt="الصورة الرئيسية"
-                          className="h-full w-full object-cover"
+                          boxRatio={4 / 3}
+                          sizes="(max-width: 768px) 100vw, 700px"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setEditing(images[0])}
+                          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[12px] font-black text-slate-900 shadow"
+                        >
+                          <Wand2 size={14} /> تحسين
+                        </button>
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-[11px] font-black text-white shadow">
                           <Star size={11} /> الصورة الرئيسية
                         </span>
@@ -762,7 +771,7 @@ export default function AddListingPage() {
 
                       {/* مصغّرات */}
                       <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-                        {previews.slice(1).map((src, i) => {
+                        {images.slice(1).map((file, i) => {
                           const idx = i + 1;
                           return (
                             <div
@@ -775,13 +784,22 @@ export default function AddListingPage() {
                                   "ring-4 ring-brand-400"
                               )}
                             >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={src}
-                                alt=""
+                              <button
+                                type="button"
                                 onClick={() => moveImageToFirst(idx)}
-                                className="h-full w-full cursor-pointer object-cover"
-                              />
+                                aria-label="اجعلها الصورة الرئيسية"
+                                className="absolute inset-0"
+                              >
+                                <PhotoThumb file={file} edit={edits.get(file)} alt="" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditing(file)}
+                                aria-label="تحسين الصورة"
+                                className="absolute bottom-1 left-1 grid h-7 w-7 place-items-center rounded-full bg-white text-slate-900 shadow"
+                              >
+                                <Wand2 size={13} />
+                              </button>
                               <button
                                 type="button"
                                 onPointerDown={onDragHandleDown(idx)}
@@ -1217,13 +1235,10 @@ export default function AddListingPage() {
                       </span>
                     </div>
                     <div className="flex gap-3 p-3">
-                      {previews[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={previews[0]}
-                          alt="غلاف"
-                          className="h-20 w-24 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-                        />
+                      {images[0] ? (
+                        <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-slate-700">
+                          <PhotoThumb file={images[0]} edit={edits.get(images[0])} alt="غلاف" boxRatio={6 / 5} sizes="96px" />
+                        </div>
                       ) : (
                         <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[10px] font-bold text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
                           لا صور
@@ -1254,7 +1269,7 @@ export default function AddListingPage() {
                             </span>
                           )}
                           <span className="rounded-lg bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
-                            {previews.length} صورة
+                            {images.length} صورة
                           </span>
                         </div>
                       </div>
@@ -1274,6 +1289,24 @@ export default function AddListingPage() {
             </motion.div>
           </AnimatePresence>
         </form>
+
+        {editing && (
+          <ImageEditor
+            file={editing}
+            initial={edits.get(editing) ?? (autoEnhance ? "auto" : NO_EDIT)}
+            onClose={() => setEditing(null)}
+            onSave={(edit) => {
+              // «الأصل» مع التحسين التلقائي مفعّلاً يبقى اختياراً صريحاً للمستخدم.
+              setEdits((prev) => {
+                const next = new Map(prev);
+                if (isNoEdit(edit) && !autoEnhance) next.delete(editing);
+                else next.set(editing, edit);
+                return next;
+              });
+              setEditing(null);
+            }}
+          />
+        )}
       </div>
 
       {/* ============ Sticky Bottom Bar ============ */}

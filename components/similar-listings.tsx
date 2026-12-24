@@ -1,8 +1,8 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { ChevronLeft } from "lucide-react";
 import { db } from "@/lib/firebase";
@@ -117,12 +117,11 @@ function SimilarCard({ item }: { item: Listing }) {
       "
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
-        <Image
+        <SmartImage
           src={img}
           alt={item.title || ""}
-          fill
-          className="object-cover transition group-hover:scale-105"
           sizes="160px"
+          className="transition group-hover:scale-105"
         />
       </div>
       <div className="p-2.5">

@@ -1,109 +1,23 @@
 /**
- * Bratsho Car — Image watermark utility (client-side, canvas-based).
+ * Bratsho Car — Image watermark (client-side, canvas).
  *
- * ترسم شعار براتشو كار بشكل احترافي على ركن الصورة قبل الرفع، فيُحفظ
- * الشعار داخل ملف الصورة نفسه كما تفعل المنصات المنافسة (OpenSooq).
- *
- * - الشعار: كبسولة شفافة قاتمة + نص "BRATSHO CAR" + نقطة برتقالية صغيرة.
- * - الحجم تكيُّفي بحسب أبعاد الصورة (≈ 3% من العرض).
- * - يُخرج JPEG بجودة 0.9 افتراضياً (أصغر من PNG وأكثر توافقاً).
- * - عند الفشل (متصفّح قديم/صورة تالفة) يُعيد الملف الأصلي بدون كسر التدفّق.
+ * ترسم شعار براتشو كار (كبسولة قاتمة + نقطة برتقالية + نص) أسفل يمين الصورة،
+ * فيُحفظ داخل ملف الصورة نفسه. الهندسة مطابقة لـ lib/core/media/watermark.dart
+ * في التطبيق — لا تغيّرها دون تغييرها هناك.
  */
 
-/** الإعدادات الافتراضية. تُستخدم بقيم معقولة لتجنّب التشويه. */
-export interface WatermarkOptions {
-  /** نص العلامة. */
-  text?: string;
-  /** الجودة (0..1) - أعلى يعني حجم أكبر. */
-  quality?: number;
-  /** أقصى أبعاد للصورة الناتجة (تقليل التحجيم للحصول على أداء وحجم أفضل). */
-  maxDimension?: number;
-  /** مسافة من الحواف بالـpx (نسبية للعرض). */
-  paddingRatio?: number;
-}
+const PADDING_RATIO = 0.025;
 
-const DEFAULTS: Required<WatermarkOptions> = {
-  text: "BRATSHO CAR",
-  quality: 0.9,
-  maxDimension: 2000,
-  paddingRatio: 0.025,
-};
-
-/** يحوّل File إلى HTMLImageElement عبر URL.createObjectURL. */
-function loadImage(file: File): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Failed to load image"));
-    };
-    img.src = url;
-  });
-}
-
-/** يحوّل canvas إلى Blob (متوافق مع Safari عبر toBlob). */
-function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  type: string,
-  quality: number
-): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error("canvas.toBlob returned null"));
-      },
-      type,
-      quality
-    );
-  });
-}
-
-/**
- * يضيف شعار براتشو على الصورة ويعيد ملفاً جديداً جاهزاً للرفع.
- * في حال فشل أي خطوة يُرجع الملف الأصلي كما هو.
- */
-export async function applyBratshoWatermark(
-  file: File,
-  opts: WatermarkOptions = {}
-): Promise<File> {
-  // أنواع غير مدعومة بـ canvas (مثل HEIC) أو ليست صوراً → الملف الأصلي.
-  if (!file.type.startsWith("image/")) return file;
-  if (typeof window === "undefined") return file;
-
-  const config = { ...DEFAULTS, ...opts };
-
-  try {
-    const img = await loadImage(file);
-
-    // تقليص الأبعاد إن لزم، مع الحفاظ على نسبة العرض إلى الارتفاع.
-    let { naturalWidth: w, naturalHeight: h } = img;
-    const maxSide = Math.max(w, h);
-    if (maxSide > config.maxDimension) {
-      const scale = config.maxDimension / maxSide;
-      w = Math.round(w * scale);
-      h = Math.round(h * scale);
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-
-    // ارسم الصورة الأصلية.
-    ctx.drawImage(img, 0, 0, w, h);
-
+export function drawBratshoWatermark(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number
+): void {
     // ====== رسم الشعار ======
     // حجم متجاوب بحسب عرض الصورة.
     const baseFont = Math.max(14, Math.round(w * 0.022));
-    const padding = Math.max(8, Math.round(w * config.paddingRatio));
-    const text = config.text;
+    const padding = Math.max(8, Math.round(w * PADDING_RATIO));
+    const text = "BRATSHO CAR";
 
     ctx.font = `900 ${baseFont}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
     ctx.textBaseline = "middle";
@@ -151,21 +65,6 @@ export async function applyBratshoWatermark(
     const textY = y + pillHeight / 2;
     ctx.fillText(text, textX, textY);
     ctx.restore();
-
-    // ====== إخراج ======
-    // نخرج JPEG لتقليل الحجم (PNG ضخمة للصور الفوتوغرافية).
-    // PNG شفافة لن نحافظ عليها لأن المستخدم يرفع صور إعلانات (غالباً JPG).
-    const outType = "image/jpeg";
-    const blob = await canvasToBlob(canvas, outType, config.quality);
-    const newName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
-    return new File([blob], newName, {
-      type: outType,
-      lastModified: Date.now(),
-    });
-  } catch {
-    // أي خطأ → أعد الملف الأصلي حتى لا نكسر تدفّق النشر.
-    return file;
-  }
 }
 
 /** Helper: roundRect (Safari قديم لا يدعم ctx.roundRect مباشرة). */

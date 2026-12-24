@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
+    "test:listing-images": "tsc -p tsconfig.listing-images-unit.json && node --test .listing-images-unit-build/tests/listing-images/",
     "test:app-release": "tsc -p tsconfig.apprelease-unit.json && node --test .apprelease-unit-build/tests/app-release/",
     "test:reels": "tsc -p tsconfig.reels-unit.json && node --test tests/reels/",
     "test:wallet-admin": "tsc -p tsconfig.wallet-admin-unit.json && node --test tests/wallet/admin-finance.test.cjs",
