@@ -22,6 +22,7 @@ import {
   Wallet as WalletIcon,
   Users as UsersGroup,
   Rocket,
+  Radio,
   BarChart3,
   Coins,
   SearchX,
@@ -76,6 +77,7 @@ const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: "/admin", label: "اللوحة", Icon: LayoutDashboard },
       { href: "/admin/today", label: "اليوم", Icon: Sun },
+      { href: "/admin/bratsho-analytics", label: "تحليلات براتشو", Icon: Radio, permission: "analytics.view" },
       {
         href: "/admin/analytics",
         label: "التحليلات",
