@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Facebook, MessageCircleMore, Share2 } from "lucide-react";
+import { track } from "@/lib/analytics/track";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ interface ShareButtonProps {
   image?: string;
   className?: string;
   variant?: "button" | "icon";
+  listingId?: string;
 }
 
 export function ShareButton({
@@ -19,6 +21,7 @@ export function ShareButton({
   url,
   className,
   variant = "button",
+  listingId,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
@@ -90,6 +93,7 @@ export function ShareButton({
         onClick={async (event) => {
           event.preventDefault();
           event.stopPropagation();
+          if (listingId && !open) track("listing_share", { listingId });
           const didNativeShare = await nativeShare();
           if (!didNativeShare) setOpen((value) => !value);
         }}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { trackServiceContact } from "@/lib/analytics/track";
 import Image from "next/image";
 import { memo } from "react";
 import {
@@ -175,6 +176,7 @@ function NearestTowCardImpl({
             {wa && (
               <a
                 href={`https://wa.me/${wa}`}
+                onClick={() => trackServiceContact("towing")}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="واتساب"
@@ -190,6 +192,7 @@ function NearestTowCardImpl({
             {phone && (
               <a
                 href={`tel:${phone}`}
+                onClick={() => trackServiceContact("towing")}
                 aria-label="اتصال"
                 className="
                   inline-flex h-9 w-9 shrink-0 items-center justify-center

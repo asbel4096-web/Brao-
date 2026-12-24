@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { track, trackContact, trackListingOpen } from "@/lib/analytics/track";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -72,6 +73,8 @@ export default function ListingDetailsPage() {
   const chatEnabled = useFeatureFlag("chat");
   const [descExpanded, setDescExpanded] = useState(false);
 
+  const trackImage = useCallback(() => track("listing_image_view", { listingId: params.id }), [params.id]);
+
   /* ---------------- جلب البيانات (محفوظ كما هو) ---------------- */
   useEffect(() => {
     const load = async () => {
@@ -96,6 +99,7 @@ export default function ListingDetailsPage() {
         // سجّل في "شاهدت مؤخراً" (محلياً) — فقط للإعلانات المعتمدة.
         if ((data as any).status === "approved") {
           recordRecentlyViewed(data.id);
+          trackListingOpen(data.id, data.category);
         }
 
         try {
@@ -170,6 +174,7 @@ export default function ListingDetailsPage() {
         },
         { merge: true }
       );
+      trackContact("chat_started", listing.id, listing.category);
       router.push(`/messages/${chatId}`);
     } catch (err: any) {
       toast.error(err?.message || "تعذّر فتح الدردشة.");
@@ -254,6 +259,7 @@ export default function ListingDetailsPage() {
           <ImageGallery
             images={listing.images || []}
             alt={listing.title}
+            onView={trackImage}
             video={
               listing.video?.live?.url
                 ? { url: listing.video.live.url, posterUrl: listing.video.live.posterUrl || "" }
@@ -288,7 +294,7 @@ export default function ListingDetailsPage() {
           {/* أزرار المشاركة والمفضلة */}
           <div className="absolute left-3 top-3 z-10 flex gap-2">
             <FavoriteButton listing={listing} variant="icon" />
-            <ShareButton title={listing.title} text={listing.city} variant="icon" />
+            <ShareButton listingId={listing.id} title={listing.title} text={listing.city} variant="icon" />
           </div>
         </motion.div>
 
@@ -542,6 +548,7 @@ export default function ListingDetailsPage() {
               href={`https://wa.me/${wa}`}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackContact("listing_whatsapp_click", listing.id, listing.category)}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#22C55E] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
             >
               <MessageCircle size={18} /> واتساب
@@ -559,6 +566,7 @@ export default function ListingDetailsPage() {
 
           <a
             href={listing.phone ? `tel:${listing.phone}` : "#"}
+            onClick={() => listing.phone && trackContact("listing_contact_click", listing.id, listing.category)}
             className="flex flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
           >
             <Phone size={18} /> اتصال

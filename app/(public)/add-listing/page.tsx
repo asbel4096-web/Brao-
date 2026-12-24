@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { track } from "@/lib/analytics/track";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -132,6 +133,8 @@ export default function AddListingPage() {
 
   const topRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => track("ad_creation_started"), []);
 
   // Pre-fill من الملف الشخصي
   useEffect(() => {
@@ -542,8 +545,10 @@ export default function AddListingPage() {
           createdAt: serverTimestamp(),
         });
         await setDoc(listingRef, { ...payload, ...stamps });
+        track("ad_published", { listingId: listingRef.id });
       } else {
-        await addDoc(collection(db, "listings"), { ...payload, ...stamps });
+        const created = await addDoc(collection(db, "listings"), { ...payload, ...stamps });
+        track("ad_published", { listingId: created.id });
       }
 
       setSuccess("تم نشر إعلانك بنجاح! سيظهر للعموم بعد مراجعة المشرف.");
