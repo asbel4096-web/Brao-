@@ -1,8 +1,8 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
 import { trackContact } from "@/lib/analytics/track";
-import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   collection,
@@ -230,13 +230,13 @@ export function SponsoredSpotlight({
         >
           {/* الصورة + التراكب */}
           <div className="relative aspect-[16/11] w-full overflow-hidden sm:aspect-[16/7]">
-            <Image
+            <SmartImage
               src={img}
               alt={ad.title || "إعلان ممول"}
-              fill
+              boxRatio={16 / 9}
               sizes="100vw"
               priority
-              className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              className="transition-transform duration-700 group-hover:scale-[1.04]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
             {/* توهّج برتقالي علوي خفيف للإحساس الشبابي */}

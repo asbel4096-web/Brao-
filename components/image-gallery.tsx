@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Play, X } from "lucide-react";
 
+import Image from "next/image";
+import { SmartImage } from "@/components/listing-images/smart-image";
+import { isOptimizableSrc } from "@/lib/listing-image/core";
+
 const FALLBACK = "/icons/car-card.svg";
 
 /**
@@ -225,20 +229,15 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
                   }
                 }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <SmartImage
                   src={src}
                   alt={`${alt} - صورة ${i + 1}`}
-                  loading={i === 0 ? "eager" : "lazy"}
-                  className={`
-                    h-full w-full select-none
-                    ${
-                      isFallback
-                        ? "object-contain p-12 opacity-60"
-                        : "object-contain cursor-zoom-in"
-                    }
-                  `}
-                  draggable={false}
+                  fit="contain"
+                  sizes="(max-width: 1024px) 100vw, 800px"
+                  priority={i === 0}
+                  className={`select-none ${
+                    isFallback ? "p-12 opacity-60" : "cursor-zoom-in"
+                  }`}
                 />
               </div>
               );
@@ -423,13 +422,7 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
                 `}
               >
                 {src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={src}
-                    alt={`thumb-${i}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
+                  <SmartImage src={src} alt={`thumb-${i}`} boxRatio={1} sizes="80px" />
                 ) : (
                   <span aria-hidden="true" className="block h-full w-full bg-slate-900" />
                 )}
@@ -519,10 +512,13 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
                       className="block h-auto max-h-[85vh] w-full bg-black"
                     />
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={src}
                       alt={`${alt}-full-${i + 1}`}
+                      width={1920}
+                      height={1440}
+                      sizes="(max-width: 768px) 100vw, 768px"
+                      unoptimized={!isOptimizableSrc(src)}
                       loading={i < 2 ? "eager" : "lazy"}
                       className="block h-auto w-full select-none"
                       draggable={false}

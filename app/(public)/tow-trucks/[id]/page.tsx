@@ -223,7 +223,7 @@ export default function TowTruckDetailPage() {
               السعر التقريبي:
             </span>
             <span className="text-sm font-black text-action-700 dark:text-action-300">
-              {formatPrice(listing.price)} د.ل
+              {formatPrice(listing.price)}
             </span>
           </div>
         )}

@@ -149,7 +149,7 @@ function TowTruckCardImpl({
         {/* السعر إذا موجود */}
         {Number(listing.price) > 0 && (
           <p className="mt-1.5 text-xs font-black text-action-600 dark:text-action-300">
-            {formatPrice(listing.price)} د.ل
+            {formatPrice(listing.price)}
           </p>
         )}
 
