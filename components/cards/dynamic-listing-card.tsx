@@ -1,7 +1,8 @@
 "use client";
 
+import { useImpression } from "@/components/analytics/impression";
 import { SmartImage } from "@/components/listing-images/smart-image";
-import { memo } from "react";
+import { memo, useRef } from "react";
 import Link from "next/link";
 import {
   MapPin,
@@ -50,6 +51,8 @@ interface Props {
 }
 
 function DynamicListingCardImpl({ listing, priority = false }: Props) {
+  const cardRef = useRef<HTMLElement>(null);
+  useImpression(cardRef, listing.id);
   const img = listing.images?.[0] || FALLBACK;
   const isFallback = !listing.images?.length;
   const href = `/listings/${listing.id}`;
@@ -57,6 +60,7 @@ function DynamicListingCardImpl({ listing, priority = false }: Props) {
 
   return (
     <article
+      ref={cardRef}
       dir="rtl"
       className="
         group w-[210px] shrink-0 overflow-hidden rounded-3xl border border-slate-200/70

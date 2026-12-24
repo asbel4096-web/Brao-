@@ -1,8 +1,9 @@
 "use client";
 
+import { useImpression } from "@/components/analytics/impression";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
-import { memo } from "react";
+import { memo, useRef } from "react";
 import { Eye, MapPin, Star, Rocket, Crown, Gauge, Bookmark, Zap, Calendar } from "lucide-react";
 import type { Listing } from "@/lib/types";
 import { formatPrice, formatNumber, isListingFeatured } from "@/lib/utils";
@@ -27,6 +28,8 @@ interface Props {
  * - في وضع showStats: سطر إحصاءات (مشاهدات + حفظ).
  */
 function CompactListingCardImpl({ listing, showStats = false, priority = false }: Props) {
+  const cardRef = useRef<HTMLElement>(null);
+  useImpression(cardRef, listing.id);
   const img = listing.images?.[0] || FALLBACK;
   const isFallback = !listing.images?.length;
   const href = `/listings/${listing.id}`;
@@ -57,6 +60,7 @@ function CompactListingCardImpl({ listing, showStats = false, priority = false }
 
   return (
     <article
+      ref={cardRef}
       dir="rtl"
       className="
         group w-[210px] shrink-0 overflow-hidden rounded-3xl border border-slate-200/70
