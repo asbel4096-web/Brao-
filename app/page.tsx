@@ -8,7 +8,7 @@ import { ExploreCategories } from "@/components/explore-categories";
 import { FeaturedNearYou } from "@/components/featured-near-you";
 import { FridayMarketBanner } from "@/components/friday-market/friday-market-banner";
 import { HomepageBannersCarousel } from "@/components/homepage-banners-carousel";
-import { DynamicCategorySections } from "@/components/home-sections/dynamic-category-sections";
+import { DynamicCategorySections, LatestCarsSection } from "@/components/home-sections/dynamic-category-sections";
 import { MostSavedSection } from "@/components/most-saved-section";
 import { MostViewedSection } from "@/components/most-viewed-section";
 import { PlatformStats } from "@/components/platform-stats";
@@ -28,6 +28,7 @@ import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
  * منطق القمع (Funnel): بانر(أدمن) ← بحث ← تصفّح ← تفاعل ← اكتشاف ← ثقة ← خدمات ← عمق.
  *   0. Banners            — بانر إعلاني يتحكم به الأدمن (أعلى الصفحة، إظهار/إخفاء)
  *   1. SearchHero          — هيرو + بحث + فئات سريعة (نقطة الدخول)
+ *      LatestCars          — أحدث السيارات (إعلانات حقيقية قبل التمرير)
  *   2. ExploreCategories   — شبكة الأقسام (تنقّل أساسي)
  *   3. StoriesRow          — قصص المعارض (تفاعل)
  *   4. SponsoredSpotlight  — إعلان ممول (بارز)
@@ -38,7 +39,7 @@ import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
  *  10. MostSaved           — الأكثر حفظاً
  *  11. VerifiedDealers     — المعارض الموثّقة (ثقة)
  *  12. TowTrucksCTA        — خدمة الساحبات
- *  13. DynamicCategories   — أحدث الإعلانات لكل قسم (تصفّح عميق)
+ *  13. DynamicCategories   — أحدث الإعلانات لبقية الأقسام (تصفّح عميق)
  *  14. PlatformStats       — إحصائيات المنصّة (مصداقية)
  *      ← CTASection + SiteFooter
  *
@@ -71,6 +72,9 @@ export default function HomePage() {
 
       {/* ===== 1. البحث + الهيرو + الفئات السريعة ===== */}
       <SearchHero />
+
+      {/* ===== أحدث السيارات — أول ما يراه الزائر بعد البحث ===== */}
+      {mounted && <LatestCarsSection />}
 
       {/* ===== 🛒 سوق الجمعة — بانر كبير قبل الأقسام (يظهر عند تفعيل الميزة) ===== */}
       {mounted && <FridayMarketBanner />}

@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase";
 import type { Listing } from "@/lib/types";
 import { DynamicListingCard } from "@/components/cards/dynamic-listing-card";
 import { resolveCategorySlug } from "@/lib/categories";
+import { rowsAtTop, rowsBelow } from "@/lib/home-rows";
 import { isCategoryVisible } from "@/lib/category-settings";
 import { useCategorySettings } from "@/hooks/useCategorySettings";
 
@@ -82,81 +83,106 @@ function toMs(v: any): number {
   return v?.toMillis?.() || 0;
 }
 
+/** قراءة واحدة يتشاركها صف السيارات أعلى الصفحة وبقية الأقسام أسفلها. */
+let inflight: Promise<Group[]> | null = null;
+
+function loadGroups(): Promise<Group[]> {
+  // كاش جلسة
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Date.now() - parsed.ts < CACHE_TTL) {
+        return Promise.resolve(parsed.groups as Group[]);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  inflight ??= fetchGroups().finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+async function fetchGroups(): Promise<Group[]> {
+  try {
+    // استعلام واحد: أحدث الإعلانات المعتمدة (فهرس createdAt الموجود).
+    const snap = await getDocs(
+      query(
+        collection(db, "listings"),
+        where("status", "==", "approved"),
+        orderBy("createdAt", "desc"),
+        limit(WINDOW)
+      )
+    );
+    const all: Listing[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as any),
+    }));
+
+    // تجميع حسب الفئة (الترتيب محفوظ = الأحدث أولاً).
+    const map = new Map<string, Listing[]>();
+    for (const l of all) {
+      const cat = (l as any).category;
+      if (!cat) continue;
+      const arr = map.get(cat);
+      if (arr) arr.push(l);
+      else map.set(cat, [l]);
+    }
+
+    const grps: Group[] = Array.from(map.entries()).map(([name, list]) => ({
+      name,
+      items: list.slice(0, PER_SECTION),
+      count: list.length,
+      latest: toMs((list[0] as any)?.createdAt),
+    }));
+
+    // ترتيب: الأكثر إعلانات أولاً، ثم الأحدث نشراً.
+    grps.sort((a, b) => b.count - a.count || b.latest - a.latest);
+
+    try {
+      sessionStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ ts: Date.now(), groups: grps })
+      );
+    } catch {
+      /* ignore */
+    }
+    return grps;
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn("[dynamic-sections] fetch failed:", (err as any)?.code);
+    return [];
+  }
+}
+
+/** «أحدث السيارات» — أول ما يراه الزائر بعد البحث. */
+export function LatestCarsSection() {
+  return <CategoryRows pick={rowsAtTop} skeletons={1} eager />;
+}
+
+/** بقية الفئات — تصفّح عميق أسفل الصفحة. */
 export function DynamicCategorySections() {
+  return <CategoryRows pick={rowsBelow} skeletons={2} />;
+}
+
+interface RowsProps {
+  pick: (groups: Group[]) => Group[];
+  skeletons: number;
+  /** يرسم البطاقات فوراً (الصف أعلى الصفحة). */
+  eager?: boolean;
+}
+
+function CategoryRows({ pick, skeletons, eager = false }: RowsProps) {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const settings = useCategorySettings();
 
   useEffect(() => {
-    // كاش جلسة
-    try {
-      const raw = sessionStorage.getItem(CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Date.now() - parsed.ts < CACHE_TTL) {
-          setGroups(parsed.groups as Group[]);
-          return;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-
     let cancelled = false;
-    void (async () => {
-      try {
-        // استعلام واحد: أحدث الإعلانات المعتمدة (فهرس createdAt الموجود).
-        const snap = await getDocs(
-          query(
-            collection(db, "listings"),
-            where("status", "==", "approved"),
-            orderBy("createdAt", "desc"),
-            limit(WINDOW)
-          )
-        );
-        if (cancelled) return;
-
-        const all: Listing[] = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as any),
-        }));
-
-        // تجميع حسب الفئة (الترتيب محفوظ = الأحدث أولاً).
-        const map = new Map<string, Listing[]>();
-        for (const l of all) {
-          const cat = (l as any).category;
-          if (!cat) continue;
-          const arr = map.get(cat);
-          if (arr) arr.push(l);
-          else map.set(cat, [l]);
-        }
-
-        const grps: Group[] = Array.from(map.entries()).map(
-          ([name, list]) => ({
-            name,
-            items: list.slice(0, PER_SECTION),
-            count: list.length,
-            latest: toMs((list[0] as any)?.createdAt),
-          })
-        );
-
-        // ترتيب: الأكثر إعلانات أولاً، ثم الأحدث نشراً.
-        grps.sort((a, b) => b.count - a.count || b.latest - a.latest);
-
-        setGroups(grps);
-        try {
-          sessionStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({ ts: Date.now(), groups: grps })
-          );
-        } catch {
-          /* ignore */
-        }
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.warn("[dynamic-sections] fetch failed:", (err as any)?.code);
-        if (!cancelled) setGroups([]);
-      }
-    })();
+    void loadGroups().then((all) => {
+      if (!cancelled) setGroups(all);
+    });
     return () => {
       cancelled = true;
     };
@@ -166,7 +192,7 @@ export function DynamicCategorySections() {
   if (groups === null) {
     return (
       <>
-        {[0, 1].map((s) => (
+        {Array.from({ length: skeletons }, (_, s) => (
           <section key={s} className="py-4 sm:py-5">
             <div className="container">
               <div className="mb-3 h-6 w-40 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
@@ -187,15 +213,15 @@ export function DynamicCategorySections() {
 
   // الأقسام التي أخفاها الأدمن لا تظهر في الرئيسية (الإعلانات القديمة ببقاء الرابط المباشر).
   // فئة غير معروفة في التصنيف (قديمة) تبقى ظاهرة كما كانت.
-  const shown = groups.filter(
+  const shown = pick(groups).filter(
     (g) => !resolveCategorySlug(g.name) || isCategoryVisible(g.name, settings)
   );
   if (shown.length === 0) return null;
 
   return (
     <>
-      {shown.map((g, idx) => (
-        <CategorySection key={g.name} group={g} eager={idx === 0} />
+      {shown.map((g) => (
+        <CategorySection key={g.name} group={g} eager={eager} />
       ))}
     </>
   );

@@ -22,6 +22,7 @@
     "lib/listing-payload.ts",
     "lib/category-settings.ts",
     "tests/categories/taxonomy.test.ts",
+    "tests/categories/home-rows.test.ts",
     "tests/categories/add-listing-payload.test.ts",
     "lib/listings-query.ts",
     "lib/category-mapping.ts",
