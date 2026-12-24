@@ -28,7 +28,6 @@ import { db, auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
-import { createNotification } from "@/lib/notifications";
 
 const REJECT_REASONS = [
   "صور غير واضحة أو غير حقيقية",
@@ -85,6 +84,7 @@ export default function ModerationQueuePage() {
     setSelected(allSelected ? new Set() : new Set(items.map((i) => i.id)));
   }
 
+  // The seller is notified by the onListingStatus Cloud Function (it covers the app too, with the reason).
   async function approveOne(it: any) {
     await updateDoc(doc(db, "listings", it.id), {
       status: "approved",
@@ -92,13 +92,6 @@ export default function ModerationQueuePage() {
       updatedAt: serverTimestamp(),
     });
     if (it.ownerId) {
-      await createNotification({
-        userId: it.ownerId,
-        type: "listing_approved",
-        title: "تم اعتماد إعلانك",
-        body: `تمت الموافقة على: ${it.title}`,
-        link: `/listings/${it.id}`,
-      });
       try {
         const idToken = await auth.currentUser?.getIdToken();
         await fetch("/api/wallet/referrals/claim", {
@@ -121,15 +114,6 @@ export default function ModerationQueuePage() {
       rejectionReason: why || "",
       updatedAt: serverTimestamp(),
     });
-    if (it.ownerId) {
-      await createNotification({
-        userId: it.ownerId,
-        type: "listing_rejected",
-        title: "تم رفض إعلانك",
-        body: `${it.title}${why ? ` — السبب: ${why}` : ""}`,
-        link: `/my-listings/${it.id}/edit`,
-      });
-    }
   }
 
   async function runApprove(list: any[]) {

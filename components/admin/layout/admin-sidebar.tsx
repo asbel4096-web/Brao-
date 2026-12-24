@@ -36,6 +36,7 @@ import {
   ChevronRight,
   Gavel,
   BadgeCheck,
+  Bell,
   type LucideIcon,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
@@ -76,6 +77,12 @@ const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: "/admin", label: "اللوحة", Icon: LayoutDashboard },
       { href: "/admin/today", label: "اليوم", Icon: Sun },
+      {
+        href: "/admin/notifications",
+        label: "إشعارات الإدارة",
+        Icon: Bell,
+        permission: "listings.approve",
+      },
       {
         href: "/admin/analytics",
         label: "التحليلات",

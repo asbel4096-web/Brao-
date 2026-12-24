@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc,
 } from "firebase/firestore";
 import { CheckCircle, XCircle, Trash2, ExternalLink, X, ThumbsUp, MessageSquare, Eye, Gavel } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
-import { createNotification } from "@/lib/notifications";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { formatPrice, timeAgo } from "@/lib/utils";
@@ -30,6 +30,8 @@ import {
 } from "@/lib/moderation/content";
 
 function AdminListingsPageContent() {
+  // ?id= shows one listing (opened from its admin notification).
+  const onlyId = useSearchParams().get("id");
   const toast = useToast();
   const confirm = useConfirm();
   const [items, setItems] = useState<any[]>([]);
@@ -55,7 +57,9 @@ function AdminListingsPageContent() {
   const byStatus = filter === "all" ? items : items.filter((i) => i.status === filter);
   const byCategory = catFilter ? byStatus.filter((i) => resolveCategoryName(i.category) === catFilter) : byStatus;
   const subOptions = catFilter ? subcategoriesOf(catFilter) : [];
-  const filtered = subOptions.length > 0 ? filterBySubcategory(byCategory, subFilter) : byCategory;
+  const filtered = onlyId
+    ? items.filter((i) => i.id === onlyId)
+    : subOptions.length > 0 ? filterBySubcategory(byCategory, subFilter) : byCategory;
 
   const counts = {
     all: items.length,
@@ -64,6 +68,7 @@ function AdminListingsPageContent() {
     rejected: items.filter((i) => i.status === "rejected").length,
   };
 
+  // The seller is notified by the onListingStatus Cloud Function (it covers the app too, with the reason).
   const approve = async (it: any) => {
     try {
       await updateDoc(doc(db, "listings", it.id), {
@@ -72,14 +77,6 @@ function AdminListingsPageContent() {
         updatedAt: serverTimestamp(),
       });
       if (it.ownerId) {
-        await createNotification({
-          userId: it.ownerId,
-          type: "listing_approved",
-          title: "تم اعتماد إعلانك",
-          body: `تمت الموافقة على: ${it.title}`,
-          link: `/listings/${it.id}`,
-        });
-
         // محاولة صرف مكافأة الإحالة (لو المُعلِن لديه referredBy ولم يقبض بعد).
         // الـAPI idempotent + يفحص كل الشروط داخلياً، فحتى لو استُدعي
         // عدة مرات لا يُسبّب مشكلة. الفشل هنا silent (لا يؤثر على
@@ -114,15 +111,6 @@ function AdminListingsPageContent() {
         rejectionReason: reason || "",
         updatedAt: serverTimestamp(),
       });
-      if (it.ownerId) {
-        await createNotification({
-          userId: it.ownerId,
-          type: "listing_rejected",
-          title: "تم رفض إعلانك",
-          body: `${it.title}${reason ? ` — السبب: ${reason}` : ""}`,
-          link: `/my-listings/${it.id}/edit`,
-        });
-      }
       toast.success("تم رفض الإعلان.");
       setRejectingItem(null);
     } catch (e: any) {
@@ -179,7 +167,11 @@ function AdminListingsPageContent() {
         <p className="section-subtitle">اعتمد، ارفض، أو احذف الإعلانات.</p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      {onlyId && (
+        <Link href="/admin/listings" className="btn-secondary inline-flex">عرض كل الإعلانات</Link>
+      )}
+
+      <div className={onlyId ? "hidden" : "flex gap-2 overflow-x-auto no-scrollbar pb-1"}>
         {([
           { key: "pending", label: "معلّقة" },
           { key: "approved", label: "معتمدة" },
@@ -209,7 +201,7 @@ function AdminListingsPageContent() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className={onlyId ? "hidden" : "flex flex-wrap gap-2"}>
         <select
           value={catFilter}
           onChange={(e) => {
@@ -491,7 +483,9 @@ function RejectDialog({
 export default function AdminListingsPage() {
   return (
     <AdminPermissionGate permission="listings.view" label="إدارة الإعلانات">
-      <AdminListingsPageContent />
+      <Suspense>
+        <AdminListingsPageContent />
+      </Suspense>
     </AdminPermissionGate>
   );
 }

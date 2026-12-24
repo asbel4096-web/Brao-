@@ -10,6 +10,7 @@
     "type-check": "tsc --noEmit",
     "test:listing-images": "tsc -p tsconfig.listing-images-unit.json && node --test .listing-images-unit-build/tests/listing-images/",
     "test:app-release": "tsc -p tsconfig.apprelease-unit.json && node --test .apprelease-unit-build/tests/app-release/",
+    "test:admin-notifications": "tsc -p tsconfig.adminnotif-unit.json && node --test .adminnotif-unit-build/tests/admin-notifications/",
     "test:reels": "tsc -p tsconfig.reels-unit.json && node --test tests/reels/",
     "test:wallet-admin": "tsc -p tsconfig.wallet-admin-unit.json && node --test tests/wallet/admin-finance.test.cjs",
     "test:categories": "tsc -p tsconfig.categories-unit.json && node --test .categories-unit-build/tests/categories/",

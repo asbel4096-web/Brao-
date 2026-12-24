@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, Search, ExternalLink } from "lucide-react";
+import { Bell, Menu, Search, ExternalLink } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
+import { useAdminUnreadCount } from "@/hooks/admin/use-admin-notifications";
 import { RoleBadge } from "@/components/admin/ui/role-badge";
 
 /**
@@ -24,7 +25,8 @@ interface Props {
 
 export function AdminTopbar({ onMenuClick }: Props) {
   const { profile } = useAuth();
-  const { role } = useAdminRole();
+  const { role, can } = useAdminRole();
+  const unread = useAdminUnreadCount();
 
   return (
     <header
@@ -73,6 +75,26 @@ export function AdminTopbar({ onMenuClick }: Props) {
 
       {/* مساحة فارغة على الموبايل (لا يوجد بحث) */}
       <div className="flex-1 sm:hidden" />
+
+      {can("listings.approve") && (
+        <Link
+          href="/admin/notifications"
+          prefetch={false}
+          aria-label={unread > 0 ? `إشعارات الإدارة (${unread} غير مقروء)` : "إشعارات الإدارة"}
+          className="
+            relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200
+            text-slate-600 transition hover:border-brand-300 hover:text-brand-700
+            dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-700
+          "
+        >
+          <Bell size={16} />
+          {unread > 0 && (
+            <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-black text-white">
+              {unread > 99 ? "+99" : unread}
+            </span>
+          )}
+        </Link>
+      )}
 
       {/* رابط للموقع العام */}
       <Link

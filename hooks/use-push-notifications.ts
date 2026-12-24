@@ -16,6 +16,7 @@ import {
   isIosSafariNeedsPwa,
 } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { notificationHref } from "@/lib/notification-link";
 
 /**
  * يُسجّل service worker الخاص بـFCM، ممرّراً Firebase config عبر query
@@ -188,7 +189,9 @@ export function usePushNotifications() {
           payload.notification?.body ||
           payload.data?.body ||
           "لديك إشعار جديد";
-        const link = (payload.fcmOptions as any)?.link || payload.data?.link;
+        const link =
+          notificationHref({ type: payload.data?.type, link: payload.data?.link, meta: payload.data }) ||
+          (payload.fcmOptions as any)?.link;
 
         setForegroundMessage({
           title,

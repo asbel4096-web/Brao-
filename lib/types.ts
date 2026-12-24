@@ -376,6 +376,10 @@ export type NotificationType =
   | "part_offer_accepted" // المشتري قبل عرض التاجر
   | "service_review" // F09: تقييم جديد لمقدم الخدمة — الرابط /service-providers/{uid}
   | "seller_verification" // F10: قرار طلب توثيق الحساب — الرابط /verification
+  | "admin_listing_pending" // reviewers only: a listing awaits approval (functions/src/listingReview.ts)
+  // The seller's decision, written by the onListingStatus function (اعتماد = approved, رفض = rejected)
+  | "اعتماد"
+  | "رفض"
   | "ownership_verification"; // F10: قرار إثبات ملكية السيارة — الرابط /listing/{id}
 
 /**
@@ -480,6 +484,8 @@ export interface AppNotification {
   link?: string;
   read: boolean;
   createdAt?: Timestamp | null;
+  /** Written by the Cloud Functions (listing photo, sender photo...). */
+  image?: string | null;
   meta?: Record<string, any>;
 }
 

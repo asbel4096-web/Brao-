@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { timeAgo } from "@/lib/utils";
+import { notificationHref } from "@/lib/notification-link";
 import type { AppNotification } from "@/lib/types";
 import { PushPermissionBanner } from "@/components/push-permission-banner";
 import { SponsoredSpotlight } from "@/components/sponsored-spotlight";
@@ -150,8 +151,8 @@ export default function NotificationsPage() {
                 n.type === "moderation_resume" ? CirclePlay :
                 isMaintenance ? Wrench :
                 n.type === "new_message" ? MessageCircle :
-                n.type === "listing_approved" ? Check :
-                n.type === "listing_rejected" ? X :
+                n.type === "listing_approved" || n.type === "اعتماد" ? Check :
+                n.type === "listing_rejected" || n.type === "رفض" ? X :
                 n.type === "new_follower" ? UserPlus :
                 n.type === "new_like" ? Heart :
                 n.type === "new_comment" ? MessageCircle :
@@ -174,8 +175,8 @@ export default function NotificationsPage() {
                 n.type === "moderation_restore" || n.type === "moderation_resume" ? "text-emerald-700 dark:text-emerald-300" :
                 n.type === "maintenance_overdue" ? "text-rose-700 dark:text-rose-300" :
                 isMaintenance ? "text-amber-700 dark:text-amber-300" :
-                n.type === "listing_approved" ? "text-emerald-700 dark:text-emerald-300" :
-                n.type === "listing_rejected" ? "text-rose-700 dark:text-rose-300" :
+                n.type === "listing_approved" || n.type === "اعتماد" ? "text-emerald-700 dark:text-emerald-300" :
+                n.type === "listing_rejected" || n.type === "رفض" ? "text-rose-700 dark:text-rose-300" :
                 n.type === "new_like" ? "text-rose-600 dark:text-rose-300" :
                 n.type === "new_review" ? "text-amber-600 dark:text-amber-300" :
                 n.type === "search_alert_match" ? "text-action-600 dark:text-action-300" :
@@ -190,8 +191,8 @@ export default function NotificationsPage() {
                 n.type === "moderation_restore" || n.type === "moderation_resume" ? "bg-emerald-50 dark:bg-emerald-900/30" :
                 n.type === "maintenance_overdue" ? "bg-rose-50 dark:bg-rose-900/30" :
                 isMaintenance ? "bg-amber-50 dark:bg-amber-900/30" :
-                n.type === "listing_approved" ? "bg-emerald-50 dark:bg-emerald-900/30" :
-                n.type === "listing_rejected" ? "bg-rose-50 dark:bg-rose-900/30" :
+                n.type === "listing_approved" || n.type === "اعتماد" ? "bg-emerald-50 dark:bg-emerald-900/30" :
+                n.type === "listing_rejected" || n.type === "رفض" ? "bg-rose-50 dark:bg-rose-900/30" :
                 n.type === "new_like" ? "bg-rose-50 dark:bg-rose-900/30" :
                 n.type === "new_review" ? "bg-amber-50 dark:bg-amber-900/30" :
                 n.type === "search_alert_match" ? "bg-action-50 dark:bg-action-900/30" :
@@ -238,7 +239,7 @@ export default function NotificationsPage() {
                           </span>
                         ) : n.link ? (
                           <Link
-                            href={n.link}
+                            href={notificationHref(n)}
                             onClick={() => markRead(n.id)}
                             className="btn-ghost !px-2 !py-1 !text-xs"
                           >
