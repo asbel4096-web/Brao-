@@ -42,3 +42,17 @@ test("the feed is newest first, at most 30, without heartbeats or identities", (
   const small = summarizeLive({ ...base, batches: [batches[0]] });
   assert.deepEqual(small.feed, [{ atMs: 1000, name: "login", category: "account", platform: "ios" }]);
 });
+
+test("a connection older than a day is a leftover, not a person online", () => {
+  const now = Date.UTC(2026, 11, 24, 10);
+  const live = summarizeLive({
+    ...base,
+    nowMs: now,
+    presence: {
+      gone: { a: { platform: "web", startedAt: now - 25 * 3_600_000 } },
+      here: { a: { platform: "web", startedAt: now - 60_000 }, b: { platform: "web", startedAt: now - 25 * 3_600_000 } },
+    },
+  });
+  assert.equal(live.onlineUsers, 1);
+  assert.equal(live.activeSessions, 1);
+});

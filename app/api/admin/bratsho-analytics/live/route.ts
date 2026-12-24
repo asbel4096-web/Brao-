@@ -33,6 +33,7 @@ async function collect(now: number): Promise<Live> {
 
   return summarizeLive({
     presence,
+    nowMs: now,
     staffIds: new Set(staff.docs.map((d) => d.id)),
     guests5m: guests.data().count,
     active5m: active.data().count,
