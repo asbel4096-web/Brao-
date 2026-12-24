@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
@@ -48,10 +48,13 @@ function getClient(): AnalyticsClient | null {
 
 /** يبدأ الجلسة والحضور ما دامت الصفحة ظاهرة. صفحات الإدارة لا تُتتبَّع. */
 export function AnalyticsProvider() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const tracked = !usePathname().startsWith("/admin");
   const presence = useRef<ReturnType<typeof createPresence> | null>(null);
   const uid = user?.uid ?? null;
+  const announced = useRef<string | null>(null);
+  // لا حضور حتى يؤكّد الخادم أن الجمع مُفعَّل.
+  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
     const analytics = getClient();
@@ -68,8 +71,18 @@ export function AnalyticsProvider() {
     };
   }, [tracked]);
 
+  useEffect(() => getClient()?.onEnabled(setEnabled), []);
+
+  // تغيّر الحساب يُرسل فوراً (بعد بدء الجلسة أعلاه).
   useEffect(() => {
-    if (!DATABASE_URL || !uid || !tracked) return;
+    if (loading || !tracked || uid === announced.current) return;
+    if (document.visibilityState !== "visible") return;
+    announced.current = uid;
+    void getClient()?.ping();
+  }, [uid, loading, tracked]);
+
+  useEffect(() => {
+    if (!DATABASE_URL || !uid || !tracked || !enabled) return;
     let cancelled = false;
     let onChange: (() => void) | null = null;
     // firebase/database تُحمَّل عند الحاجة فقط.
@@ -88,7 +101,7 @@ export function AnalyticsProvider() {
       if (onChange) document.removeEventListener("visibilitychange", onChange);
       presence.current?.stop();
     };
-  }, [uid, tracked]);
+  }, [uid, tracked, enabled]);
 
   return null;
 }

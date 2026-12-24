@@ -73,6 +73,15 @@ export function createAnalyticsClient(deps: ClientDeps) {
   let offline = false;
   let sending: Promise<void> | null = null;
   let keepalive = false;
+  let collecting: boolean | null = null;
+  const listeners = new Set<(enabled: boolean) => void>();
+
+  /** هل الجمع مُفعَّل على الخادم؛ المشترك المتأخر يسمع آخر قيمة. */
+  function onEnabled(listener: (enabled: boolean) => void): () => void {
+    listeners.add(listener);
+    if (collecting !== null) listener(collecting);
+    return () => void listeners.delete(listener);
+  }
 
   const persist = () => read(() => deps.session.setItem(STATE_KEY, JSON.stringify(state)), undefined);
   const activeMs = () => state.activeMs + (activeSince === null ? 0 : deps.now() - activeSince);
@@ -125,6 +134,8 @@ export function createAnalyticsClient(deps: ClientDeps) {
         const reply = await deps.send(state.pending, { keepalive });
         state.pending = null;
         offline = false;
+        collecting = reply.enabled;
+        listeners.forEach((l) => l(reply.enabled));
         if (!reply.enabled) {
           enabled = false;
           state.queue = [];
@@ -164,19 +175,29 @@ export function createAnalyticsClient(deps: ClientDeps) {
     startTimers();
   }
 
+  /** يرسل فوراً (تغيّر الحساب أو إخفاء الصفحة). */
+  async function ping(): Promise<void> {
+    track("heartbeat");
+    await flush();
+    // ربما كان إرسالٌ جارياً فبقي الحدث في الطابور.
+    if (state.queue.length && !offline) await flush();
+  }
+
   function background(): Promise<void> {
+    const wasActive = activeSince !== null;
     if (activeSince !== null) state.activeMs = activeMs();
     activeSince = null;
     state.awaySince = deps.now();
     persist();
     stopTimers();
     keepalive = true;
-    return flush().finally(() => {
+    // مدّة الجلسة لا تصل إلا مع دفعة.
+    return (wasActive ? ping() : flush()).finally(() => {
       keepalive = false;
     });
   }
 
-  return { track, flush, resume, background };
+  return { track, flush, resume, background, ping, onEnabled };
 }
 
 export type AnalyticsClient = ReturnType<typeof createAnalyticsClient>;

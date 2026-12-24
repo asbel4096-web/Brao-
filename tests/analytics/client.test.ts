@@ -190,3 +190,41 @@ test("two tabs share the install id and keep their own unsent events", async () 
   assert.deepEqual(names(one), ["login"]);
   assert.deepEqual(names(two), ["logout"]);
 });
+
+test("hiding the page sends the last part of the session", async () => {
+  const w = world();
+  const a = w.build();
+  a.resume();
+  await a.flush();
+  await w.advance(50_000);
+  await a.background();
+  assert.equal(w.sent[w.sent.length - 1].sessionSeconds, 50);
+  assert.equal(names(w)[names(w).length - 1], "heartbeat");
+});
+
+test("an account change is sent at once", async () => {
+  const w = world();
+  const a = w.build();
+  a.resume();
+  const first = a.flush();
+  await a.ping();
+  await first;
+  assert.deepEqual(names(w), ["session_start", "heartbeat"]);
+});
+
+test("subscribers hear whether collection is on, including late ones", async () => {
+  const w = world();
+  const a = w.build();
+  const early: boolean[] = [];
+  a.onEnabled((v) => early.push(v));
+  a.resume();
+  await a.flush();
+  const late: boolean[] = [];
+  const stop = a.onEnabled((v) => late.push(v));
+  stop();
+  w.reply = { enabled: false, flushSeconds: 60 };
+  a.track("login");
+  await a.flush();
+  assert.deepEqual(early, [true, false]);
+  assert.deepEqual(late, [true]);
+});
