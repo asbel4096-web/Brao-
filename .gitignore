@@ -13,3 +13,7 @@
 .adminnotif-unit-build/
 .analytics-unit-build/
 .home-unit-build/
+.whatsapp-unit-build/
+# local settings and secrets: never commit
+.env.local
+.env*.local

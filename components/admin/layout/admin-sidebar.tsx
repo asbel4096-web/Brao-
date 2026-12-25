@@ -11,6 +11,7 @@ import {
   Users,
   Shield,
   Megaphone,
+  MessageCircle,
   FileText,
   Sparkles,
   Tag,
@@ -216,6 +217,13 @@ const NAV_GROUPS: NavGroup[] = [
         label: "سجلّ البث",
         Icon: FileText,
         permission: "broadcast.send",
+      },
+      {
+        // 2026-12-25: Meta WhatsApp Cloud API (super_admin/admin, checked again on the server).
+        href: "/admin/whatsapp",
+        label: "واتساب",
+        Icon: MessageCircle,
+        permission: "settings.edit",
       },
     ],
   },

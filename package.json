@@ -27,6 +27,7 @@
     "test:part-requests": "tsc -p tsconfig.partreq-unit.json && node --test .partreq-unit-build/tests/part-requests/",
     "test:service-providers": "tsc -p tsconfig.svcprov-unit.json && node --test .svcprov-unit-build/tests/service-providers/",
     "test:seller-verification": "tsc -p tsconfig.sellerver-unit.json && node --test .sellerver-unit-build/tests/seller-verification/",
+    "test:whatsapp": "tsc -p tsconfig.whatsapp-unit.json && node --test .whatsapp-unit-build/tests/whatsapp/",
     "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/"
   },
   "dependencies": {
