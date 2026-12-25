@@ -134,7 +134,7 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
         </div>
       </Section>
 
-      <Section title="الإعدادات" hint="الرسائل لا تصل إلا لمن وافق عليها من إعدادات حسابه، وتتوقف فور كتابته «إيقاف» في واتساب.">
+      <Section title="الإعدادات" hint="الإشعارات والعروض تصل فقط لمن وافق عليها من إعدادات حسابه، وتتوقف فور كتابته «إيقاف». رمز الدخول يصل لمن يطلبه.">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
             <span className="text-sm font-black">الإرسال عبر واتساب</span>
@@ -222,7 +222,7 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
         )}
       </Section>
 
-      <Section title="إرسال عرض" hint="لمن وافق على العروض فقط، بين 9 صباحاً و9 مساءً، وبحد أقصى عرضان للشخص كل 7 أيام. يظهر العدد والتكلفة قبل الإرسال.">
+      <Section title="إرسال عرض" hint="لمن وافق على العروض فقط، بين 9 صباحاً و9 مساءً، وبحد أقصى عرضان للشخص كل 7 أيام. يظهر العدد والتكلفة قبل الإرسال. إعادة النص نفسه خلال الشهر تكمل الإرسال ولا تكرره لأحد.">
         <label className="label" htmlFor="wa-offer">نص العرض</label>
         <textarea id="wa-offer" className="input min-h-24" maxLength={200} value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="خصم على تمييز الإعلانات هذا الأسبوع" />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

@@ -6,7 +6,7 @@ import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate
 import { WhatsappDashboard, type DashboardActions } from "@/components/admin/modules/whatsapp/dashboard";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/contexts/ToastContext";
-import { usd, type Overview } from "@/lib/whatsapp/core";
+import { campaignIdFor, usd, type Overview } from "@/lib/whatsapp/core";
 import {
   whatsappCampaign, whatsappOverview, whatsappSaveSettings, whatsappSubmitTemplates, whatsappTest,
 } from "@/lib/whatsapp/callables";
@@ -58,7 +58,7 @@ function WhatsappAdmin() {
       if (s.enabled && !s.testMode && (!data?.settings.enabled || data.settings.testMode)) {
         const ok = await confirm({
           title: "بدء الإرسال للعملاء؟",
-          message: "ستصل الرسائل إلى كل من وافق عليها، وتُحتسب تكلفتها على حسابك في Meta.",
+          message: "ستصل الإشعارات والعروض لمن وافق عليها، ورمز الدخول لمن يطلبه إن كان مفعّلاً. تُحتسب تكلفتها على حسابك في Meta.",
           confirmLabel: "بدء الإرسال",
           tone: "warning",
         });
@@ -83,7 +83,7 @@ function WhatsappAdmin() {
       await load(days);
     }),
     campaign: (text) => run("campaign", async () => {
-      const campaignId = `c${Date.now().toString(36)}`;
+      const campaignId = campaignIdFor(text);
       const { size, maxCostUsd = 0 } = await whatsappCampaign({ campaignId, text, dryRun: true });
       if (size === 0) { toast.error("لا يوجد من وافق على العروض بعد."); return; }
       const ok = await confirm({
@@ -95,12 +95,18 @@ function WhatsappAdmin() {
       if (!ok) return;
       let cursor: string | undefined;
       let sent = 0;
+      let earlier = 0;
       do {
         const r = await whatsappCampaign({ campaignId, text, dryRun: false, confirmCount: size, cursor });
         sent += r.outcomes?.accepted ?? 0;
+        earlier += r.outcomes?.duplicate ?? 0;
         cursor = r.nextCursor ?? undefined;
       } while (cursor);
-      toast.success(`أُرسل العرض إلى ${sent.toLocaleString("ar-LY")} من ${size.toLocaleString("ar-LY")}.`);
+      const n = (v: number) => v.toLocaleString("ar-LY");
+      const skipped = Math.max(0, size - sent - earlier);
+      const summary = `أُرسل العرض إلى ${n(sent)} من ${n(size)}.${earlier ? ` سبق إرساله إلى ${n(earlier)}.` : ""}${skipped ? ` لم يُرسل إلى ${n(skipped)} بسبب الحدود أو التفضيلات أو خطأ.` : ""}`;
+      if (sent || earlier) toast.success(summary);
+      else toast.error(summary);
       await load(days);
     }),
   };

@@ -107,11 +107,18 @@ export function readiness(o: Pick<Overview, "meta" | "settings">): Step[] {
       ? { title: "الإرسال", detail: "متوقف", tone: "off" }
       : o.settings.testMode
         ? { title: "الإرسال", detail: "تجريبي: لحسابات الإدارة فقط", tone: "wait" }
-        : { title: "الإرسال", detail: "يعمل لكل من وافق", tone: "ok" },
+        : { title: "الإرسال", detail: "يعمل للعملاء", tone: "ok" },
   ];
 }
 
 export const usd = (n: number) => `$${n.toFixed(n > 0 && n < 1 ? 3 : 2)}`;
+
+/** One id per text and month: sending the same offer again finishes it, and never reaches a person twice. */
+export function campaignIdFor(text: string, now = new Date()): string {
+  let h = 0x811c9dc5;
+  for (const ch of text.trim()) h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193) >>> 0;
+  return `m${now.toISOString().slice(0, 7).replace("-", "")}-${h.toString(16).padStart(8, "0")}`;
+}
 
 /** Same limits as the server. Returns the message to show, or null. */
 export function noteError(note: string): string | null {

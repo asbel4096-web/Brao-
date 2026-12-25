@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KIND_LABELS, KINDS, noteError, readiness, templateStatus, usd, type Overview } from "../../lib/whatsapp/core";
+import { campaignIdFor, KIND_LABELS, KINDS, noteError, readiness, templateStatus, usd, type Overview } from "../../lib/whatsapp/core";
 
 const off = Object.fromEntries(KINDS.map((k) => [k, false])) as Overview["settings"]["kinds"];
 const base = (): Pick<Overview, "meta" | "settings"> => ({
@@ -39,6 +39,10 @@ test("a Meta error is shown with its code", () => {
 
 test("labels, statuses, amounts and the note limits", () => {
   for (const k of KINDS) assert.ok(KIND_LABELS[k].title);
+  const d = new Date("2026-12-25T10:00:00Z");
+  assert.match(campaignIdFor("عرض", d), /^m202612-[0-9a-f]{8}$/);
+  assert.equal(campaignIdFor("عرض ", d), campaignIdFor("عرض", d));
+  assert.notEqual(campaignIdFor("عرض 2", d), campaignIdFor("عرض", d));
   assert.equal(templateStatus("APPROVED").tone, "ok");
   assert.equal(templateStatus("SOMETHING_NEW").tone, "off");
   assert.deepEqual([usd(0), usd(0.004), usd(22.5)], ["$0.00", "$0.004", "$22.50"]);
