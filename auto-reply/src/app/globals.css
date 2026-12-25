@@ -1,0 +1,33 @@
+@import "@fontsource-variable/readex-pro/index.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-[15px] leading-7 text-ink antialiased; font-weight: 350; }
+  h1 { @apply text-[1.75rem] font-semibold leading-tight; }
+  h2 { @apply text-lg font-semibold leading-snug; }
+  h3 { @apply text-[15px] font-semibold leading-snug; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-royal-600; }
+  .on-blue :focus-visible { outline-color: #fff; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}
+
+@layer components {
+  .control { @apply h-11 w-full rounded-lg border border-[#8a91a3] bg-white px-3 text-[15px] text-ink placeholder:text-ink-faint disabled:bg-[#f3f4f8] disabled:text-ink-soft; }
+  textarea.control { @apply h-auto min-h-[5.5rem] py-2 leading-7; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* The product's one signature: an answer hangs from the comment it answers. */
+  .thread-reply { @apply relative ms-5 ps-6; }
+  .thread-reply::before {
+    content: ""; position: absolute; inset-inline-start: 0; top: -0.75rem; height: 2rem; width: 1rem;
+    border-inline-start: 2px solid #bccdfb; border-bottom: 2px solid #bccdfb; border-end-start-radius: 0.75rem;
+  }
+  .prose-legal h2 { @apply mb-2 mt-8; }
+  .prose-legal p, .prose-legal ul, .prose-legal ol { @apply mb-3; }
+  .prose-legal ul { @apply list-disc ps-6; }
+  .prose-legal ol { @apply list-decimal ps-6; }
+}

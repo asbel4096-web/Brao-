@@ -1,0 +1,50 @@
+"use client";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useSession } from "@/components/session";
+import { Tester, useSettings } from "@/components/tester";
+import { Button, Confirm, Dialog, Empty, Field, Load, PageHead, Switch, Tag, useAction } from "@/components/ui";
+import { PLACEHOLDERS } from "@/lib/automation/placeholders";
+import { useI18n } from "@/lib/i18n/client";
+import { intentL, platformL } from "@/lib/i18n/labels";
+import { ApiError, api, useApi } from "@/lib/ui/api";
+import { INTENTS, type Intent, type Rule } from "@/types";
+
+type Row = Rule & { id: string };
+type Form = Omit<Rule, "tenantId">;
+const NEW: Form = { name: "", enabled: true, priority: 50, match: "partial", keywords: [], intent: "unknown", action: "reply", reply: "", accountIds: [], postIds: [] };
+const only = (r: Form): Form => ({ name: r.name, enabled: r.enabled, priority: r.priority, match: r.match, keywords: r.keywords, intent: r.intent, action: r.action, reply: r.reply, accountIds: r.accountIds, postIds: r.postIds });
+
+export default function RulesPage() {
+  const { t, pick, n } = useI18n(), { base, can, overview } = useSession(), q = useApi<{ rules: Row[] }>(`${base}/rules`), s = useSettings(), a = useAction();
+  const [edit, setEdit] = useState<{ id?: string; form: Form } | null>(null), [drop, setDrop] = useState<Row | null>(null), admin = can("tenant_admin");
+  const matchL = { exact: t("مطابقة تامة", "Exact text"), partial: t("يحتوي على كلمة", "Contains"), intent: t("نوع التعليق", "Kind of comment") }, actL = { reply: t("يرد", "Replies"), review: t("يرسل للمراجعة", "Sends to review"), ignore: t("يتجاهل", "Ignores") };
+  return <><PageHead title={t("القواعد", "Rules")} note={t("قواعدك تُقرأ أولاً، قبل الكلمات المعروفة والذكاء الاصطناعي. إذا انطبقت أكثر من قاعدة تفوز صاحبة الأولوية الأعلى.", "Your rules are read first, before the known words and AI. When several match, the highest priority wins.")}>{admin && <Button kind="primary" onClick={() => setEdit({ form: NEW })}><Plus className="size-4" aria-hidden />{t("قاعدة جديدة", "New rule")}</Button>}</PageHead>
+    <Load q={q}>{(d) => d.rules.length ? <ul className="mb-8">{d.rules.map((r) => <li key={r.id} className="border-b border-line py-4"><div className="flex flex-wrap items-center gap-2"><h3 className={r.enabled ? "" : "text-ink-faint"}>{r.name}</h3>{!r.enabled && <Tag>{t("متوقفة", "Off")}</Tag>}<Tag tone={r.action === "reply" ? "blue" : r.action === "review" ? "wait" : "plain"}>{actL[r.action]}</Tag><span className="text-sm text-ink-soft">{t("الأولوية", "Priority")} <span className="num">{n(r.priority)}</span></span>{admin && <span className="ms-auto flex gap-1"><Button small kind="quiet" aria-label={t(`تعديل ${r.name}`, `Edit ${r.name}`)} onClick={() => setEdit({ id: r.id, form: only(r) })}><Pencil className="size-4" /></Button><Button small kind="quiet" aria-label={t(`حذف ${r.name}`, `Delete ${r.name}`)} onClick={() => setDrop(r)}><Trash2 className="size-4" /></Button></span>}</div>
+      <p className="mt-1 text-sm text-ink-soft" dir="auto">{matchL[r.match]}{": "}{r.match === "intent" ? pick(intentL[r.intent]) : r.keywords.join(t("، ", ", "))}{r.accountIds.length > 0 && ` (${r.accountIds.map((i) => overview?.accounts.find((x) => x.id === i)?.name ?? i).join(t("، ", ", "))})`}</p>
+      {r.action === "reply" && <div className="thread-reply mt-3"><p dir="auto" className="w-fit max-w-full whitespace-pre-wrap break-words rounded-xl border border-royal-200 px-4 py-2">{r.reply}</p></div>}</li>)}</ul>
+      : <div className="mb-8"><Empty title={t("لا توجد قواعد خاصة بك", "You have no rules of your own")} action={admin && <Button kind="primary" onClick={() => setEdit({ form: NEW })}>{t("أضف قاعدة", "Add a rule")}</Button>}>{t("نعرف أصلاً أسئلة السعر والتوفر والمكان والرقم باللهجة الليبية. أضف قاعدة عندما تريد رداً مختلفاً.", "Price, availability, location and phone questions in Libyan dialect are already understood. Add a rule when you want a different answer.")}</Empty></div>}</Load>
+    {s.data && <Tester ai={s.data.planAi && s.data.settings.ai.enabled && !!s.data.provider} listings={s.data.settings.listingSource === "bratsho_car"} />}
+    {edit && <Editor {...edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void q.reload(true); }} />}
+    {drop && <Confirm danger title={t(`حذف «${drop.name}»؟`, `Delete “${drop.name}”?`)} yes={t("حذف القاعدة", "Delete rule")} onClose={() => setDrop(null)} onYes={async () => { await a.run(() => api(`${base}/rules/${drop.id}`, { method: "DELETE" }), t("حُذفت القاعدة.", "Rule deleted.")); void q.reload(true); }}>{t("يتوقف عملها فوراً. الردود المنشورة لا تتغير.", "It stops working at once. Published replies do not change.")}</Confirm>}</>;
+}
+
+function Editor({ id, form, onClose, onSaved }: { id?: string; form: Form; onClose: () => void; onSaved: () => void }) {
+  const { t, pick } = useI18n(), { base, overview } = useSession(), a = useAction(), [f, setF] = useState(form), [words, setWords] = useState(form.keywords.join("\n")), [posts, setPosts] = useState(form.postIds.join("\n")), [bad, setBad] = useState<string[]>([]);
+  const lines = (s: string) => [...new Set(s.split(/[\n,،]/).map((x) => x.trim()).filter(Boolean))], has = (k: string) => bad.some((b) => b.startsWith(k));
+  const save = () => a.run(async () => { setBad([]); try { await api(`${base}/rules${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: { ...f, keywords: f.match === "intent" ? [] : lines(words), postIds: lines(posts) } }); } catch (e) { if (e instanceof ApiError) setBad(e.fields); throw e; } }, t("حُفظت القاعدة.", "Rule saved.")).then((ok) => ok && onSaved());
+  return <Dialog side title={id ? t("تعديل القاعدة", "Edit rule") : t("قاعدة جديدة", "New rule")} onClose={onClose}><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <Field label={t("اسم القاعدة", "Rule name")} error={has("name") && t("اكتب اسماً.", "Enter a name.")}>{(p) => <input {...p} required maxLength={80} className="control" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
+    <Field label={t("متى تنطبق", "When it applies")}>{(p) => <select {...p} className="control" value={f.match} onChange={(e) => setF({ ...f, match: e.target.value as Form["match"] })}><option value="partial">{t("التعليق يحتوي على إحدى الكلمات", "The comment contains one of the words")}</option><option value="exact">{t("التعليق هو هذا النص تماماً", "The comment is exactly this text")}</option><option value="intent">{t("التعليق من نوع معين", "The comment is of a certain kind")}</option></select>}</Field>
+    {f.match !== "intent" && <Field label={t("الكلمات", "Words")} hint={t("كلمة أو عبارة في كل سطر. لا فرق بين أ وا، ولا بين ة وه.", "One word or phrase per line.")} error={has("keywords") && t("أضف كلمة واحدة على الأقل.", "Add at least one word.")}>{(p) => <textarea {...p} dir="auto" className="control" rows={3} value={words} onChange={(e) => setWords(e.target.value)} />}</Field>}
+    <Field label={f.match === "intent" ? t("نوع التعليق", "Kind of comment") : t("احسبه من نوع", "Count it as")}>{(p) => <select {...p} className="control" value={f.intent} onChange={(e) => setF({ ...f, intent: e.target.value as Intent })}>{INTENTS.map((i) => <option key={i} value={i}>{pick(intentL[i])}</option>)}</select>}</Field>
+    <Field label={t("ماذا يحدث", "What happens")}>{(p) => <select {...p} className="control" value={f.action} onChange={(e) => setF({ ...f, action: e.target.value as Form["action"] })}><option value="reply">{t("الرد بهذا النص", "Reply with this text")}</option><option value="review">{t("إرسال للمراجعة", "Send to review")}</option><option value="ignore">{t("تجاهل التعليق", "Ignore the comment")}</option></select>}</Field>
+    {f.action !== "ignore" && <Field label={f.action === "reply" ? t("نص الرد", "Reply text") : t("رد مقترح (اختياري)", "Suggested reply (optional)")} error={has("reply") && t("اكتب الرد، واستخدم الرموز المذكورة فقط.", "Write the reply and use only the listed placeholders.")} hint={t("الرموز تتبدل بالمعلومة المؤكدة. إذا كانت المعلومة ناقصة ينتظر الرد مراجعتك.", "Placeholders are replaced with verified facts. If a fact is missing, the reply waits for you.")}>{(p) => <textarea {...p} dir="auto" className="control" rows={4} maxLength={500} value={f.reply} onChange={(e) => setF({ ...f, reply: e.target.value })} />}</Field>}
+    {f.action !== "ignore" && <div className="flex flex-wrap gap-1.5" dir="ltr">{PLACEHOLDERS.map((x) => <button key={x} type="button" className="rounded-md bg-royal-50 px-2 text-sm leading-7 text-royal-700 hover:bg-royal-100" onClick={() => setF({ ...f, reply: `${f.reply}{${x}}` })}>{`{${x}}`}</button>)}</div>}
+    <Field label={t("الأولوية (0 إلى 100)", "Priority (0 to 100)")}>{(p) => <input {...p} type="number" min={0} max={100} required className="control" value={f.priority} onChange={(e) => setF({ ...f, priority: Math.round(Number(e.target.value)) })} />}</Field>
+    {(overview?.accounts.length ?? 0) > 0 && <fieldset><legend className="mb-1 text-sm font-medium">{t("الحسابات (اتركها فارغة لكل الحسابات)", "Accounts (leave empty for all)")}</legend>{overview!.accounts.map((x) => <label key={x.id} className="flex items-center gap-2 py-1"><input type="checkbox" className="size-4" checked={f.accountIds.includes(x.id)} onChange={(e) => setF({ ...f, accountIds: e.target.checked ? [...f.accountIds, x.id] : f.accountIds.filter((i) => i !== x.id) })} />{x.name} ({pick(platformL[x.platform])})</label>)}</fieldset>}
+    <Field label={t("أرقام منشورات محددة (اختياري)", "Specific post IDs (optional)")} error={has("postIds") && t("رقم المنشور حروف انجليزية وأرقام فقط.", "Post IDs contain only letters, digits, - and _.")}>{(p) => <textarea {...p} dir="ltr" className="control" rows={2} value={posts} onChange={(e) => setPosts(e.target.value)} />}</Field>
+    <Switch checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label={t("القاعدة تعمل", "Rule is on")} />
+    <Button type="submit" kind="primary" busy={a.busy}>{t("حفظ القاعدة", "Save rule")}</Button>
+  </form></Dialog>;
+}
