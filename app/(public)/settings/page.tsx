@@ -29,6 +29,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { PushPermissionBanner } from "@/components/push-permission-banner";
+import { WhatsappConsent } from "@/components/settings/whatsapp-consent";
 import { CredentialsManager } from "@/components/settings/credentials-manager";
 
 const APP_VERSION = "2.0.0";
@@ -125,6 +126,8 @@ export default function SettingsPage() {
           <LinkRow icon={Bell} title="الإشعارات" desc="استعرض وأدر إشعاراتك" href="/notifications" />
           <LinkRow icon={Car} title="تنبيهات سياراتي" desc="نبّهني عند توفّر سيارة" href="/alerts" />
         </Group>
+
+        <WhatsappConsent title="واتساب" />
 
         {/* الحساب والأمان */}
         <Group title="الحساب والأمان">
