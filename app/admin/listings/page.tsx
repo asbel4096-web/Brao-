@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc,
 } from "firebase/firestore";
-import { CheckCircle, XCircle, Trash2, ExternalLink, X, ThumbsUp, MessageSquare, Eye, Gavel } from "lucide-react";
+import { CheckCircle, XCircle, Trash2, ExternalLink, X, ThumbsUp, MessageSquare, Eye, Gavel, HelpCircle } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/subcategories";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
+import { ListingInfoDialog } from "@/components/admin/modules/whatsapp/listing-info-dialog";
 import { ModerationActionDialog } from "@/components/admin/modules/content/moderation-action-dialog";
 import {
   MODERATED_LOCK_MESSAGE,
@@ -40,6 +41,7 @@ function AdminListingsPageContent() {
   const [catFilter, setCatFilter] = useState("");
   const [subFilter, setSubFilter] = useState("");
   const [rejectingItem, setRejectingItem] = useState<any | null>(null);
+  const [infoItem, setInfoItem] = useState<any | null>(null);
   // 2026-11-21: «حذف (قابل للاستعادة)» مع السبب عبر moderateContent.
   const [moderatingItem, setModeratingItem] = useState<any | null>(null);
   const { can } = useAdminRole();
@@ -324,6 +326,11 @@ function AdminListingsPageContent() {
                         <XCircle size={14} /> رفض
                       </button>
                     )}
+                    {canModerate && !modState && it.status === "pending" && (
+                      <button onClick={() => setInfoItem(it)} className="btn-secondary !py-2 !px-3 !text-xs">
+                        <HelpCircle size={14} /> طلب معلومات
+                      </button>
+                    )}
                     {canModerate && modState !== "removed" && (
                       <button
                         onClick={() => setModeratingItem(it)}
@@ -371,6 +378,8 @@ function AdminListingsPageContent() {
           onSubmit={submitRejection}
         />
       )}
+
+      {infoItem && <ListingInfoDialog listing={infoItem} onClose={() => setInfoItem(null)} />}
 
       {moderatingItem && (
         <ModerationActionDialog
