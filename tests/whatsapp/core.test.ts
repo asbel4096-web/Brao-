@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { campaignIdFor, KIND_LABELS, KINDS, noteError, readiness, templateStatus, usd, type Overview } from "../../lib/whatsapp/core";
+import { campaignIdFor, KIND_LABELS, KINDS, noteError, readiness, templateStatus, testPhone, usd, type Overview } from "../../lib/whatsapp/core";
 
 const off = Object.fromEntries(KINDS.map((k) => [k, false])) as Overview["settings"]["kinds"];
 const base = (): Pick<Overview, "meta" | "settings"> => ({
@@ -48,4 +48,9 @@ test("labels, statuses, amounts and the note limits", () => {
   assert.deepEqual([usd(0), usd(0.004), usd(22.5)], ["$0.00", "$0.004", "$22.50"]);
   assert.ok(noteError("abc") && noteError("x".repeat(201)));
   assert.equal(noteError("صورة العداد"), null);
+});
+
+test("test number: Libyan mobiles only, in any usual spelling", () => {
+  for (const ok of ["0910000001", "910000001", "+218 91 000 0001", "00218910000001", "٠٩١٠٠٠٠٠٠١"]) assert.equal(testPhone(ok), "0910000001");
+  for (const bad of ["", "091", "0610000001", "+201000000000", "09100000011"]) assert.equal(testPhone(bad), null);
 });

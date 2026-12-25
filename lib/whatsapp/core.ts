@@ -120,6 +120,13 @@ export function campaignIdFor(text: string, now = new Date()): string {
   return `m${now.toISOString().slice(0, 7).replace("-", "")}-${h.toString(16).padStart(8, "0")}`;
 }
 
+/** Same rule as the server: Libyan mobile 091 to 094, in Arabic or Latin digits. Null when it is not one. */
+export function testPhone(input: string): string | null {
+  let d = input.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/\D/g, "");
+  d = d.replace(/^00/, "").replace(/^218/, "").replace(/^0/, "");
+  return /^9[1-4]\d{7}$/.test(d) ? `0${d}` : null;
+}
+
 /** Same limits as the server. Returns the message to show, or null. */
 export function noteError(note: string): string | null {
   const n = note.trim().length;

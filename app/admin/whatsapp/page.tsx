@@ -70,8 +70,8 @@ function WhatsappAdmin() {
         toast.success("حُفظت الإعدادات.");
       });
     },
-    test: (kind) => run(`test:${kind}`, async () => {
-      const r = await whatsappTest({ kind });
+    test: (kind, testPhone) => run(`test:${kind}`, async () => {
+      const r = await whatsappTest(testPhone ? { kind, testPhone } : { kind });
       if (r.status === "accepted") toast.success(`قبلت Meta الرسالة إلى ${r.phone}. تأكّد من وصولها.`);
       else toast.error(TEST_RESULT[r.status] ?? "تعذّر الإرسال.");
     }),

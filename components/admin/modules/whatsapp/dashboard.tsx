@@ -3,16 +3,18 @@
 import { useEffect, useState } from "react";
 import { Check, Clock, Minus, RefreshCw, Send, X } from "lucide-react";
 import {
-  CATEGORY_LABELS, failureReason, KIND_LABELS, KINDS, readiness, templateStatus, usd,
+  CATEGORY_LABELS, failureReason, KIND_LABELS, KINDS, readiness, templateStatus, testPhone, usd,
   type Kind, type Overview, type Settings, type Tone,
 } from "@/lib/whatsapp/core";
+import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { Switch } from "./switch";
 
 export interface DashboardActions {
   refresh: () => void;
   setDays: (d: number) => void;
   save: (s: Settings) => Promise<void>;
-  test: (k: Kind) => Promise<void>;
+  /** Without a number, the test goes to the admin's own verified phone. */
+  test: (k: Kind, testPhone?: string) => Promise<void>;
   submitTemplates: () => Promise<void>;
   /** Asks the server for the audience, confirms with the admin, then sends. */
   campaign: (text: string) => Promise<void>;
@@ -46,10 +48,15 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
   const { meta, stats, failures } = data;
   const [draft, setDraft] = useState<Settings>(data.settings);
   const [offer, setOffer] = useState("");
+  const [typed, setTyped] = useState("");
+  const { role } = useAdminRole();
   useEffect(() => setDraft(data.settings), [data.settings]);
 
   const changed = JSON.stringify(draft) !== JSON.stringify(data.settings);
   const connected = !!meta.phone;
+  // Saved test mode, not the draft: the server checks the saved one.
+  const canType = role === "super_admin" && data.settings.testMode;
+  const target = canType && typed.trim() ? testPhone(typed) : undefined; // null = typed but not valid
   const n = (v: number) => v.toLocaleString("ar-LY");
 
   return (
@@ -169,13 +176,25 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
 
       <Section
         title="القوالب"
-        hint="زر التجربة يرسل القالب إلى رقمك الموثّق أنت فقط، ولا يعمل إلا مع قالب معتمد."
+        hint="زر التجربة يعمل مع القوالب المعتمدة فقط، ويرسل إلى رقمك الموثّق أو إلى رقم التجربة."
         action={
           <button type="button" className="btn-secondary !py-2.5" disabled={!!busy || !connected || !meta.templates.some((t) => t.status === "NOT_SUBMITTED")} onClick={actions.submitTemplates}>
             {busy === "templates" ? "جارٍ الإرسال…" : "إرسال القوالب الناقصة للمراجعة"}
           </button>
         }
       >
+        {canType && meta.templates.length > 0 && (
+          <div className="mb-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
+            <label className="label" htmlFor="wa-test-phone">رقم التجربة</label>
+            <input id="wa-test-phone" type="tel" inputMode="tel" dir="ltr" maxLength={20} autoComplete="off" className="input max-w-xs text-right" placeholder="0912345678"
+              value={typed} onChange={(e) => setTyped(e.target.value)} aria-invalid={target === null} aria-describedby="wa-test-hint" />
+            <p id="wa-test-hint" className={`mt-2 text-xs ${target === null ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"}`}>
+              {target === null
+                ? "اكتب رقماً ليبياً صحيحاً مثل 0912345678."
+                : "اكتب رقماً تملكه أنت. ما دام المتصل هو رقم Meta التجريبي، يجب أن يكون مضافاً إلى أرقام التجربة في Meta. اتركه فارغاً للإرسال إلى رقم حسابك."}
+            </p>
+          </div>
+        )}
         {meta.templates.length === 0 ? (
           <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">تظهر القوالب بعد إكمال بيانات الربط.</p>
         ) : (
@@ -192,8 +211,8 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
                     {moved && <p className="mt-1 text-xs text-amber-700">نقلته Meta إلى تصنيف {t.metaCategory}، وقد يتغيّر سعره.</p>}
                   </div>
                   <span className={BADGE[s.tone]}>{s.label}</span>
-                  <button type="button" className="btn-secondary !px-3 !py-2 !text-xs" disabled={!!busy || t.status !== "APPROVED"} onClick={() => actions.test(t.kind)}>
-                    <Send size={13} /> {busy === `test:${t.kind}` ? "جارٍ الإرسال…" : "تجربة على رقمي"}
+                  <button type="button" className="btn-secondary !px-3 !py-2 !text-xs" disabled={!!busy || t.status !== "APPROVED" || target === null} onClick={() => actions.test(t.kind, target ?? undefined)}>
+                    <Send size={13} /> {busy === `test:${t.kind}` ? "جارٍ الإرسال…" : target ? "إرسال تجربة" : "تجربة على رقمي"}
                   </button>
                 </li>
               );

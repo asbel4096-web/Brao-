@@ -8,7 +8,7 @@ const call = <I, O>(name: string) => async (input: I): Promise<O> =>
 
 export const whatsappOverview = call<{ days: number }, Overview>("adminWhatsappOverview");
 export const whatsappSaveSettings = call<Settings, { ok: true; settings: Settings }>("adminWhatsappSaveSettings");
-export const whatsappTest = call<{ kind: Kind }, { status: string; phone: string }>("adminWhatsappTest");
+export const whatsappTest = call<{ kind: Kind; testPhone?: string }, { status: string; phone: string }>("adminWhatsappTest");
 export const whatsappSubmitTemplates =
   call<Record<string, never>, { results: { name: string; result: string }[] }>("adminWhatsappSubmitTemplates");
 
