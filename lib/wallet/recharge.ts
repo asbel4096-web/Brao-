@@ -67,6 +67,11 @@ const SETTLED: ReadonlySet<string> = new Set<RechargeReason>([
   "invalid", "used", "used_by_you", "disabled", "expired", "own_batch", "amount_changed", "key_reused",
 ]);
 
+/** The card or its PIN is the problem, so the field is marked wrong. */
+const ABOUT_CARD: ReadonlySet<string> = new Set<RechargeReason>([
+  "invalid", "used", "used_by_you", "disabled", "expired", "own_batch", "amount_changed",
+]);
+
 /** Codes sent only before anything is written. Any other code does not prove that nothing was charged. */
 const REFUSED: ReadonlySet<string> = new Set([
   "invalid-argument", "unauthenticated", "permission-denied", "not-found", "failed-precondition",
@@ -121,6 +126,23 @@ export async function rechargeStatus(call: () => Promise<unknown>, timeoutMs = 1
   }
 }
 
+/**
+ * What /wallet/recharge shows. The switches count only until the form is shown: turning one off later
+ * must not remove a charge in progress, an unconfirmed note or a success. "unknown" shows the form
+ * too: the server checks the switch again.
+ */
+export function rechargePageView(v: {
+  formShown: boolean;
+  signedIn: boolean;
+  walletEnabled: boolean;
+  status: RechargeStatus | null;
+}): "form" | "loading" | "wallet-off" | "off" {
+  if (v.formShown && v.signedIn) return "form";
+  if (!v.walletEnabled) return "wallet-off";
+  if (v.status === null || !v.signedIn) return "loading";
+  return v.status === "off" ? "off" : "form";
+}
+
 // ============================ the page: PIN, amount, success ============================
 
 export interface RechargeState {
@@ -130,6 +152,8 @@ export interface RechargeState {
   busy: boolean;
   /** `checkWallet`: also show RECHARGE_CHECK_WALLET. */
   error: { text: string | null; checkWallet: boolean } | null;
+  /** The error is about the card or its PIN, not the account, the switch or the connection. */
+  pinInvalid: boolean;
   /** A charge was sent and its result is not known. */
   unconfirmed: boolean;
   /** From the preview, then from the charge's answer. */
@@ -139,7 +163,7 @@ export interface RechargeState {
 }
 
 const START: RechargeState = {
-  step: "pin", pin: "", busy: false, error: null, unconfirmed: false, amount: 0, balance: 0,
+  step: "pin", pin: "", busy: false, error: null, pinInvalid: false, unconfirmed: false, amount: 0, balance: 0,
 };
 
 export interface RechargeDeps {
@@ -179,6 +203,7 @@ export function createRechargeFlow({ preview, redeem, onBalanceChanged, mint = n
       step: unconfirmed ? state.step : "pin",
       unconfirmed,
       error: { text, checkWallet: unconfirmed },
+      pinInvalid: ABOUT_CARD.has(reason),
       ...(reason === "amount_changed" ? { pin: "" } : {}),
     });
     if (reason === "used_by_you") onBalanceChanged();
@@ -191,7 +216,7 @@ export function createRechargeFlow({ preview, redeem, onBalanceChanged, mint = n
     if (!next) return null;
     if (next.text !== state.pin) {
       kept = keyAfter(kept, "edit");
-      set({ pin: next.text, unconfirmed: false, error: null });
+      set({ pin: next.text, unconfirmed: false, error: null, pinInvalid: false });
     }
     return next.caret;
   }
@@ -199,7 +224,7 @@ export function createRechargeFlow({ preview, redeem, onBalanceChanged, mint = n
   async function submitPin(): Promise<void> {
     const pin = normalizePin(state.pin);
     if (!pin || state.busy || state.step !== "pin") return;
-    set({ busy: true, error: null });
+    set({ busy: true, error: null, pinInvalid: false });
     try {
       const amount = amountOf(await preview({ pin }));
       if (amount === null) throw new Error("bad preview answer");

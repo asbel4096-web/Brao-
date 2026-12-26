@@ -402,3 +402,42 @@ test("one wrapper per server function, in us-central1; slow staff functions wait
     assert.deepEqual(made.pop(), { region: "us-central1", name, timeout, input });
   }
 });
+
+// ----------------------------- what the page shows -----------------------------
+test("rechargePageView: the switches count only until the form is shown", () => {
+  const view = (over) => r.rechargePageView({ formShown: false, signedIn: true, walletEnabled: true, status: "on", ...over });
+  assert.equal(view({}), "form");
+  assert.equal(view({ status: "unknown" }), "form"); // the server checks the switch again
+  assert.equal(view({ status: null }), "loading");
+  assert.equal(view({ signedIn: false }), "loading");
+  assert.equal(view({ status: "off" }), "off");
+  assert.equal(view({ walletEnabled: false }), "wallet-off");
+  // a charge in progress, an unconfirmed note or a success stays on the page
+  for (const over of [{ walletEnabled: false }, { status: "off" }, { status: null }]) {
+    assert.equal(view({ formShown: true, ...over }), "form");
+  }
+  assert.equal(view({ formShown: true, signedIn: false }), "loading");
+});
+
+test("flow: the field is marked wrong only for an error about the card or its PIN", async () => {
+  const aboutCard = ["invalid", "used", "used_by_you", "disabled", "expired", "own_batch", "amount_changed"];
+  for (const [reason, [code, text]] of Object.entries(REASONS)) {
+    const x = setup();
+    x.flow.edit(PIN);
+    x.answers.preview.push(err(code, reason, text));
+    await x.flow.submitPin();
+    assert.equal(x.s().pinInvalid, aboutCard.includes(reason), reason);
+    x.flow.edit("1234");
+    assert.equal(x.s().pinInvalid, false, reason);
+  }
+  const x = setup();
+  x.flow.edit(PIN);
+  x.answers.preview.push(err("unavailable"));
+  await x.flow.submitPin();
+  assert.equal(x.s().pinInvalid, false);
+  x.answers.preview.push(err("invalid-argument", "invalid"));
+  await x.flow.submitPin();
+  assert.equal(x.s().pinInvalid, true);
+  await toConfirm(x); // the same PIN is accepted now
+  assert.equal(x.s().pinInvalid, false);
+});

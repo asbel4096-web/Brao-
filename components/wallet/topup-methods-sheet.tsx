@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, ChevronLeft, Clock, CreditCard, Landmark, XCircle } from "lucide-react";
 import { useRechargeStatus } from "@/hooks/wallet/use-recharge-status";
+import type { RechargeStatus } from "@/lib/wallet/recharge";
 import { useMyTopupRequests } from "@/hooks/wallet/use-topup-requests";
 import { walletGetTopupMethods } from "@/lib/wallet/user-callables";
 import {
@@ -55,7 +56,7 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
   }, [open, fetchMethods]);
 
   const [busy, setBusy] = useState(false);
-  const cardsOn = useRechargeStatus(open) === "on";
+  const cards = useRechargeStatus(open);
   const title = sent ? "تم الإرسال" : method ? method.label : "شحن الرصيد";
 
   return (
@@ -78,8 +79,8 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
         />
       ) : (
         <div className="space-y-4">
-          {cardsOn && <RechargeCardLink onClick={onClose} />}
-          <MethodsList load={load} cardsOn={cardsOn} onRetry={fetchMethods} onPick={setMethod} />
+          {cards === "on" && <RechargeCardLink onClick={onClose} />}
+          <MethodsList load={load} cards={cards} onRetry={fetchMethods} onPick={setMethod} />
           <MyRequests />
         </div>
       )}
@@ -89,17 +90,17 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
 
 function MethodsList({
   load,
-  cardsOn,
+  cards,
   onRetry,
   onPick,
 }: {
   load: Load;
-  /** «شحن ببطاقة» is shown above, so an empty list is not "unavailable". */
-  cardsOn: boolean;
+  /** While "on", «شحن ببطاقة» is shown above. Null until the answer: an empty list is not yet "unavailable". */
+  cards: RechargeStatus | null;
   onRetry: () => void;
   onPick: (m: UserTopupMethod) => void;
 }) {
-  if (load.state === "loading") {
+  if (load.state === "loading" || (load.state === "ok" && load.options.methods.length === 0 && cards === null)) {
     return (
       <div className="space-y-2">
         {[0, 1].map((i) => (
@@ -113,7 +114,7 @@ function MethodsList({
   }
   const { methods } = load.options;
   if (methods.length === 0) {
-    if (cardsOn) return null;
+    if (cards === "on") return null;
     return (
       <div className="rounded-2xl bg-slate-50 p-8 text-center dark:bg-slate-900">
         <CreditCard size={32} className="mx-auto mb-2 text-slate-300 dark:text-slate-600" />

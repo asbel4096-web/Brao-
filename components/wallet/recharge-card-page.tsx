@@ -11,6 +11,7 @@ import {
   normalizePin,
   RECHARGE_CHECK_WALLET,
   RECHARGE_OFF,
+  rechargePageView,
   type RechargeState,
 } from "@/lib/wallet/recharge";
 import { rechargeCardPreview, rechargeCardRedeem } from "@/lib/wallet/recharge-callables";
@@ -24,21 +25,28 @@ export function RechargeCardPage() {
   const { user } = useAuth();
   const { enabled: walletEnabled } = useWalletVisible();
   const status = useRechargeStatus();
+  /** The account whose form is on the page. */
+  const [formUid, setFormUid] = useState<string | null>(null);
+  const uid = user?.uid ?? null;
+  const view = rechargePageView({ formShown: uid !== null && formUid === uid, signedIn: uid !== null, walletEnabled, status });
+  useEffect(() => {
+    if (view === "form") setFormUid(uid);
+  }, [view, uid]);
 
   let content: ReactNode;
-  if (!walletEnabled) {
+  if (view === "wallet-off") {
     content = <Notice title="نظام المحفظة غير مفعَّل حالياً" text="سيكون متاحاً قريباً" href="/" link="الصفحة الرئيسية" />;
-  } else if (status === null || !user) {
+  } else if (view === "loading") {
     content = (
       <div role="status" aria-label="جارٍ التحميل" className="flex h-48 items-center justify-center">
         <Loader2 size={28} className="animate-spin text-brand-500" />
       </div>
     );
-  } else if (status === "off") {
+  } else if (view === "off") {
     content = <Notice title={RECHARGE_OFF} text="احتفظ ببطاقتك وحاول لاحقاً." href="/wallet" link="المحفظة" />;
   } else {
-    // "unknown" shows the form too: the server checks the switch again. One flow per account.
-    content = <RechargeForm key={user.uid} />;
+    // One flow per account.
+    content = <RechargeForm key={uid} />;
   }
 
   return (
@@ -135,7 +143,7 @@ function RechargeForm() {
             onChange={onPinChange}
             readOnly={s.busy}
             placeholder="0000 0000 0000 0000"
-            aria-invalid={s.error !== null && !s.unconfirmed}
+            aria-invalid={s.pinInvalid}
             aria-describedby={s.error ? "recharge-error" : undefined}
             className="mt-2.5 h-16 w-full rounded-2xl border border-slate-300 bg-slate-50 px-1 text-center font-mono text-[18px] font-bold tabular-nums text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-700 min-[360px]:text-[22px] sm:text-[26px]"
           />
@@ -239,14 +247,8 @@ function ErrorNote({ state: { error, unconfirmed } }: { state: RechargeState }) 
       <CircleAlert size={18} aria-hidden className="mt-[3px] shrink-0" />
       <div className="min-w-0 space-y-1">
         {error.text && <p>{error.text}</p>}
-        {error.checkWallet && (
-          <p>
-            {RECHARGE_CHECK_WALLET}{" "}
-            <Link href="/wallet/transactions" className="inline-block py-1 underline underline-offset-4">
-              السجل
-            </Link>
-          </p>
-        )}
+        {/* No link to the history: leaving the page would lose the PIN and the key of this charge. */}
+        {error.checkWallet && <p>{RECHARGE_CHECK_WALLET}</p>}
       </div>
     </div>
   );
