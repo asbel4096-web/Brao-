@@ -38,6 +38,17 @@ export function ownTemplate(post: PostSettings | null | undefined, account: Pick
   return account.replyTemplate?.trim() ? { text: account.replyTemplate, source: "template_account" } : null;
 }
 
+/**
+ * The one price a post of ours states next to the word itself. Null when it states none, several, or another currency.
+ * A year or a phone number is never taken for a price.
+ */
+export function writtenPrice(postText: string): string | null {
+  const t = latinDigits(postText);
+  if (/\$|دولار|يورو|€|usd|eur|قسط|تقسيط|مقدم/i.test(t)) return null;
+  const found = [...t.matchAll(/(?:سعر|price)[^\d\n]{0,25}(?<!\d)(\d{1,3}(?:[,٬.]\d{3})+|\d{4,6})(?![\d,٬.]*\d)/gi)].map((m) => m[1]!).filter((n) => !/^(19|20)\d\d$/.test(n));
+  return new Set(found.map((n) => n.replace(/\D/g, ""))).size === 1 ? found[0]! : null;
+}
+
 /** The price alone, when there is no listing for the full ready-made reply. */
 const priceMessage = (v: Values, lang: Lang) => lang === "ar"
   ? `أهلاً بك، ${v.title ? `سعر ${v.title} هو` : "السعر هو"} ${v.price} د.ل.` : `Hello, the price${v.title ? ` of ${v.title}` : ""} is ${v.price} LYD.`;
@@ -146,6 +157,8 @@ export async function decide(i: DecideInput, ai: (facts: Values, handsOff: Hands
       }
       const facts = verifiedText(i.prompt, values) + (i.postIsOurs ? ` | ${i.postText}` : "");
       if (/\d/.test(latinDigits(inbox)) && !checkReply(inbox, { listing: i.listing, verifiedText: facts, allowedDomains: domains }).length) privateReply = inbox;
+      const written = i.postIsOurs && !privateReply ? writtenPrice(i.postText) : null;
+      if (written) privateReply = lang === "ar" ? `أهلاً بك، السعر ${written}.` : `Hello, the price is ${written}.`;
     }
   }
   if (privateReply) {
