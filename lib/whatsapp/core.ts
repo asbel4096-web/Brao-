@@ -29,9 +29,11 @@ export type Meta = {
   graphVersion: string;
   phone: { number: string | null; name: string | null; quality: string | null; verification: string | null; nameStatus: string | null } | null;
   account: { name: string | null; review: string | null; businessVerification: string | null } | null;
+  /** Missing while an older function version is live. */
+  health?: { status: string; reasons: { entity: string; code: number; text: string; fix: string }[] } | null;
   webhookSubscribed: boolean | null;
   templates: TemplateRow[];
-  errors: { phone?: MetaError; account?: MetaError; webhook?: MetaError; templates?: MetaError };
+  errors: { phone?: MetaError; account?: MetaError; webhook?: MetaError; templates?: MetaError; health?: MetaError };
 };
 export type CategoryStats = {
   category: "authentication" | "utility" | "marketing";
@@ -72,6 +74,7 @@ export function failureReason(code: number): string {
     case 131042: return "مشكلة في وسيلة الدفع لدى Meta";
     case 190: return "رمز الوصول منتهٍ أو ملغى";
     case 130429: case 131056: case 80007: return "تجاوز سرعة الإرسال المسموحة";
+    case 131031: return "قفلت Meta حساب واتساب";
     case 368: return "قيّدت Meta الحساب مؤقتاً";
     default: return code ? "خطأ من Meta" : "لم يصل رد من Meta";
   }
@@ -103,7 +106,9 @@ export function readiness(o: Pick<Overview, "meta" | "settings">): Step[] {
     templates.length && approved === templates.length
       ? { title: "القوالب", detail: "كلها معتمدة", tone: "ok" }
       : { title: "القوالب", detail: templates.length ? `${approved} من ${templates.length} معتمدة` : err(errors.templates), tone: templates.length ? "wait" : errors.templates ? "bad" : "off" },
-    !o.settings.enabled
+    o.meta.health?.status === "BLOCKED"
+      ? { title: "الإرسال", detail: "تمنعه Meta حالياً", tone: "bad" }
+      : !o.settings.enabled
       ? { title: "الإرسال", detail: "متوقف", tone: "off" }
       : o.settings.testMode
         ? { title: "الإرسال", detail: "تجريبي: لحسابات الإدارة فقط", tone: "wait" }
