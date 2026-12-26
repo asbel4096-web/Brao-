@@ -53,6 +53,31 @@ workflows:
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
 
+  # Google Play. First upload the store key in Codemagic (Code signing identities > Android keystores),
+  # then remove the two # signs under environment. The key itself never goes into git.
+  auto-reply-flutter-play:
+    name: Auto Reply Flutter → Google Play bundle
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    working_directory: auto-reply/mobile
+    environment:
+      flutter: 3.44.2
+      java: 17
+      # android_signing:
+      #   - bratsho_auto_reply_upload
+    scripts:
+      - name: Check
+        script: flutter pub get && flutter analyze && flutter test
+      - name: Use the store key
+        script: |
+          set -e
+          if [ -z "$CM_KEYSTORE_PATH" ]; then echo "The store key is not set up in Codemagic yet."; exit 1; fi
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$CM_KEYSTORE_PATH" "$CM_KEYSTORE_PASSWORD" "$CM_KEY_ALIAS" "$CM_KEY_PASSWORD" > android/key.properties
+      - name: Build the bundle
+        script: flutter build appbundle --release --build-number=${PROJECT_BUILD_NUMBER:-1}
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+
   # Same identifier as auto-reply-ios: in TestFlight this build replaces the Swift one.
   auto-reply-flutter-ios:
     name: Auto Reply Flutter → TestFlight

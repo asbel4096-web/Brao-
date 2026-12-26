@@ -1,8 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The store key stays outside git, in android/key.properties. Without it the build is signed with the test key and Google Play refuses it.
+val storeKey = Properties().apply { rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "com.bratsho.autoreply"
@@ -24,11 +29,18 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (storeKey.isNotEmpty()) create("store") {
+            storeFile = file(storeKey.getProperty("storeFile"))
+            storePassword = storeKey.getProperty("storePassword")
+            keyAlias = storeKey.getProperty("keyAlias")
+            keyPassword = storeKey.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("store") ?: signingConfigs.getByName("debug")
         }
     }
 }

@@ -1,145 +1,58 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'hosts.dart';
+import 'core/app.dart';
+import 'core/theme.dart';
+import 'router.dart';
+import 'ui/widgets.dart';
 
-const blue = Color(0xFF1F47C4);
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final f in ['Inter', 'Tajawal']) {
+      yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/OFL-$f.txt'));
+    }
+  });
+  runApp(ProviderScope(retry: (_, _) => null, child: const AutoReplyApp()));
+}
 
-void main() => runApp(const AutoReplyApp());
-
-class AutoReplyApp extends StatelessWidget {
+class AutoReplyApp extends ConsumerStatefulWidget {
   const AutoReplyApp({super.key});
-
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'رد براتشو',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue),
-      scaffoldBackgroundColor: Colors.white,
-    ),
-    home: const WebScreen(),
-  );
+  ConsumerState<AutoReplyApp> createState() => _AutoReplyAppState();
 }
 
-class WebScreen extends StatefulWidget {
-  const WebScreen({super.key});
-
-  @override
-  State<WebScreen> createState() => _WebScreenState();
-}
-
-class _WebScreenState extends State<WebScreen> {
-  late final WebViewController _web;
-  bool _opened = false, _failed = false;
-  Uri _wanted = home;
-
+class _AutoReplyAppState extends ConsumerState<AutoReplyApp> {
   @override
   void initState() {
     super.initState();
-    _web = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.white)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onNavigationRequest: _decide,
-          onPageFinished: (_) => _set(() => _opened = true),
-          onWebResourceError: (e) {
-            // A picture that did not load, or a link sent to the browser, is not a failure of the page.
-            if (e.isForMainFrame != true || e.errorCode == -999 || e.errorCode == 102) return;
-            final url = Uri.tryParse(e.url ?? '');
-            _set(() {
-              _wanted = url != null && staysInside(url) ? url : home;
-              _failed = true;
-            });
-          },
-        ),
-      )
-      ..loadRequest(home);
-    // An iPhone has no back button: swiping from the edge goes back.
-    final platform = _web.platform;
-    if (platform is WebKitWebViewController) platform.setAllowsBackForwardNavigationGestures(true);
-  }
-
-  void _set(VoidCallback change) {
-    if (mounted) setState(change);
-  }
-
-  NavigationDecision _decide(NavigationRequest r) {
-    final url = Uri.tryParse(r.url);
-    // Frames inside a page follow that page's own rules.
-    if (!r.isMainFrame || r.url == 'about:blank' || (url != null && staysInside(url))) return NavigationDecision.navigate;
-    if (url != null && opensOutside(url)) launchUrl(url, mode: LaunchMode.externalApplication).ignore();
-    return NavigationDecision.prevent;
-  }
-
-  void _retry() {
-    _set(() {
-      _failed = false;
-      _opened = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final push = ref.read(pushProvider);
+      push.onOpen = (route, tenant) => ref.read(openLaterProvider).go(route, tenant);
+      push.onMessage = (title, body, route, tenant) {
+        reload(ref);
+        toast('$title. $body');
+      };
+      ref.read(appProvider.notifier).start();
     });
-    _web.loadRequest(_wanted);
   }
-
-  Future<void> _back(bool didPop, Object? _) async {
-    if (didPop) return;
-    if (!_failed && await _web.canGoBack()) {
-      await _web.goBack();
-    } else {
-      await SystemNavigator.pop();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: _back,
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: SafeArea(
-          child: Stack(
-            children: [
-              WebViewWidget(controller: _web),
-              if (_failed) OfflineView(onRetry: _retry) else if (!_opened) const Center(child: CircularProgressIndicator()),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class OfflineView extends StatelessWidget {
-  const OfflineView({super.key, required this.onRetry});
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final arabic = View.of(context).platformDispatcher.locale.languageCode != 'en';
-    return ColoredBox(
-      color: Colors.white,
-      child: Directionality(
-        textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(arabic ? 'تعذر الاتصال' : 'Could not connect', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
-                Text(arabic ? 'تأكد من الانترنت ثم حاول مرة أخرى.' : 'Check your internet, then try again.', textAlign: TextAlign.center),
-                const SizedBox(height: 20),
-                FilledButton(onPressed: onRetry, child: Text(arabic ? 'حاول مرة أخرى' : 'Try again')),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final lang = ref.watch(appProvider.select((s) => s.lang)), mode = ref.watch(appProvider.select((s) => s.mode));
+    // Texts are chosen while building, so a new language builds every screen again.
+    ref.listen(appProvider.select((s) => s.lang), (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => _buildAll(context as Element)));
+    return MaterialApp.router(
+      title: 'رد براتشو', debugShowCheckedModeBanner: false, scaffoldMessengerKey: messenger, theme: appTheme(false), darkTheme: appTheme(true), themeMode: mode, locale: Locale(lang),
+      supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: ref.watch(routerProvider),
     );
+  }
+
+  static void _buildAll(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(_buildAll);
   }
 }
