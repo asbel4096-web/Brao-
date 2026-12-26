@@ -57,6 +57,8 @@ export const env = {
   hasInstagram: () => !!(read("META_INSTAGRAM_APP_ID") && read("META_INSTAGRAM_APP_SECRET")),
   webhookSecrets: () => [read("META_APP_SECRET"), read("META_INSTAGRAM_APP_SECRET")].filter(Boolean),
   webhookVerifyToken: () => need("META_WEBHOOK_VERIFY_TOKEN"),
+  /** Set by Vercel itself once a "Protection Bypass for Automation" key exists. */
+  protectionBypass: () => read("VERCEL_AUTOMATION_BYPASS_SECRET"),
   oauthRedirect: () => read("META_OAUTH_REDIRECT_URI") || `${env.baseUrl()}/api/meta/oauth/callback`,
   workerSecret: () => need("WORKER_SECRET"),
   /** Nothing reaches Facebook or Instagram unless this is exactly "true". */
