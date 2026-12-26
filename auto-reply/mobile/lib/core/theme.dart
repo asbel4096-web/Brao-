@@ -33,10 +33,12 @@ TextStyle _s(double size, FontWeight w, double height) => TextStyle(fontSize: si
 
 ThemeData appTheme(bool dark) {
   final c = dark ? Palette.dark : Palette.light;
-  final text = TextTheme(
+  final sizes = TextTheme(
     headlineMedium: _s(24, FontWeight.w800, 34), headlineSmall: _s(20, FontWeight.w800, 28), titleLarge: _s(18, FontWeight.w800, 28), titleMedium: _s(16, FontWeight.w700, 24), titleSmall: _s(15, FontWeight.w700, 22),
     bodyLarge: _s(16, FontWeight.w500, 27), bodyMedium: _s(15, FontWeight.w500, 24), bodySmall: _s(13, FontWeight.w500, 20), labelLarge: _s(15, FontWeight.w700, 22), labelMedium: _s(12, FontWeight.w700, 18), labelSmall: _s(12, FontWeight.w500, 18),
   ).apply(bodyColor: c.ink, displayColor: c.ink);
+  // Button and bar styles replace the theme's font, so the styles they are given have to name it.
+  final text = sizes.apply(fontFamily: 'Inter', fontFamilyFallback: const ['Tajawal']);
   final radius = BorderRadius.circular(14);
   OutlineInputBorder edge(Color x, [double w = 1]) => OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: x, width: w));
   return ThemeData(
@@ -44,9 +46,9 @@ ThemeData appTheme(bool dark) {
     colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1C389C), brightness: dark ? Brightness.dark : Brightness.light, primary: c.brand, onPrimary: c.onBrand, surface: c.surface, onSurface: c.ink, error: c.bad),
     extensions: [c], fontFamily: 'Inter', fontFamilyFallback: const ['Tajawal'], textTheme: text, scaffoldBackgroundColor: c.bg, dividerColor: c.line,
     dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
-    appBarTheme: AppBarTheme(backgroundColor: c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleTextStyle: text.titleLarge!.copyWith(fontFamily: 'Inter', fontFamilyFallback: const ['Tajawal'])),
+    appBarTheme: AppBarTheme(backgroundColor: c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleTextStyle: text.titleLarge),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true, fillColor: c.surface, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13), hintStyle: TextStyle(color: c.muted), errorMaxLines: 3, helperMaxLines: 5, helperStyle: text.bodySmall!.copyWith(color: c.muted),
+      filled: true, fillColor: c.surface, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13), hintStyle: text.bodyMedium!.copyWith(color: c.muted), errorMaxLines: 3, helperMaxLines: 5, helperStyle: text.bodySmall!.copyWith(color: c.muted),
       border: edge(c.line), enabledBorder: edge(dark ? const Color(0xFF43536B) : const Color(0xFFB6C1D1)), disabledBorder: edge(c.line), focusedBorder: edge(c.brand, 2), errorBorder: edge(c.bad), focusedErrorBorder: edge(c.bad, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: text.labelLarge, disabledBackgroundColor: c.fill, disabledForegroundColor: c.muted)),
@@ -55,7 +57,7 @@ ThemeData appTheme(bool dark) {
     checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface, indicatorColor: c.soft, height: 66, surfaceTintColor: Colors.transparent,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? c.link : c.muted)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => text.labelMedium!.copyWith(fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? c.link : c.muted)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 23, color: s.contains(WidgetState.selected) ? c.link : c.muted)),
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.surface, showDragHandle: true, surfaceTintColor: Colors.transparent, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)))),
