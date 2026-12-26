@@ -12,7 +12,8 @@ export type GraphHost = "graph.facebook.com" | "graph.instagram.com";
 export type GraphErrorClass = "transient" | "auth" | "permanent" | "unknown";
 
 export class GraphError extends Error {
-  constructor(public cls: GraphErrorClass, public code: number | null, public status: number | null, message: string) { super(message); }
+  /** `detail` is Meta's own text. It may repeat what was sent, so clean it before writing it anywhere. */
+  constructor(public cls: GraphErrorClass, public code: number | null, public status: number | null, message: string, public detail = "") { super(message); }
 }
 
 // https://developers.facebook.com/docs/graph-api/guides/error-handling
@@ -63,7 +64,7 @@ export async function request<T>(url: URL | string, init: RequestInit, timeoutMs
   const err = (data as { error?: { code?: number; message?: string } } | null)?.error;
   if (!res.ok || err) {
     const code = typeof err?.code === "number" ? err.code : null;
-    throw new GraphError(classify(code, res.status), code, res.status, `Meta error ${code ?? res.status}`);
+    throw new GraphError(classify(code, res.status), code, res.status, `Meta error ${code ?? res.status}`, String(err?.message ?? ""));
   }
   if (data === null || typeof data !== "object") throw new GraphError("unknown", null, res.status, "Unreadable answer from Meta");
   return data as T;

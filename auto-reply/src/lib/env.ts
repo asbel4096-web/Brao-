@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 
 const read = (...names: string[]) => {
   for (const n of names) { const v = process.env[n]?.trim(); if (v) return v; }
@@ -56,7 +57,11 @@ export const env = {
   hasFacebook: () => !!(read("META_APP_ID") && read("META_APP_SECRET")),
   hasInstagram: () => !!(read("META_INSTAGRAM_APP_ID") && read("META_INSTAGRAM_APP_SECRET")),
   webhookSecrets: () => [read("META_APP_SECRET"), read("META_INSTAGRAM_APP_SECRET")].filter(Boolean),
-  webhookVerifyToken: () => need("META_WEBHOOK_VERIFY_TOKEN"),
+  /** Meta accepts at most 64 characters. A longer word is replaced by its SHA-256, which is exactly 64. */
+  webhookVerifyToken: () => {
+    const v = need("META_WEBHOOK_VERIFY_TOKEN");
+    return v.length <= 64 ? v : createHash("sha256").update(v).digest("hex");
+  },
   /** Set by Vercel itself once a "Protection Bypass for Automation" key exists. */
   protectionBypass: () => read("VERCEL_AUTOMATION_BYPASS_SECRET"),
   oauthRedirect: () => read("META_OAUTH_REDIRECT_URI") || `${env.baseUrl()}/api/meta/oauth/callback`,
