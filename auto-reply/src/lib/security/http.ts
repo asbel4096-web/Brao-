@@ -5,7 +5,7 @@ import { getDoc } from "@/lib/firebase/admin";
 import { ConfigError, env } from "@/lib/env";
 import { log } from "@/lib/services/log";
 import { allow } from "./rate-limit";
-import { atLeast, getActor, roleIn, type Actor } from "./session";
+import { atLeast, fromApp, getActor, roleIn, type Actor } from "./session";
 import type { Role } from "@/types";
 
 export class HttpError extends Error {
@@ -16,8 +16,9 @@ export const json = (data: unknown, status = 200) =>
 
 const MAX_BODY = 64 * 1024;
 
-/** Changes are accepted only from our own pages. */
+/** Changes are accepted only from our own pages, or from the phone app, which proves itself with a token instead of a cookie. */
 export function checkOrigin(req: NextRequest) {
+  if (fromApp(req)) return;
   const origin = req.headers.get("origin");
   if (!origin) throw new HttpError(403, "bad_origin");
   if (origin !== new URL(env.baseUrl()).origin) throw new HttpError(403, "bad_origin");
@@ -37,7 +38,7 @@ export function route<S extends z.ZodType = z.ZodType<undefined>>(o: Options<S>,
       const params = (await seg.params) ?? {};
       const write = req.method !== "GET";
       if (write) checkOrigin(req);
-      const actor = await getActor();
+      const actor = await getActor(req);
       if (!actor) throw new HttpError(401, "signed_out");
 
       let role: Role = actor.superAdmin ? "super_admin" : "viewer";

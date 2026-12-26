@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
 import { adminAuth, db, getDoc } from "@/lib/firebase/admin";
 import { env } from "@/lib/env";
 import { ROLES, type Role } from "@/types";
@@ -15,11 +16,16 @@ export async function isBanned(uid: string): Promise<boolean> {
   return u?.banned === true || u?.deleted === true;
 }
 
-export async function getActor(): Promise<Actor | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+/** The phone app has no cookies: it sends its short-lived Firebase token in this header. A browser never adds it by itself. */
+export const bearer = (req?: NextRequest) => /^Bearer ([\w.-]{20,5000})$/.exec(req?.headers.get("authorization") ?? "")?.[1] ?? null;
+export const fromApp = (req: NextRequest) => req.headers.has("authorization");
+
+export async function getActor(req?: NextRequest): Promise<Actor | null> {
+  // A request that carries the header is judged by the header alone, never by a cookie next to it.
+  const app = !!req && fromApp(req), token = app ? bearer(req) : (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
-    const d = await adminAuth().verifySessionCookie(token, true);
+    const d = app ? await adminAuth().verifyIdToken(token, true) : await adminAuth().verifySessionCookie(token, true);
     if (await isBanned(d.uid)) return null;
     return { uid: d.uid, email: d.email ?? null, emailVerified: d.email_verified === true, superAdmin: env.superAdmins().includes(d.uid) };
   } catch { return null; }

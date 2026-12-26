@@ -65,7 +65,7 @@ export async function deleteMetaUser(metaUserId: string): Promise<string> {
 /** Retention: runs from the scheduled sweep. */
 export async function purgeExpired(limit = 200): Promise<number> {
   let n = 0;
-  for (const name of ["comments", "posts", "aiCache", "rateLimits", "logs"] as Name[]) {
+  for (const name of ["comments", "posts", "aiCache", "rateLimits", "logs", "devices"] as Name[]) {
     const s = await col(name).where("expireAt", "<=", new Date()).limit(limit).get();
     if (s.empty) continue;
     const b = db().batch();

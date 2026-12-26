@@ -15,6 +15,7 @@ import { getToken, type StoredAccount } from "./accounts";
 import type { StoredComment } from "./comments";
 import { log } from "./log";
 import { getPostSettings } from "./post-settings";
+import { notify } from "./push";
 import { postContext, postDocId } from "./posts";
 import { getPrompt, getRules, getSettings, platformStopped, type Tenant } from "./tenants";
 
@@ -49,6 +50,7 @@ async function markFailed(id: string, errorClass: string) {
   if (!c || ["published", "removed", "skipped", "simulated"].includes(c.processingStatus)) return;
   await comments().doc(id).update({ processingStatus: "failed", errorClass, updatedAt: new Date() });
   await addUsage(c.tenantId, { failed: 1 });
+  await notify(c.tenantId, "failed", (await getDoc<Account>("accounts", c.accountId))?.name ?? "");
 }
 
 export async function processComment(id: string) {
@@ -103,6 +105,8 @@ export async function processComment(id: string) {
   if (!saved) return;
   await addUsage(c.tenantId, { processed: 1, ...(action === "skip" ? { skipped: 1 } : action === "review" ? { reviewed: 1 } : {}), ...(d.aiCached ? { aiCacheHits: 1 } : {}) }, { intents: d.intent });
   if (action === "publish") await publishComment(id);
+  // A comment held back by the emergency stop is not news: the person stopped publishing themself.
+  else if (action === "review" && !settings.emergencyStop) await notify(c.tenantId, "review", account.name);
 }
 
 async function close(c: StoredComment, reason: string) {
@@ -173,6 +177,7 @@ export async function publishComment(id: string) {
     await ref.update({ processingStatus: "failed", errorClass: cls, updatedAt: new Date() });
     if (cls !== "unknown") await freePlace(c);
     await addUsage(c.tenantId, { failed: 1 });
+    if (cls !== "auth") await notify(c.tenantId, "failed", account.name);
     return;
   }
   const now = new Date();
@@ -192,4 +197,7 @@ async function freePlace(c: StoredComment) {
   });
 }
 
-const needsReconnect = (a: StoredAccount) => col("accounts").doc(a.id).update({ status: "needs_reconnect", updatedAt: new Date() });
+async function needsReconnect(a: StoredAccount) {
+  await col("accounts").doc(a.id).update({ status: "needs_reconnect", updatedAt: new Date() });
+  await notify(a.tenantId, "reconnect", a.name);
+}

@@ -68,6 +68,13 @@ export const env = {
   workerSecret: () => need("WORKER_SECRET"),
   /** Nothing reaches Facebook or Instagram unless this is exactly "true". */
   publishingEnabled: () => process.env.PUBLISHING_ENABLED === "true",
+  /** Public values for the phone app. The MOBILE_FIREBASE_* ones exist once the two apps are registered in Firebase. */
+  mobileApp: () => {
+    const project = read("NEXT_PUBLIC_FIREBASE_PROJECT_ID"), sender = read("MOBILE_FIREBASE_SENDER_ID");
+    const push = (os: "ANDROID" | "IOS") => { const appId = read(`MOBILE_FIREBASE_${os}_APP_ID`), apiKey = read(`MOBILE_FIREBASE_${os}_API_KEY`); return appId && apiKey && sender && project ? { appId, apiKey, senderId: sender, projectId: project } : null; };
+    return { authKey: read("NEXT_PUBLIC_FIREBASE_API_KEY"), push: { android: push("ANDROID"), ios: push("IOS") } };
+  },
+  pushEnabled: () => !!read("MOBILE_FIREBASE_SENDER_ID"),
   superAdmins: () => read("SUPER_ADMIN_UIDS").split(",").map((s) => s.trim()).filter(Boolean),
   ai: () => ({
     provider: read("AI_PROVIDER"),

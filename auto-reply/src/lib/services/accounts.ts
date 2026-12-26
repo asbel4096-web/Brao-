@@ -7,6 +7,7 @@ import { refreshInstagramToken, subscribeInstagram, unsubscribeInstagram } from 
 import { GraphError } from "@/lib/meta/graph";
 import type { Account, Platform } from "@/types";
 import { audit, log } from "./log";
+import { notify } from "./push";
 
 export type StoredAccount = Account & { id: string };
 interface TokenDoc { tenantId: string; ciphertext: string; metaUserId: string; connection: Account["connection"]; expiresAt: Date | null; status: string }
@@ -123,7 +124,10 @@ export async function refreshTokens(limit = 20) {
       await d.ref.update({ ciphertext: encrypt(r.token, context(a.tenantId, a.id)), expiresAt: r.expiresAt, updatedAt: new Date() });
     } catch (e) {
       log.warn("token_refresh_failed", { account: a.id, error: e });
-      if (e instanceof GraphError && e.cls === "auth") await col("accounts").doc(a.id).update({ status: "needs_reconnect", updatedAt: new Date() });
+      if (e instanceof GraphError && e.cls === "auth") {
+        await col("accounts").doc(a.id).update({ status: "needs_reconnect", updatedAt: new Date() });
+        await notify(a.tenantId, "reconnect", a.name);
+      }
     }
   }
 }

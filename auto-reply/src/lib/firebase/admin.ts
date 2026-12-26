@@ -7,7 +7,7 @@ import { adminCredential, federatedClient } from "@/lib/firebase/identity";
 
 const NAME = "auto-reply";
 
-function app(): App {
+export function adminApp(): App {
   const existing = getApps().find((a) => a.name === NAME);
   if (existing) return existing;
   if (usingEmulator()) {
@@ -30,7 +30,7 @@ function openFirestore(): Firestore {
   if (id?.kind === "federated") {
     return new Firestore({ projectId: env.firebaseProject(), authClient: federatedClient(id), ignoreUndefinedProperties: true } as ConstructorParameters<typeof Firestore>[0]);
   }
-  const f = getFirestore(app());
+  const f = getFirestore(adminApp());
   try { f.settings({ ignoreUndefinedProperties: true }); } catch { /* already configured after a dev reload */ }
   return f;
 }
@@ -39,7 +39,7 @@ let cached: Firestore | null = null;
 export function db(): Firestore {
   return (cached ??= openFirestore());
 }
-export const adminAuth = () => getAuth(app());
+export const adminAuth = () => getAuth(adminApp());
 
 export const COL = {
   tenants: "autoReplyTenants", accounts: "autoReplyAccounts", tokens: "autoReplyTokens", rules: "autoReplyRules",
@@ -47,6 +47,7 @@ export const COL = {
   settings: "autoReplySettings", usage: "autoReplyUsage", plans: "autoReplyPlans",
   subscriptions: "autoReplySubscriptions", members: "autoReplyMembers",
   posts: "autoReplyPosts", postSettings: "autoReplyPostSettings", aiCache: "autoReplyAiCache", rateLimits: "autoReplyRateLimits",
+  devices: "autoReplyDevices",
 } as const;
 
 export const col = (name: keyof typeof COL) => db().collection(COL[name]);

@@ -31,7 +31,7 @@ export async function DELETE(req: NextRequest) {
   try {
     checkOrigin(req);
     if (req.nextUrl.searchParams.get("everywhere") === "1") {
-      const actor = await getActor();
+      const actor = await getActor(req);
       if (!actor) throw new HttpError(401, "signed_out");
       await adminAuth().revokeRefreshTokens(actor.uid);
     }
