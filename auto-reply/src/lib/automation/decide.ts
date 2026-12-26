@@ -76,6 +76,8 @@ export async function decide(i: DecideInput, ai: (facts: Values, handsOff: Hands
   const mayAsk = i.aiAllowed && (!post || post.useAi);
   const priceGoesPrivate = i.settings.privatePrice && !!i.canMessage && i.authorKnown && !injection && i.listing?.availability !== "sold" && (!rule || rule.action === "reply");
   let inbox = "", asked = false;
+  // A template that says the price was sent answers a price question only, and only once it is true.
+  const written = ownTemplate(post, i.account), wording = i.settings.privatePrice && written && claimsSent(written.text) ? render(written.text, values) : null;
   // An explicit choice for this post outranks the account's category table.
   const chosen = (x: Intent) => post?.enabled === true && post.intents.includes(x as PostIntent);
   let owner = "";
@@ -98,11 +100,13 @@ export async function decide(i: DecideInput, ai: (facts: Values, handsOff: Hands
     // Complaints and insults go to a person; there is nothing for AI to add. Suspicious text never reaches it.
     const hopeless = clear && (handsOff ? ["offensive_content", "spam"] : ["complaint", "offensive_content", "spam"]).includes(intent);
     // A sold car is never priced or offered, not even by the owner's template.
-    const own = sold || hopeless || injection ? null : ownTemplate(post, i.account);
+    const own = sold || hopeless || injection || wording ? null : written;
     const general = i.prompt.generalReply.trim() && !sold ? { text: i.prompt.generalReply, source: "template_general" as const } : null;
     if (clear && own) apply(own);
     else if (clear) reply = composeReply(kw.intents, i.listing, i.prompt, lang, values);
-    if (!reply && !hopeless && !injection && !(clear && own)) {
+    // The price is known and goes to the inbox: nothing is left to ask AI.
+    const settled = priceGoesPrivate && !!values.price && clear && kw.intents.every((x) => x === "price_inquiry");
+    if (!reply && !hopeless && !injection && !settled && !(clear && own)) {
       if (mayAsk) {
         asked = true;
         const r = await ai(values, handsOff && priceGoesPrivate ? { ...handsOff, privatePrice: true } : handsOff);
@@ -146,10 +150,12 @@ export async function decide(i: DecideInput, ai: (facts: Values, handsOff: Hands
   }
   if (privateReply) {
     // The owner's own wording stays when it already says that the price was sent.
-    if (!reply || reasons.length || !claimsSent(reply)) reply = PRIVATE_SENT_REPLY[lang];
+    if (!reply || reasons.length || !claimsSent(reply)) reply = wording && !checkReply(wording, { listing: i.listing, verifiedText: `${verifiedText(i.prompt, values)} | ${wording}`, allowedDomains: domains, ownerText: true }).length ? wording : PRIVATE_SENT_REPLY[lang];
     intent = "price_inquiry"; confidence = Math.max(confidence, kw.confidence); reasons.length = 0; answered = "yes";
   } else if (i.settings.privatePrice) {
-    if (reply && claimsSent(reply)) reply = invitation();
+    // The owner wants the price kept out of public replies, so a message that cannot go out does not put it there.
+    const showsPrice = !!reply && asksPrice && !rule && /\d/.test(latinDigits(reply).replaceAll(i.prompt.phone || "\n", ""));
+    if (reply && (claimsSent(reply) || showsPrice)) { reply = invitation(); reasons.splice(0, reasons.length, ...reasons.filter((r) => !r.startsWith("reply_"))); }
     // A question about the price is never left without an answer.
     if (asksPrice && answered === "nothing_to_say") answered = "yes";
   }
