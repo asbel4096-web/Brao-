@@ -16,7 +16,7 @@ Do this in the existing app `bratsho`. Replace `https://reply.example.com` with 
    | Privacy policy | `https://reply.example.com/privacy` |
    | Terms | `https://reply.example.com/terms` |
 
-5. Choose a long random verify token. Put it in `META_WEBHOOK_VERIFY_TOKEN` on the server first, then in Meta.
+5. Choose a long random verify token and put it in `META_WEBHOOK_VERIFY_TOKEN` on the server, then deploy. Nothing is typed in Meta: a platform administrator opens "Customers and plans" and presses "Register address". The server registers Page `feed` and Instagram `comments`, and leaves an address that belongs to something else alone. A token longer than 64 characters, the most Meta accepts, is sent as its SHA-256.
 6. Subscribe to `feed` for Page and `comments` for Instagram.
 7. Put the App ID and secret in the hosting settings. Instagram login has its own ID and secret.
 8. Connect one of your own Pages from the dashboard while `PUBLISHING_ENABLED` is `false`. Write a comment and check that it arrives.

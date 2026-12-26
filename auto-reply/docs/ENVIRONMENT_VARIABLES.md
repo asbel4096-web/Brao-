@@ -12,7 +12,7 @@ All go in the new Vercel project's settings, except the two marked "Function". F
 | `META_APP_SECRET` | Yes | App secret |
 | `META_INSTAGRAM_APP_ID` | | Instagram login ID; only for accounts without a Page |
 | `META_INSTAGRAM_APP_SECRET` | Yes | Its secret |
-| `META_WEBHOOK_VERIFY_TOKEN` | Yes | You choose it, then enter it in Meta |
+| `META_WEBHOOK_VERIFY_TOKEN` | Yes | You choose it; the server registers it with Meta itself |
 | `META_GRAPH_API_VERSION` | | `v27.0` |
 | `META_OAUTH_REDIRECT_URI` | | Optional; follows `APP_BASE_URL` |
 | `META_WEBHOOK_URL` | | For your records; the code does not read it |
