@@ -114,7 +114,7 @@ export function CommentList({ fixed = {}, review, empty }: { fixed?: Partial<Fil
   useEffect(() => { const p = new URLSearchParams(location.search), given = Object.fromEntries(Object.keys(EMPTY).filter((k) => p.get(k)).map((k) => [k, p.get(k)!])); if (Object.keys(given).length) { setF((x) => ({ ...x, ...given })); setShow(true); } }, []);
   useEffect(() => { const id = setTimeout(() => setF((x) => (x.q === typing ? x : { ...x, q: typing })), 350); return () => clearTimeout(id); }, [typing]);
   const qs = useMemo(() => new URLSearchParams(Object.entries({ ...f, ...fixed }).filter(([, v]) => v) as [string, string][]).toString(), [f, fixed]);
-  const q = useApi<Page>(`${base}/comments?${qs}`, 20000);
+  const q = useApi<Page>(`${base}/comments?${qs}`, 60000);
   useEffect(() => { setMore([]); setNext(undefined); }, [qs]);
   const cursor = next === undefined ? q.data?.next : next;
   const loadMore = async () => { setBusy(true); try { const p = await api<Page>(`${base}/comments?${qs}&before=${encodeURIComponent(cursor!)}`); setMore((m) => [...m, ...p.comments]); setNext(p.next); } catch (e) { toast(errText(e), true); } finally { setBusy(false); } };

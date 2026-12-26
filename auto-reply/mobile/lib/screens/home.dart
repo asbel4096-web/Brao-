@@ -20,7 +20,7 @@ class HomeScreen extends ConsumerWidget {
     final a = ref.watch(appProvider), o = ref.watch(jsonProvider('${a.base}/overview')).value;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Scaffold(body: Scroll(header: _Header(o), children: [Load('${a.base}/overview', every: const Duration(seconds: 30), (d) => _Body(d))])),
+      child: Scaffold(body: Scroll(header: _Header(o), children: [Load('${a.base}/overview', every: const Duration(seconds: 60), (d) => _Body(d))])),
     );
   }
 }

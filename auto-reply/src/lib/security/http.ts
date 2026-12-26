@@ -70,9 +70,13 @@ export function route<S extends z.ZodType = z.ZodType<undefined>>(o: Options<S>,
   };
 }
 
+/** gRPC codes of a database that is over its quota, unreachable or too slow. */
+const busy = (e: unknown) => [4, 8, 14].includes((e as { code?: unknown } | null)?.code as number);
+
 export function failure(e: unknown, req: NextRequest) {
   if (e instanceof HttpError) return json({ error: e.code }, e.status);
   log.error("request_failed", { path: req.nextUrl.pathname, error: e });
+  if (busy(e)) return json({ error: "busy" }, 503);
   // Details stay in the server log.
   return json({ error: e instanceof ConfigError ? "not_configured" : "server_error" }, e instanceof ConfigError ? 503 : 500);
 }

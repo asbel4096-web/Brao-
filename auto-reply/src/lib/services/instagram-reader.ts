@@ -17,41 +17,53 @@ const FIRST_LOOK_MS = 2 * 3600_000;
 const MAX_BACK_MS = 24 * 3600_000;
 /** A comment can become visible a little after its own time. */
 const OVERLAP_MS = 5 * 60_000;
+/** The mark moves at most this often when nothing new came. The next reading then looks a little further back. */
+const MARK_EVERY_MS = 3 * 60_000;
 
 /** The start of the period to read, or null when somebody read a moment ago. */
-async function claimRead(id: string, now: number): Promise<Date | null> {
+async function claimRead(id: string, now: number): Promise<{ since: Date; mark: boolean } | null> {
   const ref = col("accounts").doc(id);
   return db().runTransaction(async (tx) => {
     const s = await tx.get(ref);
     const a = s.exists ? plain<Account>(s.data()) : null;
     if (a?.status !== "active" || (a.commentsReadAt && +a.commentsReadAt + EVERY_MS > now)) return null;
     tx.update(ref, { commentsReadAt: new Date(now) });
-    return new Date(a.commentsReadUntil ? Math.max(+a.commentsReadUntil - OVERLAP_MS, now - MAX_BACK_MS) : now - FIRST_LOOK_MS);
+    const until = a.commentsReadUntil;
+    return { mark: !until || +until + MARK_EVERY_MS <= now, since: new Date(until ? Math.max(+until - OVERLAP_MS, now - MAX_BACK_MS) : now - FIRST_LOOK_MS) };
   });
 }
 
 async function readAccount(a: StoredAccount): Promise<string[]> {
   const now = Date.now();
-  const since = await claimRead(a.id, now);
-  if (!since) return [];
+  const claimed = await claimRead(a.id, now);
+  if (!claimed) return [];
   const token = await getToken(a);
   if (!token) return [];
   const { comments, posts, counted } = await listRecentComments(a, token);
   const queued: string[] = [], counts: Record<string, number> = {};
-  for (const c of comments.filter((c) => c.receivedAt >= since)) {
+  for (const c of comments.filter((c) => c.receivedAt >= claimed.since)) {
     const r = await ingest(c);
     counts[r] = (counts[r] ?? 0) + 1;
     if (r === "queued") queued.push(commentId(c.platform, c.commentId));
   }
   // Moved only after everything was stored: a failure reads the same period again.
-  await col("accounts").doc(a.id).update({ commentsReadUntil: new Date(now) });
+  if (claimed.mark || queued.length) await col("accounts").doc(a.id).update({ commentsReadUntil: new Date(now) });
   // `counted` is what Instagram says exists; `readable` is what it let us read.
   log.info("instagram_read", { account: a.id, posts, counted, readable: comments.length, ...counts });
   return queued;
 }
 
+/** Meta sends thousands of events a day. This server looks the accounts up once per pause, not once per event. */
+const quietUntil = new Map<string, number>();
+/** For tests, where the pause passes at once. */
+export const forgetReadings = () => quietUntil.clear();
+
 /** Reads new comments of active Instagram accounts and answers them. Never throws. */
 export async function readInstagram(tenantId?: string): Promise<void> {
+  const who = tenantId ?? "", now = Date.now();
+  if (Math.max(quietUntil.get(who) ?? 0, quietUntil.get("") ?? 0) > now) return;
+  // Set before asking: a database that refuses is not asked again at once either.
+  quietUntil.set(who, now + EVERY_MS);
   try {
     const s = await col("accounts").where("platform", "==", "instagram").limit(200).get();
     const due = s.docs.map((d) => ({ ...plain<Account>(d.data()), id: d.id }))

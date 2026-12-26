@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as overview from "@/app/api/t/[tenantId]/overview/route";
-import { readInstagram } from "@/lib/services/instagram-reader";
+import { forgetReadings, readInstagram } from "@/lib/services/instagram-reader";
 import { account, call, col, comment, deliver, fakeInternet, fbEvent, igEvent, member, reset, runBackground, signIn, tenant } from "../helpers/kit";
 
 const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString().replace(/\.\d+Z$/, "+0000");
@@ -8,10 +8,10 @@ const c = (id: string, text = "بكم السعر", min = 1, o: object = {}) => (
 let list: object[], fail: boolean, net: ReturnType<typeof fakeInternet>;
 const reads = () => net.calls.filter((x) => x.url.includes("/I1/media"));
 /** as if the pause between two readings had passed */
-const later = () => col("accounts").doc("instagram_I1").update({ commentsReadAt: new Date(0) });
+const later = () => { forgetReadings(); return col("accounts").doc("instagram_I1").update({ commentsReadAt: new Date(0) }); };
 
 beforeEach(async () => {
-  await reset(); process.env.PUBLISHING_ENABLED = "true"; list = []; fail = false;
+  await reset(); forgetReadings(); process.env.PUBLISHING_ENABLED = "true"; list = []; fail = false;
   await tenant("ten1"); await account("ten1", "I1", { platform: "instagram", username: "shop", mode: "automatic", linkedPageId: "P1" });
   net = fakeInternet({ other: (url) => (new URL(url).pathname.endsWith("/I1/media") ? (fail ? Response.json({ error: { code: 2 } }, { status: 500 }) : Response.json({ data: [{ id: "m1", comments_count: list.length, comments: { data: list } }] })) : null) });
 });
@@ -41,7 +41,7 @@ describe("reading Instagram comments without an event", () => {
     fail = false; list = [c("i1")]; await later(); await readInstagram(); expect((await comment("instagram_i1"))?.processingStatus).toBe("published");
   });
   it("does not read accounts that are not connected, or publish when publishing is stopped", async () => {
-    list = [c("i1")]; await col("accounts").doc("instagram_I1").update({ status: "pending_selection" }); await readInstagram(); expect(reads()).toHaveLength(0);
+    list = [c("i1")]; await col("accounts").doc("instagram_I1").update({ status: "pending_selection" }); await readInstagram(); expect(reads()).toHaveLength(0); forgetReadings();
     await col("accounts").doc("instagram_I1").update({ status: "active" }); await col("settings").doc("ten1").update({ emergencyStop: true }); await readInstagram();
     expect((await comment("instagram_i1"))?.processingStatus).toBe("awaiting_review"); expect(net.replies()).toHaveLength(0);
   });

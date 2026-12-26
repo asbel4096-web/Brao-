@@ -11,7 +11,7 @@ import type { AccountStatus, Mode } from "@/types";
 
 export default function OverviewPage() {
   const { t, n, usd, pick, day } = useI18n(), { overview: o, base, refresh } = useSession();
-  const q = useApi<{ comments: CommentRow[] }>(`${base}/comments?processingStatus=awaiting_review`, 30000);
+  const q = useApi<{ comments: CommentRow[] }>(`${base}/comments?processingStatus=awaiting_review`, 60000);
   if (!o) return <Load q={{ data: null, error: null, loading: true, reload: refresh }}>{() => null}</Load>;
   const m = o.month, active = o.accounts.filter((a) => a.status === "active"), broken = o.accounts.filter((a) => a.status === "needs_reconnect");
   const figure = (label: string, value: string, href?: string) => <div className="border-s-2 border-royal-200 ps-4"><dt className="text-sm text-ink-soft">{label}</dt><dd className="num text-2xl font-semibold leading-9">{href ? <Link href={href} className="underline decoration-royal-200 underline-offset-4 hover:decoration-royal-600">{value}</Link> : value}</dd></div>;

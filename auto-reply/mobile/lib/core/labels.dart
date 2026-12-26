@@ -216,6 +216,7 @@ const Map<String, L> errorL = {
   'webhook_unreachable': ('الخادم لا يصل إلى عنوانه. راجع مفتاح التجاوز وكلمة التحقق في Vercel ثم أعد النشر.', 'The server cannot reach its own address. Check the bypass key and the verify word in Vercel, then deploy again.'),
   'meta_refused': ('رفضت Meta الطلب. السبب في سجل الخادم.', 'Meta refused the request. The reason is in the server log.'),
   'offline': ('تعذر الاتصال. تأكد من الانترنت ثم حاول.', 'Could not connect. Check your internet, then try again.'),
+  'busy': ('الخدمة مشغولة أو وصلت إلى حدها اليومي. حاول بعد قليل.', 'The service is busy or has reached its daily limit. Try again shortly.'),
   'server_error': ('حدث خطأ في الخادم ولم يُحفظ شيء. حاول بعد قليل.', 'The server had an error and nothing was saved. Try again shortly.'),
   'bad_origin': ('افتح الموقع من عنوانه الأصلي.', 'Open the site from its own address.'),
 };

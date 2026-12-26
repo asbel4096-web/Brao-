@@ -181,7 +181,7 @@ class ReplyLogScreen extends ConsumerWidget {
   const ReplyLogScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Screen(title: t('سجل الردود', 'Reply log'), children: [
-    Load('${ref.watch(appProvider).base}/posts/log', every: const Duration(seconds: 20), (d) {
+    Load('${ref.watch(appProvider).base}/posts/log', every: const Duration(seconds: 60), (d) {
       final rows = d.list('rows');
       if (rows.isEmpty) return Empty(t('لم يصل أي تعليق بعد', 'No comments yet'), t('عندما يصل تعليق سترى هنا على أي منشور كان، وما الرد، ومن وافق عليه.', 'When a comment arrives, you will see its post, the reply and how it was approved.'));
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Padding(padding: const EdgeInsets.only(bottom: 10), child: Muted(t('آخر 100 تعليق.', 'The latest 100 comments.'))), for (final r in rows) _row(context, r)]);

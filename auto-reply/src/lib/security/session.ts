@@ -20,15 +20,24 @@ export async function isBanned(uid: string): Promise<boolean> {
 export const bearer = (req?: NextRequest) => /^Bearer ([\w.-]{20,5000})$/.exec(req?.headers.get("authorization") ?? "")?.[1] ?? null;
 export const fromApp = (req: NextRequest) => req.headers.has("authorization");
 
+/** Firebase judged the sign-in itself. Anything else, such as a busy service, says nothing about the person. */
+const refused = (e: unknown) => {
+  const code = String((e as { code?: unknown } | null)?.code ?? "");
+  return code.startsWith("auth/") && !["auth/internal-error", "auth/network-request-failed", "auth/network-timeout", "auth/quota-exceeded", "auth/too-many-requests"].includes(code);
+};
+
+/** Null only when the person is not signed in. Throws when that could not be checked, so that nobody is signed out by a busy service. */
 export async function getActor(req?: NextRequest): Promise<Actor | null> {
   // A request that carries the header is judged by the header alone, never by a cookie next to it.
   const app = !!req && fromApp(req), token = app ? bearer(req) : (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  try {
-    const d = app ? await adminAuth().verifyIdToken(token, true) : await adminAuth().verifySessionCookie(token, true);
-    if (await isBanned(d.uid)) return null;
-    return { uid: d.uid, email: d.email ?? null, emailVerified: d.email_verified === true, superAdmin: env.superAdmins().includes(d.uid) };
-  } catch { return null; }
+  let d;
+  try { d = app ? await adminAuth().verifyIdToken(token, true) : await adminAuth().verifySessionCookie(token, true); } catch (e) {
+    if (refused(e)) return null;
+    throw e;
+  }
+  if (await isBanned(d.uid)) return null;
+  return { uid: d.uid, email: d.email ?? null, emailVerified: d.email_verified === true, superAdmin: env.superAdmins().includes(d.uid) };
 }
 
 export interface Member { tenantId: string; uid: string | null; email: string; role: Role; status: "active" | "invited" | "removed" }

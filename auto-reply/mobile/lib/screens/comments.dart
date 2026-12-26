@@ -51,7 +51,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
     ], children: [
       Segments(tab == 'failed' ? 'failed' : tab, {'pending': t('بانتظارك', 'Waiting'), 'all': t('الكل', 'All'), 'published': t('المنشورة', 'Published'), if (tab == 'failed') 'failed': t('فشلت', 'Failed')}, (v) => context.go('/comments?show=$v'), badge: {'pending': pending}),
       TextBox('', _q, (v) { _typing?.cancel(); _typing = Timer(const Duration(milliseconds: 400), () { if (mounted) setState(() => _q = v.trim()); }); }, icon: LucideIcons.search, placeholder: t('ابحث بكلمة كاملة من التعليق', 'Search for a whole word'), max: 100, onDone: () {}),
-      Load(path, key: ValueKey(path), every: const Duration(seconds: 20), (d) {
+      Load(path, key: ValueKey(path), every: const Duration(seconds: 60), (d) {
         final first = d.list('comments'), ids = {for (final c in first) c.s('id')}, rows = [...first, ..._more.where((c) => !ids.contains(c.s('id')))], next = _paged ? _next : d['next'] as String?;
         if (rows.isEmpty) {
           if (used > 0 || _q.isNotEmpty) return Empty(t('لا توجد نتائج', 'No results'), t('جرب كلمة أخرى أو امسح التصفية. البحث يكون بكلمات كاملة.', 'Try another word or clear the filters. The search uses whole words.'), icon: LucideIcons.search);

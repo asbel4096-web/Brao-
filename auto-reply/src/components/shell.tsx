@@ -103,7 +103,7 @@ export function useSignOut() {
 function Frame({ me, tenant, choose, children }: { me: Me; tenant: Me["tenants"][number]; choose: (id: string) => void; children: React.ReactNode }) {
   const { t, pick, lang, setLang } = useI18n(), path = usePathname(), out = useSignOut(), [menu, setMenu] = useState(false);
   const base = `/api/t/${tenant.id}`;
-  const o = useApi<Overview>(tenant.id ? `${base}/overview` : null, 30000);
+  const o = useApi<Overview>(tenant.id ? `${base}/overview` : null, 60000);
   const reload = o.reload;
   useEffect(() => { void reload(true); }, [path, reload]);
   const session = useMemo(() => ({ me, tenant, base, can: (min: Role) => roleAtLeast(tenant.role, min), pending: o.data?.pending ?? 0, overview: o.data, refresh: () => void reload(true) }), [me, tenant, base, o.data, reload]);

@@ -17,7 +17,12 @@ export async function api<T = { ok: true }>(path: string, o: { method?: string; 
   throw new ApiError(data?.error ?? "server_error", r.status, data?.fields);
 }
 
-/** Loads a path, and loads it again every `every` milliseconds while the page is visible. */
+/** A page left open on a desk stops asking after this long without a touch. */
+const IDLE_MS = 5 * 60_000;
+let touched = Date.now();
+if (typeof window !== "undefined") for (const e of ["pointerdown", "pointermove", "keydown", "scroll", "focus"]) window.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
+
+/** Loads a path, and loads it again every `every` milliseconds while the page is visible and in use. */
 export function useApi<T>(path: string | null, every = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -38,7 +43,10 @@ export function useApi<T>(path: string | null, every = 0) {
   useEffect(() => { setData(null); setError(null); void load(); }, [load]);
   useEffect(() => {
     if (!every) return;
-    const id = setInterval(() => { if (document.visibilityState === "visible") void load(true); }, every);
+    let last = Date.now();
+    const look = () => { if (document.visibilityState !== "visible" || Date.now() - touched > IDLE_MS || Date.now() - last < every) return; last = Date.now(); void load(true); };
+    // Looks at the clock often, so that coming back to an old page refreshes it within seconds.
+    const id = setInterval(look, 5000);
     return () => clearInterval(id);
   }, [every, load]);
   return { data, error, loading, reload: load, setData };
