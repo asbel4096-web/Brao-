@@ -30,13 +30,13 @@ test("ready only when every step is done, and never green in test mode", () => {
   assert.equal(tones(o)[3], "wait");
 });
 
-test("a lock by Meta shows on the last step, whatever our own switches say", () => {
+test("open requirements at Meta keep the last step from being green, but never call it stopped", () => {
   const o = base();
   o.meta.health = { status: "BLOCKED", reasons: [] };
-  assert.equal(readiness(o)[4].tone, "bad");
+  assert.equal(readiness(o)[4].tone, "off");
   o.settings.enabled = true;
   o.settings.testMode = false;
-  assert.equal(readiness(o)[4].tone, "bad");
+  assert.equal(readiness(o)[4].tone, "wait");
   o.meta.health.status = "AVAILABLE";
   assert.equal(readiness(o)[4].tone, "ok");
 });

@@ -110,9 +110,9 @@ export function WhatsappDashboard({ data, busy, actions }: { data: Overview; bus
       </section>
 
       {(meta.health?.status === "BLOCKED" || meta.health?.status === "LIMITED") && (
-        <section role="alert" className={`rounded-3xl border p-5 text-sm leading-7 ${meta.health.status === "BLOCKED" ? "border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100" : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"}`}>
-          <h2 className="font-black">{meta.health.status === "BLOCKED" ? "تمنع Meta الإرسال من هذا الحساب" : "الإرسال متاح بقيود من Meta"}</h2>
-          <p>{meta.health.reasons.length ? "نص Meta كما وصل:" : "لم تذكر Meta السبب. راجع صفحة دعم الأعمال في حساب Meta."}</p>
+        <section role="status" className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+          <h2 className="font-black">متطلبات تذكرها Meta لهذا الحساب</h2>
+          <p>{meta.health.reasons.length ? "قد تصل الرسائل رغم هذه القائمة، والحكم لنتيجة الإرسال. أسطر SIP تخص المكالمات فقط. نص Meta كما وصل:" : "لم تذكر Meta السبب. راجع صفحة دعم الأعمال في حساب Meta."}</p>
           <ul className="mt-2 space-y-2">
             {meta.health.reasons.map((r, i) => (
               <li key={i} dir="ltr" className="break-words text-left">

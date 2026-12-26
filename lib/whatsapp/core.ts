@@ -106,13 +106,14 @@ export function readiness(o: Pick<Overview, "meta" | "settings">): Step[] {
     templates.length && approved === templates.length
       ? { title: "القوالب", detail: "كلها معتمدة", tone: "ok" }
       : { title: "القوالب", detail: templates.length ? `${approved} من ${templates.length} معتمدة` : err(errors.templates), tone: templates.length ? "wait" : errors.templates ? "bad" : "off" },
-    o.meta.health?.status === "BLOCKED"
-      ? { title: "الإرسال", detail: "تمنعه Meta حالياً", tone: "bad" }
-      : !o.settings.enabled
+    !o.settings.enabled
       ? { title: "الإرسال", detail: "متوقف", tone: "off" }
       : o.settings.testMode
         ? { title: "الإرسال", detail: "تجريبي: لحسابات الإدارة فقط", tone: "wait" }
-        : { title: "الإرسال", detail: "يعمل للعملاء", tone: "ok" },
+        // Meta can say BLOCKED while messages still arrive (seen 2026-12-26), so this is a warning, never "stopped".
+        : o.meta.health?.status === "BLOCKED"
+          ? { title: "الإرسال", detail: "مفتوح للعملاء، ولدى Meta متطلبات ناقصة", tone: "wait" }
+          : { title: "الإرسال", detail: "يعمل للعملاء", tone: "ok" },
   ];
 }
 
