@@ -5,16 +5,18 @@ import { type SettingsData, Tester, useSettings } from "@/components/tester";
 import { Button, Field, Load, Notice, PageHead, Section, Switch, useAction } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { templateL } from "@/lib/i18n/labels";
-import { api } from "@/lib/ui/api";
+import { api, useApi } from "@/lib/ui/api";
 import { TEMPLATE_KEYS } from "@/types";
 
 export default function AiPage() {
   const { t } = useI18n(), q = useSettings();
   return <><PageHead title={t("الذكاء الاصطناعي", "AI settings")} note={t("يُستخدم فقط عندما لا تكفي قواعدك والكلمات المعروفة، حتى تبقى التكلفة منخفضة.", "Used only when your rules and the known words are not enough, which keeps the cost low.")} />
-    <Load q={q}>{(d) => <Forms key={d.prompt.version + JSON.stringify(d.settings.ai)} d={d} onSaved={() => void q.reload(true)} />}</Load></>;
+    <Load q={q}>{(d) => <Forms key={d.prompt.version + JSON.stringify([d.settings.ai, d.settings.replyAll, d.settings.privatePrice])} d={d} onSaved={() => void q.reload(true)} />}</Load></>;
 }
 function Forms({ d, onSaved }: { d: SettingsData; onSaved: () => void }) {
-  const { t, pick } = useI18n(), { base, can } = useSession(), off = !can("tenant_admin"), a = useAction(), b = useAction(), c = useAction();
+  const { t, pick } = useI18n(), { base, can } = useSession(), off = !can("tenant_admin"), a = useAction(), b = useAction(), c = useAction(), e = useAction();
+  const [all, setAll] = useState(d.settings.replyAll), [priv, setPriv] = useState(d.settings.privatePrice);
+  const accounts = useApi<{ accounts: { id: string; name: string; status: string; canMessage?: boolean }[] }>(`${base}/accounts`).data?.accounts.filter((x) => x.status === "active" && !x.canMessage) ?? [];
   const [ai, setAi] = useState(d.settings.ai), [tone, setTone] = useState(d.prompt.tone), [ins, setIns] = useState(d.prompt.instructions), [tpl, setTpl] = useState(d.prompt.templates);
   const put = (x: typeof a, body: object, done: string) => x.run(() => api(`${base}/settings`, { method: "PATCH", body }), done).then((ok) => ok && onSaved());
   const ready = d.planAi && !!d.provider;
@@ -27,6 +29,11 @@ function Forms({ d, onSaved }: { d: SettingsData; onSaved: () => void }) {
           <Field label={t("حد الشهر بالدولار", "Monthly limit in US dollars")} hint={d.planAi ? t(`حد باقتك ${d.planAiLimitUsd}$، ونأخذ الأقل منهما.`, `Your plan's limit is $${d.planAiLimitUsd}. The lower of the two applies.`) : undefined}>{(p) => <input {...p} type="number" min={0} max={10000} step="0.01" disabled={off || !ready} className="control" value={ai.monthlyLimitUsd} onChange={(e) => setAi({ ...ai, monthlyLimitUsd: Number(e.target.value) })} />}</Field>
         </div>{!off && ready && <Button kind="primary" busy={a.busy} onClick={() => put(a, { ai }, t("حُفظت الحدود.", "Limits saved."))}>{t("حفظ الحدود", "Save limits")}</Button>}</div>
     </Section>
+    <Section title={t("ماذا يرد عليه", "What it answers")}><div className="space-y-5">
+      <Switch disabled={off || !ready} checked={all && ready} onChange={setAll} label={t("الرد على كل التعليقات", "Reply to every comment")} hint={t("يشمل المدح والدعاء والتحية والآراء. تبقى الإهانات والإعلانات المزعجة وحديث الناس مع بعضهم بلا رد. يعمل مع الحسابات التلقائية والمنشورات المفعلة.", "Includes praise, prayers, greetings and opinions. Insults, spam and people talking to each other stay unanswered. Works for automatic accounts and posts that are switched on.")} />
+      <Switch disabled={off} checked={priv} onChange={setPriv} label={t("إرسال السعر على الخاص", "Send the price privately")} hint={t("من يسأل عن السعر يصله السعر برسالة خاصة، ثم يُنشر تحت تعليقه «تم إرسال السعر على الخاص». إذا لم تصل الرسالة أو لم يُعرف السعر ندعوه للمراسلة بدلاً من ذلك.", "Whoever asks for the price gets it in a private message, and the public reply says so. When the message cannot be delivered or the price is not known, we invite them to write instead.")} />
+      {priv && accounts.length > 0 && <Notice tone="wait">{t(`ميتا لم تسمح بعد بالرسائل الخاصة لهذه الحسابات: ${accounts.map((x) => x.name).join("، ")}. أعد ربطها ووافق على صلاحية الرسائل.`, `Meta does not allow private messages yet for: ${accounts.map((x) => x.name).join(", ")}. Reconnect them and accept the messaging permission.`)}</Notice>}
+      {!off && <Button kind="primary" busy={e.busy} onClick={() => put(e, { replyAll: all, privatePrice: priv }, t("حُفظ الاختيار.", "Choice saved."))}>{t("حفظ الاختيار", "Save choice")}</Button>}</div></Section>
     <Section title={t("أسلوب الرد", "Voice")}><div className="space-y-5">
       <Field label={t("الأسلوب", "Tone")}>{(p) => <input {...p} disabled={off} maxLength={200} className="control" value={tone} onChange={(e) => setTone(e.target.value)} />}</Field>
       <Field label={t("تعليمات إضافية", "Extra instructions")} hint={t("مثال: لا تتحدث عن التقسيط، واطلب من الزبون الاتصال.", "Example: do not discuss instalments; ask the customer to call.")}>{(p) => <textarea {...p} dir="auto" disabled={off} maxLength={2000} rows={5} className="control" value={ins} onChange={(e) => setIns(e.target.value)} />}</Field>

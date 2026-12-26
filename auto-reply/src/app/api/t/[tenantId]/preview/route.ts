@@ -25,7 +25,7 @@ export const POST = route({ access: "moderator", body, perMinute: 20 }, async ({
   if (at?.post.listingId && !listing && settings.listingSource === "bratsho_car") listing = await getListing(at.post.listingId);
   const postText = at?.post.text ?? "";
   const d = await decide({
-    text: body.text, nested: false, authorKnown: true, accountId: account?.id ?? "", postId: at?.post.postId ?? null, post: own, rules, prompt, settings, listing, postText, postIsOurs: at ? isOurs(at.account, at.post) : false,
+    text: body.text, nested: false, authorKnown: true, accountId: account?.id ?? "", postId: at?.post.postId ?? null, post: own, rules, prompt, settings, listing, postText, canMessage: account ? !!account.canMessage : true, postIsOurs: at ? isOurs(at.account, at.post) : false,
     account: account ?? { mode: "hybrid", categoryPolicy: DEFAULT_POLICY, minConfidence: 0.75, nestedComments: "review", automationEnabled: true },
     aiAllowed: body.useAi && plan.usable && plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
   }, (facts, handsOff) => askAi({ handsOff, page: account?.name, tenantId, text: body.text, postText, listing, prompt, facts, dailyLimitUsd: settings.ai.dailyLimitUsd, monthlyLimitUsd: Math.min(settings.ai.monthlyLimitUsd, plan.plan.aiMonthlyLimitUsd) }));

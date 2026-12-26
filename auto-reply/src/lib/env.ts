@@ -54,6 +54,11 @@ export const env = {
   },
   facebookApp: () => ({ id: need("META_APP_ID"), secret: need("META_APP_SECRET") }),
   instagramApp: () => ({ id: need("META_INSTAGRAM_APP_ID"), secret: need("META_INSTAGRAM_APP_SECRET") }),
+  /**
+   * Permissions for private messages, for example "pages_messaging". Meta refuses the whole sign-in when one is asked for
+   * that the app does not have, so they are asked for only once they are added to the app.
+   */
+  messagingScopes: () => read("META_MESSAGING_SCOPES").split(",").map((s) => s.trim()).filter((s) => /^[a-z_]+$/.test(s)),
   hasFacebook: () => !!(read("META_APP_ID") && read("META_APP_SECRET")),
   hasInstagram: () => !!(read("META_INSTAGRAM_APP_ID") && read("META_INSTAGRAM_APP_SECRET")),
   webhookSecrets: () => [read("META_APP_SECRET"), read("META_INSTAGRAM_APP_SECRET")].filter(Boolean),

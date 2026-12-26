@@ -52,6 +52,7 @@ class CommentCard extends ConsumerWidget {
             const SizedBox(height: 10),
             c.s('commentText').isEmpty ? Muted(t('حُذف نص التعليق', 'The comment text was removed')) : Auto(c.s('commentText'), style: context.text.bodyLarge),
             child ?? (reply.isEmpty ? const SizedBox() : ReplyBubble(reply, sent: c.s('publishedReply').isNotEmpty)),
+            if (c.s('privateReply').isNotEmpty) PrivateNote(c.s('privateReply'), c.s('privateStatus')),
             const SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [Tag(pick(rejected ? approvalL['rejected'] : processingL[status]), tone: rejected ? Tone.plain : statusTone(status)), if (status != 'received') Tag(pick(intentL[c.s('intent')]))]),
             if (open && child != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: go, child: Text(t('التفاصيل والسجل', 'Details and history')))),
@@ -90,4 +91,23 @@ class _ReviewState extends ConsumerState<Review> {
       ],
     ]);
   }
+}
+
+/// What goes to the person's inbox, and whether it arrived.
+class PrivateNote extends StatelessWidget {
+  const PrivateNote(this.text, this.status, {super.key});
+  final String text, status;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Muted(switch (status) {
+        'sent' => t('وصلته رسالة خاصة:', 'Sent as a private message:'),
+        'failed' => t('لم تُرسل الرسالة الخاصة:', 'The private message was not sent:'),
+        'unsure' => t('لم تؤكد ميتا وصول الرسالة الخاصة:', 'Meta did not confirm the private message:'),
+        _ => t('رسالة خاصة:', 'Private message:'),
+      }),
+      Auto(text),
+    ]),
+  );
 }

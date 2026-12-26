@@ -9,7 +9,7 @@ import type { ListingFacts, PromptSettings } from "@/types";
 import { anthropic, vercelGateway } from "./providers/anthropic";
 import { openaiCompatible } from "./providers/openai-compatible";
 import { buildPrompt, type HandsOff } from "./prompt";
-import { ANSWER_JSON_SCHEMA, parseAnswer, type AiAnswer, type AiProvider } from "./types";
+import { ANSWER_JSON_SCHEMA, ANSWER_WITH_PRIVATE_SCHEMA, parseAnswer, type AiAnswer, type AiProvider } from "./types";
 
 /** The only place that knows which providers exist. */
 export function getProvider(): AiProvider | null {
@@ -48,7 +48,7 @@ export async function askAi(q: {
 
   let res;
   try {
-    res = await provider.complete({ system, user, schema: ANSWER_JSON_SCHEMA, maxOutputTokens: maxOutput });
+    res = await provider.complete({ system, user, schema: q.handsOff?.privatePrice ? ANSWER_WITH_PRIVATE_SCHEMA : ANSWER_JSON_SCHEMA, maxOutputTokens: maxOutput });
   } catch (e) {
     // The call may still be billed, so the reserved amount stays counted.
     await reservation.settle({ aiCalls: 1, aiMicros: worst });

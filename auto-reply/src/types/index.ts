@@ -60,6 +60,8 @@ export interface Account {
   connectedBy: string | null;
   /** the account's own default reply, used by posts that have none; absent on accounts saved before it existed */
   replyTemplate?: string;
+  /** Meta let this app send private messages for the account when it was last connected */
+  canMessage?: boolean;
   postsSyncedAt?: Date;
   /** Instagram only: when comments were last asked for, and up to when they are stored */
   commentsReadAt?: Date;
@@ -115,6 +117,10 @@ export interface CommentDoc {
   listingId: string | null;
   suggestedReply: string | null;
   publishedReply: string | null;
+  /** goes to the commenter's inbox before the public reply; absent on most comments */
+  privateReply?: string | null;
+  /** unsure: Meta did not answer, so it may have arrived */
+  privateStatus?: "sent" | "failed" | "unsure" | null;
   replyExternalId: string | null;
   approvalStatus: ApprovalStatus;
   processingStatus: ProcessingStatus;
@@ -154,6 +160,10 @@ export interface TenantSettings {
   retentionDays: number;
   allowedDomains: string[];
   shareListingPhone: boolean;
+  /** AI also answers praise, greetings and opinions; only insults, spam and other people's conversations are left */
+  replyAll: boolean;
+  /** the price goes to the commenter's inbox, and the public reply only says so */
+  privatePrice: boolean;
   /** set by the platform administrator only */
   listingSource: "none" | "bratsho_car";
 }

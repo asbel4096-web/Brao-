@@ -1,14 +1,15 @@
 import "server-only";
-import { MAX_AUTO_REPLIES_PER_AUTHOR } from "@/config/defaults";
+import { HANDOFF_REPLY, MAX_AUTO_REPLIES_PER_AUTHOR, PRIVATE_REPLY_MS } from "@/config/defaults";
 import { askAi } from "@/lib/ai";
 import { decide } from "@/lib/automation/decide";
+import { claimsSent } from "@/lib/automation/safety";
 import { FieldValue } from "firebase-admin/firestore";
 import { fillName, NAME_TOKEN } from "@/lib/automation/placeholders";
 import { addUsage, countComment, getPlan } from "@/lib/billing/usage";
 import { env } from "@/lib/env";
 import { col, db, getDoc, plain } from "@/lib/firebase/admin";
 import { GraphError } from "@/lib/meta/graph";
-import { fetchCommenterName, publishReply } from "@/lib/meta/replies";
+import { fetchCommenterName, publishReply, sendPrivateReply } from "@/lib/meta/replies";
 import { claim, complete, fail } from "@/lib/queue";
 import type { Account, CommentDoc } from "@/types";
 import { getToken, type StoredAccount } from "./accounts";
@@ -69,7 +70,7 @@ export async function processComment(id: string) {
   const post = await postContext(account, c.postId, token, settings);
   const d = await decide({
     text: c.commentText, nested: c.nested, authorKnown: !!c.authorKey, accountId: c.accountId, postId: c.postId, account, rules, prompt, settings, post: own,
-    listing: post.listing, postText: post.text, postIsOurs: post.ours, aiAllowed: plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
+    listing: post.listing, postText: post.text, postIsOurs: post.ours, canMessage: !!account.canMessage, aiAllowed: plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
   }, (facts, handsOff) => askAi({
     handsOff, page: account.name, tenantId: c.tenantId, text: c.commentText, postText: post.text, listing: post.listing, prompt, facts,
     dailyLimitUsd: settings.ai.dailyLimitUsd, monthlyLimitUsd: Math.min(settings.ai.monthlyLimitUsd, plan.plan.aiMonthlyLimitUsd),
@@ -77,7 +78,7 @@ export async function processComment(id: string) {
 
   let { action } = d;
   const reasons = [...d.reasons];
-  if (action === "publish" && (await tooManyReplies(c))) { action = account.mode === "automatic" && (own?.enabled ?? null) === null ? "skip" : "review"; reasons.push("repeated_author"); }
+  if (action === "publish" && (await tooManyReplies(c))) { action = account.mode === "automatic" && ((own?.enabled ?? null) === null || settings.replyAll) ? "skip" : "review"; reasons.push("repeated_author"); }
   if (action === "publish" && (settings.emergencyStop || (await platformStopped()))) { action = "review"; reasons.push("emergency_stop"); }
 
   const now = new Date();
@@ -95,7 +96,7 @@ export async function processComment(id: string) {
       }
     }
     tx.update(comments().doc(id), {
-      intent: d.intent, confidence: d.confidence, language: d.language, decisionSource: d.source, matchedRuleId: d.ruleId, listingId: post.listingId, suggestedReply: d.reply, reasons,
+      intent: d.intent, confidence: d.confidence, language: d.language, decisionSource: d.source, matchedRuleId: d.ruleId, listingId: post.listingId, suggestedReply: d.reply, privateReply: action === "skip" ? null : d.privateReply, privateStatus: null, reasons,
       approvalStatus: action === "publish" ? "auto_approved" : action === "review" ? "pending" : "none",
       processingStatus: action === "publish" ? "ready" : action === "review" ? "awaiting_review" : "skipped",
       processedAt: now, updatedAt: now, postCounted,
@@ -154,7 +155,7 @@ export async function publishComment(id: string) {
   const token = await getToken(account);
   if (!token) { await needsReconnect(account); return void (await backToReview("account_disconnected")); }
 
-  const text = c.suggestedReply.includes(NAME_TOKEN) ? fillName(c.suggestedReply, await fetchCommenterName(account, c.externalCommentId, token)) : c.suggestedReply;
+  const name = `${c.suggestedReply}${c.privateReply ?? ""}`.includes(NAME_TOKEN) ? await fetchCommenterName(account, c.externalCommentId, token) : null;
   const taken = await db().runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data();
     if (cur?.processingStatus !== "ready" || cur.replyExternalId) return false;
@@ -163,6 +164,14 @@ export async function publishComment(id: string) {
   });
   if (!taken) return;
 
+  let reply = c.suggestedReply;
+  if (c.privateReply) {
+    // The message goes first, so that the public reply never says something that did not happen.
+    let sent = c.privateStatus ?? null;
+    if (!sent) { sent = await sendPrivately(account, c, fillName(c.privateReply, name), token); await ref.update({ privateStatus: sent, updatedAt: new Date() }); }
+    if (sent !== "sent" && claimsSent(reply)) reply = HANDOFF_REPLY[c.language ?? "ar"];
+  }
+  const text = fillName(reply, name);
   let replyId: string;
   try {
     replyId = await publishReply(account, c.externalCommentId, text, token);
@@ -181,8 +190,17 @@ export async function publishComment(id: string) {
     return;
   }
   const now = new Date();
-  await ref.update({ processingStatus: "published", publishedReply: c.suggestedReply, replyExternalId: replyId, repliedAt: now, errorClass: null, updatedAt: now });
+  await ref.update({ processingStatus: "published", publishedReply: reply, replyExternalId: replyId, repliedAt: now, errorClass: null, updatedAt: now });
   await addUsage(c.tenantId, auto ? { autoReplies: 1 } : { approvedReplies: 1 });
+}
+
+/** Never stops the public reply: without the permission, or for someone who takes no messages, that one is still due. */
+async function sendPrivately(a: StoredAccount, c: StoredComment, text: string, token: string): Promise<"sent" | "failed" | "unsure"> {
+  if (!a.canMessage || +c.receivedAt + PRIVATE_REPLY_MS < Date.now()) return "failed";
+  try { await sendPrivateReply(a, c.externalCommentId, text, token); return "sent"; } catch (e) {
+    log.warn("private_reply_failed", { comment: c.id, cls: e instanceof GraphError ? e.cls : "unknown", code: e instanceof GraphError ? e.code : null });
+    return e instanceof GraphError && e.cls !== "unknown" ? "failed" : "unsure";
+  }
 }
 
 /** An automatic reply that never went out does not use up the post's limit. */

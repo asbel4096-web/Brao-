@@ -18,9 +18,9 @@ export async function finishConnect(actor: Actor, s: { tenantId: string; provide
     const a = await instagramAccountFromCode(code);
     found.push({ platform: "instagram", externalId: a.webhookId, name: a.username, username: a.username, connection: "instagram_login", linkedPageId: null, token: a.token, metaUserId: a.userId, expiresAt: a.expiresAt });
   } else {
-    const { userId, pages } = await facebookPagesFromCode(code, s.provider === "facebook_instagram");
+    const { userId, pages, canMessage } = await facebookPagesFromCode(code, s.provider === "facebook_instagram");
     for (const p of pages) {
-      const base = { connection: "facebook_login" as const, token: p.access_token, metaUserId: userId, expiresAt: null };
+      const base = { connection: "facebook_login" as const, token: p.access_token, metaUserId: userId, expiresAt: null, canMessage: canMessage(p) };
       found.push({ ...base, platform: "facebook", externalId: p.id, name: p.name, username: null, linkedPageId: null });
       const ig = p.instagram_business_account;
       if (ig) found.push({ ...base, platform: "instagram", externalId: ig.id, name: ig.username ?? p.name, username: ig.username ?? null, linkedPageId: p.id });

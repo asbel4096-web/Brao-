@@ -18,6 +18,12 @@ const MAX = 500;
 /** The name itself is added only while sending. */
 export const useShown = () => { const { t } = useI18n(); return (s: string | null) => s?.split(NAME_TOKEN).join(t("[اسم الزبون]", "[customer's name]")) ?? null; };
 
+/** What goes to the person's inbox, and whether it arrived. */
+export function PrivateNote({ text, status }: { text: string; status: CommentDoc["privateStatus"] }) {
+  const { t } = useI18n();
+  return <div className="mt-3 text-sm"><p className={status === "failed" || status === "unsure" ? "text-bad-ink" : "text-ink-soft"}>{status === "sent" ? t("وصلته رسالة خاصة:", "Sent as a private message:") : status === "failed" ? t("لم تُرسل الرسالة الخاصة:", "The private message was not sent:") : status === "unsure" ? t("لم تؤكد ميتا وصول الرسالة الخاصة:", "Meta did not confirm the private message:") : t("رسالة خاصة:", "Private message:")}</p><p dir="auto" className="mt-1 whitespace-pre-wrap break-words">{text}</p></div>;
+}
+
 /** A comment with its answer hanging from it, the way it looks on the post. */
 export function Thread({ c, onOpen, children }: { c: CommentRow; onOpen?: () => void; children?: React.ReactNode }) {
   const { t, time, pick } = useI18n(), shown = useShown();
@@ -31,6 +37,7 @@ export function Thread({ c, onOpen, children }: { c: CommentRow; onOpen?: () => 
       </div>
       <p dir="auto" className="whitespace-pre-wrap break-words text-lg leading-8">{c.commentText || <span className="text-ink-faint">{t("حُذف نص التعليق", "The comment text was removed")}</span>}</p>
       {children ?? (reply && <div className="thread-reply mt-3"><p dir="auto" className={clsx("w-fit max-w-full whitespace-pre-wrap break-words rounded-xl px-4 py-2.5", c.publishedReply ? "bg-royal-600 text-white" : "border border-dashed border-royal-400 text-ink")}>{reply}</p></div>)}
+      {c.privateReply && <PrivateNote text={shown(c.privateReply)!} status={c.privateStatus ?? null} />}
       {onOpen && <button type="button" onClick={onOpen} className="mt-1 rounded py-1.5 text-sm font-medium text-royal-700 underline-offset-4 hover:underline">{t("التفاصيل والسجل", "Details and history")}</button>}
     </article>
   );

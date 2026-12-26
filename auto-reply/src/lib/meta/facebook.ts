@@ -10,7 +10,7 @@ export function facebookDialogUrl(state: string, withInstagram: boolean): string
   const u = new URL(`https://www.facebook.com/${env.graphVersion()}/dialog/oauth`);
   u.search = new URLSearchParams({
     client_id: env.facebookApp().id, redirect_uri: env.oauthRedirect(), state, response_type: "code",
-    scope: [...FACEBOOK_SCOPES, ...(withInstagram ? INSTAGRAM_VIA_FACEBOOK_SCOPES : [])].join(","),
+    scope: [...FACEBOOK_SCOPES, ...(withInstagram ? INSTAGRAM_VIA_FACEBOOK_SCOPES : []), ...env.messagingScopes()].join(","),
   }).toString();
   return u.toString();
 }
@@ -20,7 +20,7 @@ export interface FacebookPage {
   instagram_business_account?: { id: string; username?: string };
 }
 
-export async function facebookPagesFromCode(code: string, withInstagram: boolean): Promise<{ userId: string; pages: FacebookPage[] }> {
+export async function facebookPagesFromCode(code: string, withInstagram: boolean): Promise<{ userId: string; pages: FacebookPage[]; canMessage: (p: FacebookPage) => boolean }> {
   const { id, secret } = env.facebookApp();
   const host = "graph.facebook.com" as const;
   const short = await graph<{ access_token: string }>({
@@ -43,8 +43,12 @@ export async function facebookPagesFromCode(code: string, withInstagram: boolean
     after = r.paging?.next ? (r.paging.cursors?.after ?? "") : "";
     if (!after) break;
   }
+  // The person may have refused one permission and granted the rest.
+  const granted = env.messagingScopes().includes("pages_messaging")
+    && (await graph<{ data: { permission: string; status: string }[] }>({ host, path: "me/permissions", token: long.access_token })).data.some((x) => x.permission === "pages_messaging" && x.status === "granted");
+  const canMessage = (p: FacebookPage) => granted && (!p.tasks || p.tasks.includes("MESSAGING") || p.tasks.includes("MANAGE"));
   // Replying needs the MODERATE task on the Page.
-  return { userId: me.id, pages: pages.filter((p) => p.access_token && (!p.tasks || p.tasks.includes("MODERATE") || p.tasks.includes("MANAGE"))) };
+  return { userId: me.id, canMessage, pages: pages.filter((p) => p.access_token && (!p.tasks || p.tasks.includes("MODERATE") || p.tasks.includes("MANAGE"))) };
 }
 
 export const subscribePage = (pageId: string, token: string) =>

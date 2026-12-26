@@ -4,7 +4,7 @@ import type { Decision } from "@/lib/automation/decide";
 import { useI18n } from "@/lib/i18n/client";
 import { intentL, platformL, reasonL, sourceL } from "@/lib/i18n/labels";
 import { api, useApi } from "@/lib/ui/api";
-import { useShown } from "./comments";
+import { PrivateNote, useShown } from "./comments";
 import { useSession } from "./session";
 import { Button, Field, Section, Tag, useAction } from "./ui";
 
@@ -14,6 +14,7 @@ function Outcome({ d }: { d: Tried }) {
   return <div className="mt-6 rounded-xl bg-[#f5f7fc] p-5" aria-live="polite">
       <p dir="auto" className="text-lg">{d.asked}</p>
       <div className="thread-reply mt-3">{d.reply ? <p dir="auto" className="w-fit max-w-full whitespace-pre-wrap break-words rounded-xl bg-royal-600 px-4 py-2.5 text-white">{shown(d.reply)}</p> : <p className="pt-1 text-ink-soft">{t("بلا رد", "No reply")}</p>}</div>
+      {d.privateReply && <PrivateNote text={shown(d.privateReply)!} status={null} />}
       <div className="mt-4 flex flex-wrap items-center gap-2"><Tag tone={d.action === "publish" ? "ok" : d.action === "review" ? "wait" : "plain"}>{d.action === "publish" ? t("يُنشر مباشرة", "Would be published") : d.action === "review" ? t("ينتظر المراجعة", "Would wait for review") : t("لا نرد عليه", "Would be left alone")}</Tag><Tag>{pick(intentL[d.intent])}</Tag><Tag>{pick(sourceL[d.source])}</Tag></div>
       {d.reasons.length > 0 && <p className="mt-2 text-sm text-ink-soft">{t("السبب: ", "Reason: ")}{d.reasons.map((x) => pick(reasonL(x))).join(t("، ", ", "))}</p>}
   </div>;

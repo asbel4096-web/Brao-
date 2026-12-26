@@ -18,7 +18,7 @@ const PENDING_MS = 3600000;
 
 export interface FoundAccount {
   platform: Platform; externalId: string; name: string; username: string | null; connection: Account["connection"];
-  linkedPageId: string | null; token: string; metaUserId: string; expiresAt: Date | null;
+  linkedPageId: string | null; token: string; metaUserId: string; expiresAt: Date | null; canMessage?: boolean;
 }
 
 /** Saves what Meta returned, inactive until the user selects it. One Page belongs to one tenant at a time. */
@@ -40,7 +40,7 @@ export async function saveFound(tenantId: string, found: FoundAccount[]): Promis
         // New accounts start in manual mode: nothing is published until someone decides so.
         automationEnabled: mine?.automationEnabled ?? true, mode: mine?.mode ?? "manual", categoryPolicy: mine?.categoryPolicy ?? DEFAULT_POLICY,
         minConfidence: mine?.minConfidence ?? 0.75, nestedComments: mine?.nestedComments ?? "review", webhookSubscribed: mine?.webhookSubscribed ?? false, connectedBy: metaUserKey(f.metaUserId),
-        replyTemplate: mine?.replyTemplate ?? "",
+        replyTemplate: mine?.replyTemplate ?? "", canMessage: f.canMessage ?? false,
         createdAt: mine?.createdAt ?? now, updatedAt: now,
       } satisfies Account);
       tx.set(col("tokens").doc(id), { tenantId, ciphertext: encrypt(f.token, context(tenantId, id)), metaUserId: f.metaUserId, connection: f.connection, expiresAt: f.expiresAt, status: "active", createdAt: now, updatedAt: now });

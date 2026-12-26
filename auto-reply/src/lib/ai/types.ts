@@ -17,6 +17,7 @@ export const answerSchema = z.object({
   confidence: z.number().min(0).max(1),
   reply: z.string().max(1000),
   needs_human: z.boolean(),
+  private_message: z.string().max(1000).optional(),
 }).strict();
 export type AiAnswer = z.infer<typeof answerSchema> & { intent: Intent };
 
@@ -31,6 +32,13 @@ export const ANSWER_JSON_SCHEMA = {
   },
   required: ["intent", "language", "confidence", "reply", "needs_human"],
   additionalProperties: false,
+};
+
+/** Asked for only when the price goes to the person's inbox. */
+export const ANSWER_WITH_PRIVATE_SCHEMA = {
+  ...ANSWER_JSON_SCHEMA,
+  properties: { ...ANSWER_JSON_SCHEMA.properties, private_message: { type: "string", description: "The price, for the person's inbox, or an empty string" } },
+  required: [...ANSWER_JSON_SCHEMA.required, "private_message"],
 };
 
 export function parseAnswer(text: string): AiAnswer | null {

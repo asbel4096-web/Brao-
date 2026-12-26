@@ -23,6 +23,8 @@ const body = z.object({
   retentionDays: z.number().int().min(7).max(365).optional(),
   allowedDomains: z.array(z.string().toLowerCase().regex(/^([a-z0-9-]+\.)+[a-z]{2,}$/)).max(20).optional(),
   shareListingPhone: z.boolean().optional(),
+  replyAll: z.boolean().optional(),
+  privatePrice: z.boolean().optional(),
   prompt: z.object({
     businessName: z.string().max(100), description: z.string().max(2000), phone: z.string().max(40).regex(/^[0-9+() -]*$/), address: z.string().max(200), hours: z.string().max(200),
     website: url, appUrl: url, tone: z.string().max(200), instructions: z.string().max(2000), generalReply: text,

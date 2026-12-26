@@ -19,6 +19,7 @@ Nothing has been submitted or approved.
 | `pages_show_list` | List the Pages a person manages so they can choose | Connecting an account |
 | `pages_read_engagement` | Read the post a comment belongs to | Comment details with its post |
 | `pages_read_user_content` | Read customers' comments | Comments inbox |
+| `pages_messaging` | Send the price privately to someone who asked for it in a comment (one message for each comment, within 7 days) | A price question, the private message, then the public reply |
 | `pages_manage_engagement` | Publish the reply | Approving a reply, then the reply on Facebook |
 | `pages_manage_metadata` | Subscribe the Page to comment events | Activating a Page, then a new comment arriving |
 | `instagram_basic` | Identify the linked professional account | Connecting it |

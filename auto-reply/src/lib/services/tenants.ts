@@ -11,7 +11,7 @@ export async function getSettings(tenantId: string): Promise<TenantSettings> {
   return {
     emergencyStop: s?.emergencyStop ?? DEFAULT_SETTINGS.emergencyStop, ai: { ...DEFAULT_SETTINGS.ai, ...s?.ai },
     retentionDays: s?.retentionDays ?? DEFAULT_SETTINGS.retentionDays, allowedDomains: s?.allowedDomains ?? [],
-    shareListingPhone: s?.shareListingPhone ?? false, listingSource: s?.listingSource ?? "none",
+    shareListingPhone: s?.shareListingPhone ?? false, replyAll: s?.replyAll ?? false, privatePrice: s?.privatePrice ?? false, listingSource: s?.listingSource ?? "none",
   };
 }
 export async function getPrompt(tenantId: string): Promise<PromptSettings> {

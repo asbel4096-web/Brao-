@@ -14,6 +14,7 @@ All go in the new Vercel project's settings, except the two marked "Function". F
 | `META_INSTAGRAM_APP_SECRET` | Yes | Its secret |
 | `META_WEBHOOK_VERIFY_TOKEN` | Yes | You choose it; the server registers it with Meta itself |
 | `META_GRAPH_API_VERSION` | | `v27.0` |
+| `META_MESSAGING_SCOPES` | | `pages_messaging`, once it is added to the Meta app. Lets the price go out as a private message. Accounts must be connected again after setting it |
 | `META_OAUTH_REDIRECT_URI` | | Optional; follows `APP_BASE_URL` |
 | `META_WEBHOOK_URL` | | For your records; the code does not read it |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` | | Service account |

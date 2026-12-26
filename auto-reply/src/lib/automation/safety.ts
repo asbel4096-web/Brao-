@@ -15,8 +15,9 @@ export const looksLikeInjection = (s: string) => INJECTION.some((r) => r.test(s)
 const numbers = (s: string) => (latinDigits(s).replace(/(\d)[,٬.\s](?=\d{3}(\D|$))/g, "$1").match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
 const digitsOnly = (s: string) => latinDigits(s).replace(/\D/g, "");
 const AVAILABLE = /(متوفر|متاح|موجود|ما زال|مازال|لا زال|لازال|معروض|للبيع حاليا)|\b(available|in stock|for sale|on offer)\b/i;
-/** This app only writes public replies, so "we sent it to you" from AI is never true. */
+/** AI only writes text, so "we sent it to you" from AI is never true. */
 const CLAIMS_SENT = /(تم|لقد|قد)\s+(ال)?(ارسال|إرسال|ارسلنا|أرسلنا|بعث|الرد|التواصل)|(ارسلنا|أرسلنا|ارسلت|أرسلت|بعثنا|بعتنا|بعثت|رسلنا)\s*(لك|لكم|ه|ها)?|\b(we('ve| have)?|i('ve| have)?|has been|was|just)\s+(sent|messaged|dm'?e?d)\b/i;
+export const claimsSent = (s: string) => CLAIMS_SENT.test(s);
 const NOT = /(غير|ليست|ليس|لم تعد|مش|ما عادش|تم بيع)|\b(not|no longer|sold)\b/i;
 
 /** Machine codes for everything wrong with a reply. Empty means it may be published. */

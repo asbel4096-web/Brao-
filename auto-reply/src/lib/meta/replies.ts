@@ -11,6 +11,16 @@ export async function publishReply(a: Pick<Account, "platform" | "connection">, 
   return r.id;
 }
 
+/**
+ * Sends one message to the commenter's inbox. Meta allows one for each comment, within seven days.
+ * https://developers.facebook.com/docs/messenger-platform/discovery/private-replies (read 2026-12-26)
+ */
+export async function sendPrivateReply(a: Pick<Account, "connection" | "externalId" | "linkedPageId">, commentId: string, text: string, token: string): Promise<void> {
+  // An Instagram account connected through Facebook writes through its Page.
+  const sender = a.connection === "instagram_login" ? a.externalId : (a.linkedPageId ?? a.externalId);
+  await graph<{ message_id?: string }>({ host: hostOf(a), method: "POST", path: `${sender}/messages`, token, params: { recipient: JSON.stringify({ comment_id: commentId }), message: JSON.stringify({ text }) } });
+}
+
 /** The commenter's public name, read at the moment of replying and not kept. Null when the platform does not give it. */
 export async function fetchCommenterName(a: Pick<Account, "platform" | "connection">, commentId: string, token: string): Promise<string | null> {
   try {

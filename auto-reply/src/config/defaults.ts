@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS: TenantSettings = {
   retentionDays: 90,
   allowedDomains: [],
   shareListingPhone: false,
+  replyAll: false,
+  privatePrice: false,
   listingSource: "none",
 };
 
@@ -48,6 +50,11 @@ export const DEFAULT_PLANS: Record<string, Plan> = {
 
 /** Automatic mode, when the answer is not in the facts. True for every business: it promises only a conversation. */
 export const HANDOFF_REPLY = { ar: "أهلاً بك، راسلنا على الخاص ونجاوبك على كل استفساراتك.", en: "Hello, please send us a private message and we will answer your questions." };
+
+/** Published only after the private message has really gone out. */
+export const PRIVATE_SENT_REPLY = { ar: "أهلاً بك، تم إرسال السعر على الخاص.", en: "Hello, we sent you the price in a private message." };
+/** Meta accepts a private reply for seven days after the comment. */
+export const PRIVATE_REPLY_MS = 7 * 864e5;
 
 export const REPLY_MAX_CHARS = 500;
 /** Automatic replies to one person on one post in 24 hours. Stops loops with other bots. */

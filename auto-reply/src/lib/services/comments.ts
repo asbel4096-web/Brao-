@@ -27,7 +27,7 @@ export async function ingest(e: CommentEvent): Promise<IngestResult> {
     return db().runTransaction(async (tx) => {
       const s = await tx.get(ref);
       if (!s.exists || s.data()!.tenantId !== account.tenantId) return "ignored";
-      tx.update(ref, { commentText: "", searchTokens: [], suggestedReply: null, processingStatus: s.data()!.processingStatus === "published" ? "published" : "removed", updatedAt: new Date() });
+      tx.update(ref, { commentText: "", searchTokens: [], suggestedReply: null, privateReply: null, processingStatus: s.data()!.processingStatus === "published" ? "published" : "removed", updatedAt: new Date() });
       return "removed";
     });
   }
@@ -40,7 +40,7 @@ export async function ingest(e: CommentEvent): Promise<IngestResult> {
       const c = plain<CommentDoc>(s.data());
       const open = ["received", "awaiting_review"].includes(c.processingStatus);
       if (e.kind !== "edit" || c.tenantId !== account.tenantId || !open || c.commentText === text) return "duplicate";
-      tx.update(ref, { commentText: text, searchTokens: searchTokens(text), processingStatus: "received", approvalStatus: "none", suggestedReply: null, reasons: [], updatedAt: new Date() });
+      tx.update(ref, { commentText: text, searchTokens: searchTokens(text), processingStatus: "received", approvalStatus: "none", suggestedReply: null, privateReply: null, reasons: [], updatedAt: new Date() });
       tx.set(col("queue").doc(id), newJob(account.tenantId, id, "process"));
       return "updated";
     }

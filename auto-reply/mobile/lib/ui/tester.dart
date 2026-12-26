@@ -51,7 +51,7 @@ class _TesterState extends ConsumerState<Tester> {
       child: Container(
         margin: const EdgeInsets.only(top: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: context.c.fill, borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Auto(_asked, style: context.text.bodyLarge), d.s('reply').isEmpty ? Padding(padding: const EdgeInsets.only(top: 8), child: Muted(t('بلا رد', 'No reply'))) : ReplyBubble(d.s('reply'), sent: true), const SizedBox(height: 12),
+          Auto(_asked, style: context.text.bodyLarge), d.s('reply').isEmpty ? Padding(padding: const EdgeInsets.only(top: 8), child: Muted(t('بلا رد', 'No reply'))) : ReplyBubble(d.s('reply'), sent: true), if (d.s('privateReply').isNotEmpty) PrivateNote(d.s('privateReply'), ''), const SizedBox(height: 12),
           Wrap(spacing: 6, runSpacing: 6, children: [
             Tag(switch (action) { 'publish' => t('يُنشر مباشرة', 'Would be published'), 'review' => t('ينتظر المراجعة', 'Would wait for review'), _ => t('لا نرد عليه', 'Would be left alone') }, tone: switch (action) { 'publish' => Tone.ok, 'review' => Tone.wait, _ => Tone.plain }),
             Tag(pick(intentL[d.s('intent')])), Tag(pick(sourceL[d.s('source')])),
