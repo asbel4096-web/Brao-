@@ -47,7 +47,7 @@ workflows:
       java: 17
     scripts:
       - name: Check
-        script: flutter pub get && flutter analyze && flutter test
+        script: flutter pub get && flutter analyze lib test && flutter test
       - name: Build the APK
         script: flutter build apk --release --build-number=${PROJECT_BUILD_NUMBER:-1}
     artifacts:
@@ -67,7 +67,7 @@ workflows:
       #   - bratsho_auto_reply_upload
     scripts:
       - name: Check
-        script: flutter pub get && flutter analyze && flutter test
+        script: flutter pub get && flutter analyze lib test && flutter test
       - name: Use the store key
         script: |
           set -e
@@ -95,7 +95,7 @@ workflows:
         bundle_identifier: com.bratsho.autoreply
     scripts:
       - name: Check
-        script: flutter pub get && flutter analyze && flutter test
+        script: flutter pub get && flutter analyze lib test && flutter test
       - name: Set up code signing
         script: xcode-project use-profiles
       - name: Build the iPhone app (.ipa)

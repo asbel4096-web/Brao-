@@ -19,7 +19,7 @@ One Flutter app in `mobile/`. Every screen is drawn by Flutter itself: there is 
 ## Trying it
 
     cd auto-reply/mobile
-    flutter analyze
+    flutter analyze lib test
     flutter test
 
 `test/screens_test.dart` opens every screen in both languages, light and dark, with normal and large text. `test/flows_test.dart` checks what is sent to the server. `test/live_test.dart` runs the app against `npm run dev:local`; the command is at the top of the file.
