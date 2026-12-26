@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, ChevronLeft, Clock, CreditCard, Landmark, XCircle } from "lucide-react";
+import { useRechargeStatus } from "@/hooks/wallet/use-recharge-status";
 import { useMyTopupRequests } from "@/hooks/wallet/use-topup-requests";
 import { walletGetTopupMethods } from "@/lib/wallet/user-callables";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/lib/wallet/user-wallet";
 import { formatBC } from "@/lib/wallet/types";
 import type { TopupRequest } from "@/lib/wallet/topup";
+import { RechargeCardLink } from "./recharge-card-link";
 import { WalletLoadError, WalletSheetFrame } from "./wallet-sheet-frame";
 import { TopupManualForm } from "./topup-manual-sheet";
 
@@ -23,6 +25,7 @@ import { TopupManualForm } from "./topup-manual-sheet";
  *    Card methods are hidden while cards.enabled is false (always, in this plan).
  *  - Choosing a method opens the manual form (TopupManualForm): its account with «نسخ», an amount,
  *    the sender reference. The request is reviewed by money staff; no balance is shown here.
+ *  - «شحن ببطاقة» comes first while recharge cards are on, even with no other method.
  *  - Below: the user's own requests (pending and awaiting_second both read «قيد المراجعة»).
  */
 interface Props {
@@ -52,6 +55,7 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
   }, [open, fetchMethods]);
 
   const [busy, setBusy] = useState(false);
+  const cardsOn = useRechargeStatus(open) === "on";
   const title = sent ? "تم الإرسال" : method ? method.label : "شحن الرصيد";
 
   return (
@@ -74,7 +78,8 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
         />
       ) : (
         <div className="space-y-4">
-          <MethodsList load={load} onRetry={fetchMethods} onPick={setMethod} />
+          {cardsOn && <RechargeCardLink onClick={onClose} />}
+          <MethodsList load={load} cardsOn={cardsOn} onRetry={fetchMethods} onPick={setMethod} />
           <MyRequests />
         </div>
       )}
@@ -84,10 +89,13 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
 
 function MethodsList({
   load,
+  cardsOn,
   onRetry,
   onPick,
 }: {
   load: Load;
+  /** «شحن ببطاقة» is shown above, so an empty list is not "unavailable". */
+  cardsOn: boolean;
   onRetry: () => void;
   onPick: (m: UserTopupMethod) => void;
 }) {
@@ -105,6 +113,7 @@ function MethodsList({
   }
   const { methods } = load.options;
   if (methods.length === 0) {
+    if (cardsOn) return null;
     return (
       <div className="rounded-2xl bg-slate-50 p-8 text-center dark:bg-slate-900">
         <CreditCard size={32} className="mx-auto mb-2 text-slate-300 dark:text-slate-600" />

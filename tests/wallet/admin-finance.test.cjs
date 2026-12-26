@@ -252,3 +252,7 @@ test("configPatch: sends the editable fields only, never cards; trims text", () 
 test("summaryDays", () => {
   assert.deepEqual(f.SUMMARY_DAYS, [1, 7, 30]);
 });
+
+test("alert labels: a recharge-card lockout reads as in the app", () => {
+  assert.equal(f.ALERT_TYPE_LABELS.recharge_pin_lockout, "محاولات رموز بطاقات خاطئة");
+});

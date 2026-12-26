@@ -253,6 +253,7 @@ export const ALERT_TYPE_LABELS: Record<string, string> = {
   p2p_round_trip: "تحويل ذهاباً وإياباً",
   reconcile_mismatch: "عدم تطابق الرصيد مع السجل",
   large_adjust: "تعديل رصيد كبير",
+  recharge_pin_lockout: "محاولات رموز بطاقات خاطئة",
 };
 
 export const SERVICE_LABELS: Record<string, string> = {

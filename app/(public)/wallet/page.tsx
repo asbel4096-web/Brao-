@@ -7,6 +7,8 @@ import { Bell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWalletVisible } from "@/hooks/use-wallet-enabled";
+import { useRechargeStatus } from "@/hooks/wallet/use-recharge-status";
+import { RechargeCardLink } from "@/components/wallet/recharge-card-link";
 import { TopupMethodsSheet } from "@/components/wallet/topup-methods-sheet";
 import { ReferralsSheet } from "@/components/wallet/referrals-sheet";
 import { PlansSheet } from "@/components/wallet/plans-sheet";
@@ -38,6 +40,7 @@ export default function WalletPage() {
   const router = useRouter();
   const { user, profile, loading } = useAuth();
   const { enabled: walletEnabled } = useWalletVisible();
+  const rechargeStatus = useRechargeStatus();
 
   const [topupOpen, setTopupOpen] = useState(false);
   const [referralsOpen, setReferralsOpen] = useState(false);
@@ -102,6 +105,9 @@ export default function WalletPage() {
             onTransfer={() => setTransferOpen(true)}
             onHistory={() => router.push("/wallet/transactions")}
           />
+
+          {/* 1b. شحن ببطاقة: يظهر فقط إن أكّد الخادم أنه مُفعَّل */}
+          {rechargeStatus === "on" && <RechargeCardLink />}
 
           {/* 2. Quick Services Grid */}
           <QuickServicesGrid

@@ -1,5 +1,6 @@
 .wallet-admin-unit-build/
 .wallet-user-unit-build/
+.recharge-unit-build/
 .wallet-proxy-build/
 .contracts-unit-build/
 .search-unit-build/
