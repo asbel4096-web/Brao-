@@ -6,7 +6,7 @@ import { sha256 } from "@/lib/security/crypto";
 import { log } from "@/lib/services/log";
 import { normalizeText } from "@/lib/automation/text";
 import type { ListingFacts, PromptSettings } from "@/types";
-import { anthropic } from "./providers/anthropic";
+import { anthropic, vercelGateway } from "./providers/anthropic";
 import { openaiCompatible } from "./providers/openai-compatible";
 import { buildPrompt } from "./prompt";
 import { ANSWER_JSON_SCHEMA, parseAnswer, type AiAnswer, type AiProvider } from "./types";
@@ -15,6 +15,7 @@ import { ANSWER_JSON_SCHEMA, parseAnswer, type AiAnswer, type AiProvider } from 
 export function getProvider(): AiProvider | null {
   const a = env.ai();
   const price = a.priceIn > 0 && a.priceOut > 0 ? { input: a.priceIn, output: a.priceOut } : null;
+  if (a.provider === "vercel-gateway") return vercelGateway({ ...a, price });
   if (!a.apiKey) return null;
   if (a.provider === "anthropic") return anthropic({ ...a, price });
   if (a.provider === "openai-compatible" && a.baseUrl && a.model) return openaiCompatible({ ...a, price });

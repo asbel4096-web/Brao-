@@ -3,7 +3,7 @@ const { sweep } = require("../../functions/sweep.js") as { sweep: (u: string, s:
 import { createHmac, randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { costMicros } from "@/lib/ai";
-import { anthropic } from "@/lib/ai/providers/anthropic";
+import { anthropic, vercelGateway } from "@/lib/ai/providers/anthropic";
 import { classify, graph, GraphError } from "@/lib/meta/graph";
 import { newState, readState } from "@/lib/meta/oauth";
 import { publishReply } from "@/lib/meta/replies";
@@ -99,6 +99,27 @@ describe("queue and cost", () => {
     const r = await anthropic({ apiKey: "k", model: "", price: null }).complete({ system: "s", user: "u", schema: { type: "object" }, maxOutputTokens: 50 });
     expect(r).toEqual({ text: "", inputTokens: 5, outputTokens: 7 });
     expect(JSON.parse(String(f.mock.calls[0]![1]!.body))).toMatchObject({ model: "claude-haiku-5-5", thinking: { type: "disabled" }, output_config: { effort: "low", format: { type: "json_schema" } } });
+  });
+});
+
+describe("AI through Vercel", () => {
+  it("uses the deployment's own token, no key, and keeps the known price", async () => {
+    const f = reply(200, { content: [{ type: "text", text: "{}" }], stop_reason: "end_turn", usage: { input_tokens: 5, output_tokens: 7 } }); vi.stubGlobal("fetch", f);
+    const p = vercelGateway({ model: "", price: null, token: async () => "tok" });
+    expect(p).toMatchObject({ name: "vercel-gateway", model: "claude-haiku-5-5", price: { input: 0.1, output: 0.5 } });
+    expect((await p.complete({ system: "s", user: "u", schema: { type: "object" }, maxOutputTokens: 50 })).text).toBe("{}");
+    const [url, init] = f.mock.calls[0]!;
+    expect(String(url)).toBe("https://ai-gateway.vercel.sh/v1/messages");
+    expect(init!.headers).toMatchObject({ authorization: "Bearer tok" }); expect(init!.headers).not.toHaveProperty("x-api-key");
+    expect(JSON.parse(String(init!.body))).toMatchObject({ model: "anthropic/claude-haiku-5.5", thinking: { type: "disabled" }, output_config: { effort: "low" } });
+  });
+});
+
+describe("a refusal by the AI provider", () => {
+  const call = () => vercelGateway({ model: "", price: null, token: async () => "tok" }).complete({ system: "s", user: "u", schema: {}, maxOutputTokens: 5 });
+  it("names the type of error, never its message", async () => {
+    vi.stubGlobal("fetch", reply(403, { error: { type: "customer_verification_required", message: "secret text" } })); await expect(call()).rejects.toThrow(/^The AI provider answered 403 customer_verification_required$/);
+    vi.stubGlobal("fetch", reply(500, "<html>secret text</html>")); await expect(call()).rejects.toThrow(/^The AI provider answered 500$/);
   });
 });
 

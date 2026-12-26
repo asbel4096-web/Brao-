@@ -21,8 +21,8 @@ All go in the new Vercel project's settings, except the two marked "Function". F
 | `FIREBASE_USE_ADC` | | `true` only on a server that runs on Google Cloud |
 | `FIREBASE_PRIVATE_KEY` | Yes | Service account key. Not needed when either of the two above is set. |
 | `NEXT_PUBLIC_FIREBASE_*` | | Public web configuration |
-| `AI_PROVIDER` | | `anthropic` or `openai-compatible`. Empty means off. |
-| `AI_API_KEY` | Yes | Provider key |
+| `AI_PROVIDER` | | `vercel-gateway` (no key on Vercel; uses the team's AI Gateway credits), `anthropic` or `openai-compatible`. Empty means off. |
+| `AI_API_KEY` | Yes | Provider key. Not needed for `vercel-gateway`. |
 | `AI_MODEL` | | `claude-haiku-5-5` |
 | `AI_MAX_INPUT_TOKENS`, `AI_MAX_OUTPUT_TOKENS` | | Size limits |
 | `AI_PRICE_INPUT_USD_PER_MTOK`, `AI_PRICE_OUTPUT_USD_PER_MTOK` | | Prices used for the cost limits |
