@@ -2,17 +2,20 @@ import "server-only";
 import { MAX_AUTO_REPLIES_PER_AUTHOR } from "@/config/defaults";
 import { askAi } from "@/lib/ai";
 import { decide } from "@/lib/automation/decide";
+import { FieldValue } from "firebase-admin/firestore";
+import { fillName, NAME_TOKEN } from "@/lib/automation/placeholders";
 import { addUsage, countComment, getPlan } from "@/lib/billing/usage";
 import { env } from "@/lib/env";
 import { col, db, getDoc, plain } from "@/lib/firebase/admin";
 import { GraphError } from "@/lib/meta/graph";
-import { publishReply } from "@/lib/meta/replies";
+import { fetchCommenterName, publishReply } from "@/lib/meta/replies";
 import { claim, complete, fail } from "@/lib/queue";
 import type { Account, CommentDoc } from "@/types";
 import { getToken, type StoredAccount } from "./accounts";
 import type { StoredComment } from "./comments";
 import { log } from "./log";
-import { postContext } from "./posts";
+import { getPostSettings } from "./post-settings";
+import { postContext, postDocId } from "./posts";
 import { getPrompt, getRules, getSettings, platformStopped, type Tenant } from "./tenants";
 
 const comments = () => col("comments");
@@ -60,10 +63,10 @@ export async function processComment(id: string) {
   if (tenant?.status !== "active" || !plan.usable) return close(c, "subscription_inactive");
   if (!(await countComment(c.tenantId, id, plan.plan.maxCommentsPerMonth, { platform: c.platform, account: c.accountId }))) return close(c, "plan_limit");
 
-  const [settings, prompt, rules, token] = await Promise.all([getSettings(c.tenantId), getPrompt(c.tenantId), getRules(c.tenantId), getToken(account)]);
+  const [settings, prompt, rules, token, own] = await Promise.all([getSettings(c.tenantId), getPrompt(c.tenantId), getRules(c.tenantId), getToken(account), c.postId ? getPostSettings(c.tenantId, postDocId(c.accountId, c.postId)) : null]);
   const post = await postContext(account, c.postId, token, settings);
   const d = await decide({
-    text: c.commentText, nested: c.nested, authorKnown: !!c.authorKey, accountId: c.accountId, postId: c.postId, account, rules, prompt, settings,
+    text: c.commentText, nested: c.nested, authorKnown: !!c.authorKey, accountId: c.accountId, postId: c.postId, account, rules, prompt, settings, post: own,
     listing: post.listing, postText: post.text, aiAllowed: plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
   }, (facts) => askAi({
     tenantId: c.tenantId, text: c.commentText, postText: post.text, listing: post.listing, prompt, facts,
@@ -80,11 +83,20 @@ export async function processComment(id: string) {
     // The comment may have been edited or removed while we were deciding.
     const cur = (await tx.get(comments().doc(id))).data();
     if (cur?.processingStatus !== "received" || cur.commentText !== c.commentText) return false;
+    // Counted in the same transaction, so comments that arrive together cannot pass the post's limit.
+    let postCounted = false;
+    if (action === "publish" && own) {
+      const ref = col("postSettings").doc(own.id), live = (await tx.get(ref)).data();
+      if (live) {
+        if (live.maxReplies != null && (live.replyCount ?? 0) >= live.maxReplies) { action = "review"; reasons.push("post_limit"); }
+        else { tx.update(ref, { replyCount: FieldValue.increment(1) }); postCounted = true; }
+      }
+    }
     tx.update(comments().doc(id), {
       intent: d.intent, confidence: d.confidence, language: d.language, decisionSource: d.source, matchedRuleId: d.ruleId, listingId: post.listingId, suggestedReply: d.reply, reasons,
       approvalStatus: action === "publish" ? "auto_approved" : action === "review" ? "pending" : "none",
       processingStatus: action === "publish" ? "ready" : action === "review" ? "awaiting_review" : "skipped",
-      processedAt: now, updatedAt: now,
+      processedAt: now, updatedAt: now, postCounted,
     });
     return true;
   });
@@ -121,11 +133,14 @@ export async function publishComment(id: string) {
   if (c.processingStatus !== "ready" || !["approved", "auto_approved"].includes(c.approvalStatus)) return;
 
   const auto = c.approvalStatus === "auto_approved";
-  const backToReview = (reason: string) => ref.update({ processingStatus: "awaiting_review", approvalStatus: "pending", reasons: [reason], updatedAt: new Date() });
-  const [account, settings, stopped] = await Promise.all([getDoc<Account>("accounts", c.accountId), getSettings(c.tenantId), platformStopped()]);
+  const backToReview = async (reason: string) => { await ref.update({ processingStatus: "awaiting_review", approvalStatus: "pending", reasons: [reason], updatedAt: new Date() }); await freePlace(c); };
+  const [account, settings, stopped, own] = await Promise.all([getDoc<Account>("accounts", c.accountId), getSettings(c.tenantId), platformStopped(), auto && c.postId ? getPostSettings(c.tenantId, postDocId(c.accountId, c.postId)) : null]);
   if (stopped || settings.emergencyStop) return void (await backToReview("emergency_stop"));
   if (!account || account.tenantId !== c.tenantId || account.status !== "active") return void (await backToReview("account_disconnected"));
   if (auto && !account.automationEnabled) return void (await backToReview("automation_off"));
+  // The post may have been switched off after the decision.
+  if (own?.enabled === false) return void (await backToReview("post_off"));
+  if (own?.requireApproval) return void (await backToReview("post_approval"));
 
   if (!env.publishingEnabled()) {
     await ref.update({ processingStatus: "simulated", publishedReply: null, updatedAt: new Date() });
@@ -135,6 +150,7 @@ export async function publishComment(id: string) {
   const token = await getToken(account);
   if (!token) { await needsReconnect(account); return void (await backToReview("account_disconnected")); }
 
+  const text = c.suggestedReply.includes(NAME_TOKEN) ? fillName(c.suggestedReply, await fetchCommenterName(account, c.externalCommentId, token)) : c.suggestedReply;
   const taken = await db().runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data();
     if (cur?.processingStatus !== "ready" || cur.replyExternalId) return false;
@@ -145,7 +161,7 @@ export async function publishComment(id: string) {
 
   let replyId: string;
   try {
-    replyId = await publishReply(account, c.externalCommentId, c.suggestedReply, token);
+    replyId = await publishReply(account, c.externalCommentId, text, token);
   } catch (e) {
     const cls = e instanceof GraphError ? e.cls : "unknown";
     if (cls === "transient") {
@@ -155,12 +171,25 @@ export async function publishComment(id: string) {
     if (cls === "auth") await needsReconnect(account);
     log.warn("publish_failed", { comment: id, cls, code: e instanceof GraphError ? e.code : null });
     await ref.update({ processingStatus: "failed", errorClass: cls, updatedAt: new Date() });
+    if (cls !== "unknown") await freePlace(c);
     await addUsage(c.tenantId, { failed: 1 });
     return;
   }
   const now = new Date();
   await ref.update({ processingStatus: "published", publishedReply: c.suggestedReply, replyExternalId: replyId, repliedAt: now, errorClass: null, updatedAt: now });
   await addUsage(c.tenantId, auto ? { autoReplies: 1 } : { approvedReplies: 1 });
+}
+
+/** An automatic reply that never went out does not use up the post's limit. */
+async function freePlace(c: StoredComment) {
+  if (!c.postCounted || !c.postId) return;
+  const ref = comments().doc(c.id), s = col("postSettings").doc(postDocId(c.accountId, c.postId));
+  await db().runTransaction(async (tx) => {
+    const [cur, own] = [await tx.get(ref), await tx.get(s)];
+    if (!cur.data()?.postCounted) return;
+    tx.update(ref, { postCounted: false });
+    if (own.exists && (own.data()!.replyCount ?? 0) > 0) tx.update(s, { replyCount: FieldValue.increment(-1) });
+  });
 }
 
 const needsReconnect = (a: StoredAccount) => col("accounts").doc(a.id).update({ status: "needs_reconnect", updatedAt: new Date() });

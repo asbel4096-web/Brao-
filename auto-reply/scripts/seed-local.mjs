@@ -22,7 +22,10 @@ const account = (platform, externalId, name, o = {}) => db.doc(`autoReplyAccount
 await account("facebook", "1001", "براتشو كار"); await account("instagram", "2001", "براتشو كار", { username: "bratsho.demo", mode: "manual" });
 await account("facebook", "1002", "معرض تجريبي", { status: "pending_selection", mode: "manual", webhookSubscribed: false });
 await db.doc("autoReplyRules/demoRule1").set({ ...stamp, status: "active", name: "الضمان", enabled: true, priority: 80, match: "partial", keywords: ["ضمان", "كفالة"], intent: "vehicle_details", action: "reply", reply: "أهلاً بك، تفاصيل الضمان تختلف من سيارة إلى أخرى. اتصل بنا على {phone}.", accountIds: [], postIds: [] });
-await db.doc("autoReplyPosts/facebook_1001__p1").set({ ...stamp, accountId: "facebook_1001", postId: "p1", text: "هيونداي سوناتا 2016 للبيع، حالة ممتازة", permalink: "https://www.facebook.com/", listingId: "demo0001", expireAt: new Date(+now + 90 * day) });
+await db.doc("autoReplyPosts/facebook_1001__p1").set({ ...stamp, accountId: "facebook_1001", postId: "p1", text: "هيونداي سوناتا 2016 للبيع، حالة ممتازة", kind: "photo", publishedAt: new Date(+now - 3600000), commentsCount: 11, fetchedAt: now, permalink: "https://www.facebook.com/", listingId: "demo0001", expireAt: new Date(+now + 90 * day) });
+const demo = [["كيا سبورتاج 2018 فل الفل، ماشية 80 ألف", "photo"], ["تويوتا كامري 2015، تكييف وكهرباء تعمل بحالة ممتازة", "album"], ["جولة سريعة داخل هيونداي توسان 2020", "reel"], ["", "photo"], ["مرسيدس C200 موديل 2012 وارد أوروبا", "video"], ["نشتري سيارتك نقداً، تواصل معنا", "text"], ["عروض نهاية السنة على كل السيارات", "photo"]];
+for (let i = 0; i < 42; i++) { const [text, kind] = demo[i % demo.length], ig = i % 3 === 1, a = ig ? "instagram_2001" : "facebook_1001", postId = `post${i}`; await db.doc(`autoReplyPosts/${a}__${postId}`).set({ ...stamp, accountId: a, postId, text, kind, permalink: ig ? "https://www.instagram.com/" : "https://www.facebook.com/", image: null, publishedAt: new Date(+now - (i * 1.7 + 0.2) * day), commentsCount: (i * 7) % 40, listingId: null, linkedBy: null, fetchedAt: now, expireAt: new Date(+now + 90 * day) }); }
+for (const a of ["facebook_1001", "instagram_2001"]) await db.doc(`autoReplyAccounts/${a}`).update({ postsSyncedAt: now });
 
 const url = "https://www.bratshocar.com/listings/demo0001";
 const rows = [

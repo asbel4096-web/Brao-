@@ -2,13 +2,27 @@ import "server-only";
 import type { Account } from "@/types";
 import { graph, type GraphHost } from "./graph";
 
-const hostOf = (a: Pick<Account, "connection">): GraphHost => (a.connection === "instagram_login" ? "graph.instagram.com" : "graph.facebook.com");
+export const hostOf = (a: Pick<Account, "connection">): GraphHost => (a.connection === "instagram_login" ? "graph.instagram.com" : "graph.facebook.com");
 
 /** Publishes a public reply and returns its id. */
 export async function publishReply(a: Pick<Account, "platform" | "connection">, commentId: string, message: string, token: string): Promise<string> {
   const edge = a.platform === "facebook" ? "comments" : "replies";
   const r = await graph<{ id: string }>({ host: hostOf(a), method: "POST", path: `${commentId}/${edge}`, token, params: { message } });
   return r.id;
+}
+
+/** The commenter's public name, read at the moment of replying and not kept. Null when the platform does not give it. */
+export async function fetchCommenterName(a: Pick<Account, "platform" | "connection">, commentId: string, token: string): Promise<string | null> {
+  try {
+    if (a.platform === "facebook") {
+      const r = await graph<{ from?: { name?: string } }>({ host: hostOf(a), path: commentId, token, params: { fields: "from" }, timeoutMs: 5000 });
+      const name = r.from?.name?.trim() ?? "";
+      // A name is a stranger's text inside our reply: letters only, so it cannot carry a link or a number.
+      return /^[\p{L}\p{M}][\p{L}\p{M} '’-]{0,59}$/u.test(name) ? name : null;
+    }
+    const r = await graph<{ username?: string }>({ host: hostOf(a), path: commentId, token, params: { fields: "username" }, timeoutMs: 5000 });
+    return r.username && /^[A-Za-z0-9._]{1,30}$/.test(r.username) ? `@${r.username}` : null;
+  } catch { return null; }
 }
 
 /** Text and link of the post a comment is on. */

@@ -17,6 +17,12 @@ import * as memberOne from "@/app/api/t/[tenantId]/members/[id]/route";
 import * as logs from "@/app/api/t/[tenantId]/logs/route";
 import * as data from "@/app/api/t/[tenantId]/data/route";
 import * as preview from "@/app/api/t/[tenantId]/preview/route";
+import * as posts from "@/app/api/t/[tenantId]/posts/route";
+import * as postOne from "@/app/api/t/[tenantId]/posts/[id]/route";
+import * as postImage from "@/app/api/t/[tenantId]/posts/[id]/image/route";
+import * as postSync from "@/app/api/t/[tenantId]/posts/sync/route";
+import * as postCopy from "@/app/api/t/[tenantId]/posts/copy/route";
+import * as postLog from "@/app/api/t/[tenantId]/posts/log/route";
 import * as tenants from "@/app/api/admin/tenants/route";
 import * as tenantOne from "@/app/api/admin/tenants/[id]/route";
 import * as plans from "@/app/api/admin/plans/route";
@@ -31,6 +37,7 @@ const every: [string, unknown, string, Record<string, string>?, unknown?][] = [
   ["comments", comments.GET, "GET"], ["comment", commentOne.GET, "GET", { id: "facebook_PA_1" }], ["comment POST", commentOne.POST, "POST", { id: "facebook_PA_1" }, { action: "approve" }], ["rules", rules.GET, "GET"], ["rules POST", rules.POST, "POST", {}, RULE], ["rule PUT", ruleOne.PUT, "PUT", { id: "ruleA" }, RULE], ["rule DELETE", ruleOne.DELETE, "DELETE", { id: "ruleA" }],
   ["settings", settings.GET, "GET"], ["settings PATCH", settings.PATCH, "PATCH", {}, { emergencyStop: true }], ["members", members.GET, "GET"], ["members POST", members.POST, "POST", {}, { email: "x@example.com", role: "viewer" }], ["member DELETE", memberOne.DELETE, "DELETE", { id: "tena_ownera" }], ["member PATCH", memberOne.PATCH, "PATCH", { id: "tena_ownera" }, { role: "viewer" }],
   ["logs", logs.GET, "GET"], ["data DELETE", data.DELETE, "DELETE", {}, { confirm: "Tenant tena" }], ["preview", preview.POST, "POST", {}, { text: "بكم" }],
+  ["posts", posts.GET, "GET"], ["posts PATCH", posts.PATCH, "PATCH", {}, { ids: ["facebook_PA__PA_post"], settings: { enabled: true } }], ["post", postOne.GET, "GET", { id: "facebook_PA__PA_post" }], ["post image", postImage.GET, "GET", { id: "facebook_PA__PA_post" }], ["posts sync", postSync.POST, "POST", {}, {}], ["posts copy", postCopy.POST, "POST", {}, { from: "facebook_PA__PA_post", to: ["facebook_PA__PA_2"] }], ["posts log", postLog.GET, "GET"],
 ];
 
 beforeEach(async () => {
@@ -47,7 +54,8 @@ describe("tenant isolation", () => {
   });
   it("own tenant in the address with another tenant's object id also gives 404", async () => {
     await signIn("ownerb"); for (const [name, h, m, p, b] of every.filter((e) => e[3]?.id)) expect([name, (await call(h, m, { tenantId: "tenb", ...p }, b)).status]).toEqual([name, 404]);
-    expect((await call(rules.POST, "POST", { tenantId: "tenb" }, { ...RULE, accountIds: ["facebook_PA"] })).status).toBe(400); expect((await call(preview.POST, "POST", { tenantId: "tenb" }, { text: "بكم", accountId: "facebook_PA" })).status).toBe(404);
+    expect((await call(rules.POST, "POST", { tenantId: "tenb" }, { ...RULE, accountIds: ["facebook_PA"] })).status).toBe(400);
+    expect((await call(posts.PATCH, "PATCH", { tenantId: "tenb" }, { ids: ["facebook_PB__PB_post", "facebook_PA__PA_post"], settings: { enabled: true } })).status).toBe(404); expect((await call(postCopy.POST, "POST", { tenantId: "tenb" }, { from: "facebook_PA__PA_post", to: ["facebook_PB__PB_post"] })).status).toBe(404); expect((await call(preview.POST, "POST", { tenantId: "tenb" }, { text: "بكم", post: "facebook_PA__PA_post" })).status).toBe(404); expect((await col("postSettings").get()).size).toBe(0); expect((await call(preview.POST, "POST", { tenantId: "tenb" }, { text: "بكم", accountId: "facebook_PA" })).status).toBe(404);
   });
   it("lists contain only own data", async () => {
     await signIn("ownerb"); const r = await call(comments.GET, "GET", { tenantId: "tenb" }, undefined, "/api/x?accountId=facebook_PA"); expect(r.data.comments).toEqual([]);

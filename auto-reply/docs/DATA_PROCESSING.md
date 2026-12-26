@@ -9,7 +9,7 @@ A draft for the owner and a lawyer. It describes what the software does and clai
 | Meta access token | Read comments and publish replies | Firestore, encrypted | Until disconnection |
 | Comment text, time, ID | Answer it | Firestore | 7 to 365 days, 90 by default |
 | Commenter's ID | Avoid repeated replies | Keyed hash only | With the comment |
-| Commenter's name | Not stored | | |
+| Commenter's name | Only when a template uses `{customer_name}`: read from Meta while sending and put in that reply | Not stored | |
 | Post text and link | Understand the question | Firestore | Same period |
 | Business facts and rules | Write replies | Firestore | Until deleted |
 | Usage counts and cost | Limits and billing | Firestore | After deletion too; no text |

@@ -4,6 +4,7 @@ import { ExternalLink, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { INTENTS, PLATFORMS, type Account, type CommentDoc, type ListingFacts, type ProcessingStatus } from "@/types";
+import { NAME_TOKEN } from "@/lib/automation/placeholders";
 import { approvalL, errorClassL, intentL, platformL, processingL, reasonL, actionL, sourceL } from "@/lib/i18n/labels";
 import { useI18n } from "@/lib/i18n/client";
 import { api, type Json, useApi } from "@/lib/ui/api";
@@ -14,11 +15,13 @@ export type CommentRow = Json<Omit<CommentDoc, "searchTokens" | "authorKey">> & 
 type Page = { comments: CommentRow[]; next: string | null };
 const tone = (s: ProcessingStatus) => ({ published: "ok", awaiting_review: "wait", ready: "blue", publishing: "blue", received: "blue", failed: "bad", simulated: "plain", skipped: "plain", removed: "plain" } as const)[s];
 const MAX = 500;
+/** The name itself is added only while sending. */
+export const useShown = () => { const { t } = useI18n(); return (s: string | null) => s?.split(NAME_TOKEN).join(t("[اسم الزبون]", "[customer's name]")) ?? null; };
 
 /** A comment with its answer hanging from it, the way it looks on the post. */
 export function Thread({ c, onOpen, children }: { c: CommentRow; onOpen?: () => void; children?: React.ReactNode }) {
-  const { t, time, pick } = useI18n();
-  const reply = c.publishedReply ?? c.suggestedReply;
+  const { t, time, pick } = useI18n(), shown = useShown();
+  const reply = shown(c.publishedReply ?? c.suggestedReply);
   return (
     <article className="border-b border-line py-5 last:border-b-0">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">

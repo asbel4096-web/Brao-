@@ -1,4 +1,4 @@
-import type { CategoryPolicy, Plan, PromptSettings, Templates, TenantSettings } from "@/types";
+import type { CategoryPolicy, Plan, PostSettings, PromptSettings, Templates, TenantSettings } from "@/types";
 
 export const DEFAULT_POLICY: CategoryPolicy = {
   price_inquiry: "auto", availability_inquiry: "auto", location_inquiry: "auto", phone_number_request: "auto",
@@ -30,7 +30,13 @@ export const DEFAULT_SETTINGS: TenantSettings = {
 
 export const DEFAULT_PROMPT: PromptSettings = {
   businessName: "", description: "", phone: "", address: "", hours: "", website: "", appUrl: "",
-  tone: "ودود ومهني ومختصر", instructions: "", templates: DEFAULT_TEMPLATES, version: 1,
+  tone: "ودود ومهني ومختصر", instructions: "", templates: DEFAULT_TEMPLATES, generalReply: "", version: 1,
+};
+
+export const DEFAULT_POST: PostSettings = {
+  enabled: null, template: "", useKeywords: true, useAi: true, requireApproval: false, maxReplies: null,
+  intents: ["price_inquiry", "availability_inquiry", "location_inquiry", "phone_number_request", "vehicle_details", "app_download"],
+  vehicleName: "", price: null, listingUrl: "",
 };
 
 /** Proposed plans. The platform administrator edits them from the dashboard. */

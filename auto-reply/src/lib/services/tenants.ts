@@ -17,7 +17,7 @@ export async function getSettings(tenantId: string): Promise<TenantSettings> {
 export async function getPrompt(tenantId: string): Promise<PromptSettings> {
   const p = await getDoc<Partial<PromptSettings>>("prompts", tenantId);
   const out = { ...DEFAULT_PROMPT, templates: { ...DEFAULT_TEMPLATES, ...p?.templates } };
-  for (const k of ["businessName", "description", "phone", "address", "hours", "website", "appUrl", "tone", "instructions"] as const) if (p?.[k] !== undefined) out[k] = p[k]!;
+  for (const k of ["businessName", "description", "phone", "address", "hours", "website", "appUrl", "tone", "instructions", "generalReply"] as const) if (p?.[k] !== undefined) out[k] = p[k]!;
   out.version = p?.version ?? 1;
   return out;
 }

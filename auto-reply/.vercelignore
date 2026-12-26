@@ -1,0 +1,9 @@
+mobile/
+ios/
+tests/
+.emulator/
+.tmp/
+node_modules/
+.next/
+.env
+.env.*

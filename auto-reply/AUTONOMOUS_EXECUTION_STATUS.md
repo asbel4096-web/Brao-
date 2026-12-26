@@ -1,5 +1,7 @@
 # Execution status
 
+> **Added 2026-12-26:** [posts and replies](docs/POSTS_AND_REPLIES.md), with its own settings and template for each post, and [a Flutter app](docs/FLUTTER_APP.md). Both are deployed or built for the trial version only. Tests: unit 110, integration 45, security 21, end to end 9, Flutter 3, all passing. Real posts were read from the three connected accounts. Not checked with real comments, because Meta does not deliver them yet. TikTok is not connected.
+
 > **Changed after this summary (2026-12-26):** the app is now fully separate from Bratsho Car. It has its own Vercel project and its own Firebase project, both named `bratsho-auto-reply`. Reading Bratsho Car's listings therefore needs a link that is not built yet. Where this summary describes a shared Firebase project, [the architecture](docs/ARCHITECTURE.md) and [the deployment guide](docs/DEPLOYMENT.md) are correct.
 
 Updated 2026-12-26. Branch `feat/bratsho-auto-reply`, worktree `D:\bratsho_web_auto_reply`. Committed locally. Nothing is pushed or deployed.

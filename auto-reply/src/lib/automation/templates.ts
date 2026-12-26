@@ -1,4 +1,4 @@
-import { PLACEHOLDERS } from "./placeholders";
+import { NAME_TOKEN, PLACEHOLDERS } from "./placeholders";
 import type { Intent, Lang, ListingFacts, PromptSettings, TemplateKey } from "@/types";
 
 export type Values = Record<string, string | null>;
@@ -14,16 +14,18 @@ export function templateValues(p: PromptSettings, l: ListingFacts | null, shareL
   };
 }
 
-/** Null when any placeholder has no verified value. */
+const ALIAS: Record<string, string> = { vehicle_name: "title", listing_url: "url" };
+/** Null when any placeholder has no verified value. The customer's name stays a token until the reply is sent. */
 export function render(template: string, v: Values): string | null {
   let ok = !!template.trim();
-  const out = template.replace(/\{([a-z_]+)\}/g, (_, k: string) => { const x = v[k]; if (!x) ok = false; return x ?? ""; });
+  const out = template.replace(/\{([a-z_]+)\}/g, (_, k: string) => { if (k === "customer_name") return NAME_TOKEN; const x = v[ALIAS[k] ?? k]; if (!x) ok = false; return x ?? ""; });
   return ok ? out.trim() : null;
 }
 
+export const aboutTheCar = (i: Intent) => ["price_inquiry", "availability_inquiry", "vehicle_details", "purchase_intent"].includes(i);
 export function templateFor(intent: Intent, l: ListingFacts | null, p: PromptSettings): TemplateKey | null {
   // A sold car is never priced or offered, whatever was asked about it.
-  if (l?.availability === "sold" && ["price_inquiry", "availability_inquiry", "vehicle_details", "purchase_intent"].includes(intent)) return "sold";
+  if (l?.availability === "sold" && aboutTheCar(intent)) return "sold";
   switch (intent) {
     case "price_inquiry": return l ? (l.price ? "price" : "price_unavailable") : null;
     case "availability_inquiry": return l ? (l.availability === "reserved" ? "reserved" : "available") : null;

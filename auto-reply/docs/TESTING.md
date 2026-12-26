@@ -18,6 +18,7 @@ All but the unit tests use the Firestore and Auth emulators, which need Java 21.
 `npm run dev:local` starts the app with made-up data at http://localhost:3100. The accounts and password are in `scripts/seed-local.mjs`. Then send a fake comment:
 
     node scripts/send-test-comment.mjs "شن سعرها؟"
+    node scripts/send-test-comment.mjs "بكم" post0      (another post)
 
 ## Not covered
 

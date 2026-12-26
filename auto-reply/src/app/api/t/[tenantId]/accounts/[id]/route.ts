@@ -5,12 +5,14 @@ import { HttpError, route } from "@/lib/security/http";
 import { activate, disconnect, ownAccount } from "@/lib/services/accounts";
 import { deleteAccountData } from "@/lib/services/deletion";
 import { audit } from "@/lib/services/log";
+import { knownPlaceholders } from "@/lib/services/rule-input";
 import { INTENTS, MODES, POLICIES } from "@/types";
 
 const body = z.object({
   activate: z.literal(true).optional(), automationEnabled: z.boolean().optional(), mode: z.enum(MODES).optional(),
   minConfidence: z.number().min(0.5).max(1).optional(), nestedComments: z.enum(["review", "ignore"]).optional(),
   categoryPolicy: z.partialRecord(z.enum(INTENTS), z.enum(POLICIES)).optional(),
+  replyTemplate: z.string().trim().max(500).refine(knownPlaceholders).optional(),
 }).strict();
 
 export const PATCH = route({ access: "tenant_admin", body }, async ({ tenantId, params, body, actor }) => {

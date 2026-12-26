@@ -27,6 +27,7 @@ export async function deleteAccountData(accountId: string) {
   }
   await purge("comments", "accountId", accountId);
   await purge("posts", "accountId", accountId);
+  await purge("postSettings", "accountId", accountId);
 }
 
 /** Everything the tenant owns except its billing counters and the record that the deletion happened. */
@@ -36,7 +37,7 @@ export async function deleteTenantData(tenantId: string, by: string) {
     const a = { ...plain<Account>(d.data()), id: d.id };
     if (a.status !== "disconnected") await disconnect(a, by);
   }
-  for (const n of ["comments", "queue", "posts", "tokens", "rules", "aiCache", "accounts", "logs"] as Name[]) await purge(n, "tenantId", tenantId);
+  for (const n of ["comments", "queue", "posts", "postSettings", "tokens", "rules", "aiCache", "accounts", "logs"] as Name[]) await purge(n, "tenantId", tenantId);
 }
 
 /** Meta's deletion callback: a person removed the app and asked for their data to be deleted. */

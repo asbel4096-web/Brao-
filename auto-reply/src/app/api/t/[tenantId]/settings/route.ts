@@ -25,7 +25,7 @@ const body = z.object({
   shareListingPhone: z.boolean().optional(),
   prompt: z.object({
     businessName: z.string().max(100), description: z.string().max(2000), phone: z.string().max(40).regex(/^[0-9+() -]*$/), address: z.string().max(200), hours: z.string().max(200),
-    website: url, appUrl: url, tone: z.string().max(200), instructions: z.string().max(2000),
+    website: url, appUrl: url, tone: z.string().max(200), instructions: z.string().max(2000), generalReply: text,
     templates: z.partialRecord(z.enum(TEMPLATE_KEYS), z.object({ ar: text, en: text })),
   }).partial().optional(),
 }).strict();

@@ -58,11 +58,38 @@ export interface Account {
   webhookSubscribed: boolean;
   /** keyed hash of the Meta user who connected it, so that a later deletion request still finds the data */
   connectedBy: string | null;
+  /** the account's own default reply, used by posts that have none; absent on accounts saved before it existed */
+  replyTemplate?: string;
+  postsSyncedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type DecisionSource = "rule" | "keywords" | "ai" | "ai_cache" | "none";
+export type DecisionSource = "rule" | "keywords" | "ai" | "ai_cache" | "template_post" | "template_account" | "template_general" | "none";
+
+export const POST_KINDS = ["photo", "video", "reel", "album", "link", "text"] as const;
+export type PostKind = (typeof POST_KINDS)[number];
+
+/** Comment types a post may answer by itself. Complaints, insults and spam always go to a person. */
+export const POST_INTENTS = ["price_inquiry", "availability_inquiry", "location_inquiry", "phone_number_request", "vehicle_details", "app_download", "purchase_intent", "unknown"] as const satisfies readonly Intent[];
+export type PostIntent = (typeof POST_INTENTS)[number];
+
+/** One post's own reply settings. A post without them follows its account. */
+export interface PostSettings {
+  /** true: replies by itself; false: every reply waits; null: follows the account */
+  enabled: boolean | null;
+  template: string;
+  useKeywords: boolean;
+  useAi: boolean;
+  requireApproval: boolean;
+  /** automatic replies on this post, in total; null: no limit */
+  maxReplies: number | null;
+  intents: PostIntent[];
+  /** facts typed by the owner, used when no listing is linked */
+  vehicleName: string;
+  price: number | null;
+  listingUrl: string;
+}
 
 export interface CommentDoc {
   tenantId: string;
@@ -92,6 +119,8 @@ export interface CommentDoc {
   reasons: string[];
   errorClass: string | null;
   counted: boolean;
+  /** this automatic reply took one place in its post's limit */
+  postCounted?: boolean;
   decidedBy: string | null;
   receivedAt: Date;
   processedAt: Date | null;
@@ -137,6 +166,8 @@ export interface PromptSettings {
   tone: string;
   instructions: string;
   templates: Templates;
+  /** last resort when no other template can answer */
+  generalReply: string;
   version: number;
 }
 

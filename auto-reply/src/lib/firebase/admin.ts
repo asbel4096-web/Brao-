@@ -46,7 +46,7 @@ export const COL = {
   prompts: "autoReplyPrompts", comments: "autoReplyComments", queue: "autoReplyQueue", logs: "autoReplyLogs",
   settings: "autoReplySettings", usage: "autoReplyUsage", plans: "autoReplyPlans",
   subscriptions: "autoReplySubscriptions", members: "autoReplyMembers",
-  posts: "autoReplyPosts", aiCache: "autoReplyAiCache", rateLimits: "autoReplyRateLimits",
+  posts: "autoReplyPosts", postSettings: "autoReplyPostSettings", aiCache: "autoReplyAiCache", rateLimits: "autoReplyRateLimits",
 } as const;
 
 export const col = (name: keyof typeof COL) => db().collection(COL[name]);

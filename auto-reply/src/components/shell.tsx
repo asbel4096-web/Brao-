@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { Bot, Building2, ChartColumn, CreditCard, Gauge, Inbox, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquareReply, Octagon, Play, Settings, ShieldCheck, Link2, Users, Hourglass } from "lucide-react";
+import { Bot, Building2, ChartColumn, CreditCard, Gauge, Inbox, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquareReply, Octagon, Play, Settings, ShieldCheck, Link2, Users, Hourglass, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -26,6 +26,7 @@ const NAV: { ar: string; en: string; items: Item[] }[] = [
     { href: "/dashboard/instagram", ar: "حسابات انستغرام", en: "Instagram accounts", icon: <PlatformIcon platform="instagram" className={ic} /> },
   ] },
   { ar: "الردود", en: "Replies", items: [
+    { href: "/dashboard/posts", ar: "إدارة المنشورات والردود", en: "Posts and replies", icon: <Newspaper className={ic} /> },
     { href: "/dashboard/rules", ar: "القواعد", en: "Rules", icon: <ListChecks className={ic} /> },
     { href: "/dashboard/ai", ar: "الذكاء الاصطناعي", en: "AI settings", icon: <Bot className={ic} /> },
     { href: "/dashboard/analytics", ar: "التحليلات", en: "Analytics", icon: <ChartColumn className={ic} /> },

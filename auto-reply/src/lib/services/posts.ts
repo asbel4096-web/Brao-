@@ -2,11 +2,13 @@ import "server-only";
 import { col, getDoc } from "@/lib/firebase/admin";
 import { getListing, listingIdIn } from "@/lib/listings";
 import { fetchPost } from "@/lib/meta/replies";
-import type { ListingFacts, TenantSettings } from "@/types";
+import type { ListingFacts, PostKind, TenantSettings } from "@/types";
 import type { StoredAccount } from "./accounts";
 import { log } from "./log";
 
-interface PostDoc { tenantId: string; accountId: string; postId: string; text: string; permalink: string | null; listingId: string | null; linkedBy: "text" | "person" | null; fetchedAt?: Date }
+export interface PostDoc { tenantId: string; accountId: string; postId: string; text: string; permalink: string | null; listingId: string | null; linkedBy: "text" | "person" | null; fetchedAt?: Date; createdAt?: Date; expireAt?: Date;
+  /** filled when the post list is read from the platform */
+  image?: string | null; kind?: PostKind; publishedAt?: Date | null; commentsCount?: number | null }
 export const postDocId = (accountId: string, postId: string) => `${accountId}__${postId}`;
 
 /** What the post says and which car it shows: a person's choice first, then a listing link in the post. */

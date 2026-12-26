@@ -1,5 +1,6 @@
 import { REPLY_MAX_CHARS } from "@/config/defaults";
 import type { ListingFacts } from "@/types";
+import { fillName } from "./placeholders";
 import { latinDigits, normalizeText } from "./text";
 
 export interface SafetyContext { listing: ListingFacts | null; verifiedText: string; allowedDomains: string[]; /** written by the owner in a rule */ ownerText?: boolean }
@@ -19,7 +20,7 @@ const NOT = /(غير|ليست|ليس|لم تعد|مش|ما عادش|تم بيع)
 /** Machine codes for everything wrong with a reply. Empty means it may be published. */
 export function checkReply(reply: string, c: SafetyContext): string[] {
   const bad = new Set<string>();
-  const text = reply.trim();
+  const text = fillName(reply, null).trim();
   if (!text) return ["reply_empty"];
   if (text.length > REPLY_MAX_CHARS) bad.add("reply_too_long");
   if (/\{[a-z_]+\}/i.test(text)) bad.add("reply_placeholder");

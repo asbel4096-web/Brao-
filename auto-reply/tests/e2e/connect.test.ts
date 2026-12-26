@@ -88,5 +88,5 @@ describe("deletion", () => {
     expect((await deletion.POST(signed("metaU"))).status).toBe(200); expect(await comment("facebook_c1")).toBeUndefined();
   });
   it("removing the app at Meta removes the token", async () => { expect((await deauthorize.POST(signed("metaU"))).status).toBe(200); expect((await col("tokens").doc("facebook_P1").get()).exists).toBe(false); });
-  it("the owner can delete everything", async () => { expect((await call(data.DELETE, "DELETE", P, { confirm: "Tenant ten1" })).status).toBe(200); for (const c of ["comments", "accounts", "tokens", "queue", "posts", "rules"] as const) expect((await col(c).where("tenantId", "==", "ten1").get()).size).toBe(0); });
+  it("the owner can delete everything", async () => { await col("postSettings").doc("facebook_P1__P1_post").set({ tenantId: "ten1", accountId: "facebook_P1", postId: "P1_post", enabled: true }); expect((await call(data.DELETE, "DELETE", P, { confirm: "Tenant ten1" })).status).toBe(200); for (const c of ["comments", "accounts", "tokens", "queue", "posts", "postSettings", "rules"] as const) expect((await col(c).where("tenantId", "==", "ten1").get()).size).toBe(0); });
 });

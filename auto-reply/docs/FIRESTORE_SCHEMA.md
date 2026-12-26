@@ -23,8 +23,11 @@ Three more were needed:
 | Collection | Why |
 | --- | --- |
 | `autoReplyPosts` | Post text and the car it shows, so that Meta is not asked for every comment |
+| `autoReplyPostSettings` | One post's own reply settings and its count of automatic replies. Same ID as the post. Never expires. A post without a document follows its account |
 | `autoReplyAiCache` | Reuses an AI answer for the same question |
 | `autoReplyRateLimits` | Request limits shared by all servers |
+
+Added later, all optional, so older documents stay valid: `replyTemplate` and `postsSyncedAt` on accounts, `generalReply` on prompt settings, `postCounted` on comments, and `image`, `kind`, `publishedAt` and `commentsCount` on posts.
 
 ## Not stored
 
