@@ -21,4 +21,4 @@ A small Swift app in `ios/` that opens the web app, so both always show the same
 - Connect Facebook from a computer. The connection inside the app has not been tested.
 - There are no notifications.
 - Apple may refuse an App Store release that only shows a website (guideline 4.2). TestFlight for internal testers has no such review.
-- Not compiled yet: this PC has no Xcode, so the first Codemagic build is the first real check.
+- This PC has no Xcode, so only a Codemagic build checks the app.

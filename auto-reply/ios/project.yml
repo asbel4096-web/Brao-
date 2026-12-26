@@ -9,7 +9,6 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "${IOS_BUILD_NUMBER}"
-    TARGETED_DEVICE_FAMILY: "1"
     # The address the app opens. Change it here when the production address is ready.
     WEB_HOST: bratsho-auto-reply-staging.vercel.app
 targets:
@@ -20,6 +19,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bratsho.autoreply
+        # iPhone only. It must be set here: XcodeGen adds iPad to every iOS target by default.
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
