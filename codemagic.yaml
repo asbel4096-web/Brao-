@@ -1,0 +1,37 @@
+# Codemagic: build Bratsho Auto Reply for iPhone and upload it to TestFlight.
+# Owner's one-time steps: auto-reply/docs/IOS_APP.md. Builds start only by hand.
+workflows:
+  auto-reply-ios:
+    name: Auto Reply iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      # The App Store Connect key already added in Codemagic. The name must match exactly.
+      app_store_connect: "bratsho codmagic"
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.bratsho.autoreply
+    scripts:
+      - name: Install XcodeGen
+        script: which xcodegen || brew install xcodegen
+      - name: Create the Xcode project
+        working_directory: auto-reply/ios
+        script: |
+          set -e
+          export IOS_BUILD_NUMBER=${PROJECT_BUILD_NUMBER:-${BUILD_NUMBER:-1}}
+          echo "Build number: $IOS_BUILD_NUMBER"
+          xcodegen generate
+      - name: Set up code signing
+        script: xcode-project use-profiles --project "auto-reply/ios/BratshoAutoReply.xcodeproj"
+      - name: Build the iPhone app (.ipa)
+        script: xcode-project build-ipa --project "auto-reply/ios/BratshoAutoReply.xcodeproj" --scheme "BratshoAutoReply"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Internal testers get the build without Apple's beta review.
+        submit_to_testflight: false

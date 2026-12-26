@@ -1,3 +1,22 @@
 {
-  "functions": [{ "source": "functions", "codebase": "auto-reply", "runtime": "nodejs22", "ignore": ["node_modules", ".git"] }]
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.auto-reply.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "auto-reply",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git"
+      ]
+    }
+  ]
 }

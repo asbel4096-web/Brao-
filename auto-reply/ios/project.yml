@@ -1,0 +1,47 @@
+# Read by XcodeGen, which writes the Xcode project during the build. No Mac is needed to edit it.
+name: BratshoAutoReply
+options:
+  bundleIdPrefix: com.bratsho
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "${IOS_BUILD_NUMBER}"
+    TARGETED_DEVICE_FAMILY: "1"
+    # The address the app opens. Change it here when the production address is ready.
+    WEB_HOST: bratsho-auto-reply-staging.vercel.app
+targets:
+  BratshoAutoReply:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bratsho.autoreply
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: رد براتشو
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WebHost: $(WEB_HOST)
+        LSRequiresIPhoneOS: true
+        # Only the system's own HTTPS is used.
+        ITSAppUsesNonExemptEncryption: false
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UILaunchScreen:
+          UIColorName: LaunchBlue
+          UIImageName: LaunchMark
+schemes:
+  BratshoAutoReply:
+    build:
+      targets:
+        BratshoAutoReply: all
+    archive:
+      config: Release

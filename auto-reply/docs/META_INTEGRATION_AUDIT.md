@@ -1,22 +1,21 @@
 # Meta integration audit
 
-Meta's documentation was read on 2026-12-26. The app's own state comes from project records dated 2026-12-25: the live App Dashboard needs the owner's sign-in and **was not opened**. Items marked "not checked" must be confirmed there.
+Meta's documentation was read on 2026-12-26. The live App Dashboard was opened with the owner on 2026-12-26. With their approval, two use cases, the permissions below and one redirect address were added; WhatsApp and ads settings were not touched. Items marked "recorded" come from project records dated 2026-12-25, and items marked "not checked" still need a look.
 
 ## The existing app
 
 | Item | State |
 | --- | --- |
 | App | `bratsho`, App ID 4680263668888130 |
-| Mode | Development (recorded) |
-| Products | WhatsApp only (recorded) |
-| Facebook Login | Not added |
+| Mode | Published (seen) |
+| Use cases | Marketing API, app ads, WhatsApp, Pages, Instagram (seen) |
+| Facebook Login for Business | Added. Redirect address: `https://bratsho-auto-reply-staging.vercel.app/api/meta/oauth/callback`. No deauthorize or data deletion address yet (seen) |
 | Instagram login | Not added |
-| Facebook/Instagram permissions | None recorded |
+| Facebook/Instagram permissions | The five `pages_*` permissions, `instagram_basic` and `instagram_manage_comments` are "ready for testing" (seen) |
 | Access level | None recorded for Pages or Instagram |
 | Webhook | Not configured (recorded) |
-| Callback addresses | Not checked |
 | Business verification | Not completed (recorded) |
-| Second app needed? | No reason found. Add the use cases to this app. |
+| Second app needed? | No reason found. This app accepted both needed use cases. |
 
 The WhatsApp use case gives no right to read or answer Facebook or Instagram comments.
 

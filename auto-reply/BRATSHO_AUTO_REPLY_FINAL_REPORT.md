@@ -1,5 +1,7 @@
 # Bratsho Auto Reply: final report
 
+> **Changed after this report (2026-12-26):** the app is now fully separate from Bratsho Car. It has its own Vercel project and its own Firebase project, both named `bratsho-auto-reply`. Reading Bratsho Car's listings therefore needs a link that is not built yet. Where this report describes a shared Firebase project, [the architecture](docs/ARCHITECTURE.md) and [the deployment guide](docs/DEPLOYMENT.md) are correct.
+
 2026-12-26. The application is built and tested against a fake Meta and a fake AI provider. It has **never** read or answered a real comment, and nothing is deployed.
 
 ## At a glance
@@ -138,3 +140,5 @@ Not deployed. The steps are in [the deployment guide](docs/DEPLOYMENT.md).
 5. توثيق النشاط لدى ميتا وطلب المراجعة.
 
 </div>
+
+Update, 26 December 2026: the server can now enter Firebase without a stored key. The trust between Google and Vercel was created for the Preview environment, and staging reads its database. Production has no access yet. See docs/FIREBASE_ACCESS.md.

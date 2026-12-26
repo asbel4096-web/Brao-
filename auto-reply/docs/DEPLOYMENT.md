@@ -1,12 +1,13 @@
 # Deployment
 
-Nothing has been deployed. Each step below changes a live service and needs the owner's decision.
+A protected staging version is at https://bratsho-auto-reply-staging.vercel.app. Each step below changes a live service and needs the owner's decision.
 
-1. **Vercel project.** Create a second project from the same GitHub repository with Root Directory `auto-reply`. The existing project `brao` stays as it is. Vercel's Hobby plan is for non-commercial use, so a paid service needs a paid plan.
+1. **Vercel project.** `bratsho-auto-reply` exists and is separate from the website's project `brao`. It is not connected to GitHub: publish from the `auto-reply` folder. Vercel's Hobby plan is for non-commercial use, so a paid service needs a paid plan.
 2. **Address.** Add a subdomain, then add it to Firebase Authentication's authorised domains.
 3. **Variables.** Enter them as described in [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md). Previews must use the staging Firebase project, not production.
-4. **Indexes.** Merge `firestore.indexes.auto-reply.json` into the main index file and deploy that. Never deploy the partial file alone.
-5. **Rules.** No change needed.
+   Firebase access needs no key: follow [FIREBASE_ACCESS.md](FIREBASE_ACCESS.md).
+4. **Rules and indexes.** `firebase deploy --only firestore --project bratsho-auto-reply`. Never run it against another project: it would replace that project's rules.
+5. **Sign-in.** In the Firebase console, turn on Email/Password and Google.
 6. **Scheduled function.** From `auto-reply/`:
 
        npm install --prefix functions
@@ -15,7 +16,7 @@ Nothing has been deployed. Each step below changes a live service and needs the 
 
    Use the same secret as `WORKER_SECRET`. The command asks for `AUTO_REPLY_URL`. The codebase name keeps the existing functions out of this deploy: stop if Firebase offers to delete any function.
 7. **Meta.** Follow [META_SETUP.md](META_SETUP.md).
-8. **First customer.** Sign in with a user listed in `SUPER_ADMIN_UIDS`, open "Customers and plans", and add Bratsho Car with Bratsho Car's listings as the source.
+8. **First customer.** Sign in with a user listed in `SUPER_ADMIN_UIDS`, open "Customers and plans", and add the business.
 9. **Trial.** Keep `PUBLISHING_ENABLED=false` and read what it would have answered for a few days.
 10. **Go live.** Set it to `true` and redeploy. Start in manual mode.
 

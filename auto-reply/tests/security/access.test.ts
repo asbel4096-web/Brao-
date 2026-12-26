@@ -134,7 +134,7 @@ describe("Firestore rules (the project's real rules file)", () => {
     for (const c of Object.values(COL)) for (const headers of [{}, { Authorization: `Bearer ${token}` }] as Record<string, string>[]) {
       expect([c, (await realFetch(`${base}/${c}`, { headers })).status]).toEqual([c, 403]); expect([c, (await realFetch(`${base}/${c}?documentId=x`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: '{"fields":{}}' })).status]).toEqual([c, 403]);
     }
-    expect((await realFetch(`${base}/listings/listing001`)).status).toBe(200); // the check itself works
+    expect((await realFetch(`${base}/users/root`, { headers: { Authorization: "Bearer owner" } })).status).toBe(200); // the check itself works: the emulator's owner passes the rules
   });
 });
 void req;

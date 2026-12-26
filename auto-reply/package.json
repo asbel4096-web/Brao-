@@ -24,9 +24,11 @@
   },
   "dependencies": {
     "@fontsource-variable/readex-pro": "^6.0.0",
+    "@vercel/oidc": "^5.1.0",
     "clsx": "^2.1.1",
     "firebase": "^12.19.0",
     "firebase-admin": "^13.10.0",
+    "google-auth-library": "^9.15.1",
     "lucide-react": "^1.96.0",
     "next": "^15.5.31",
     "react": "^19.1.10",

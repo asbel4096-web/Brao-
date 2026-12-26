@@ -1,6 +1,6 @@
 # Architecture
 
-Bratsho Auto Reply is a separate Next.js application in `auto-reply/`. It shares the Firebase project with Bratsho Car but has its own packages, its own collections and its own hosting project.
+Bratsho Auto Reply is a separate Next.js application in `auto-reply/`. It is independent of Bratsho Car: it has its own packages, its own hosting project and its own Firebase project (`bratsho-auto-reply`), so accounts and data are never shared.
 
 ## How a comment is answered
 
@@ -42,6 +42,8 @@ Every reply is checked for prices, numbers, links and availability claims that a
 | Automatic | Publishes what passes every check. Complaints and unclear comments still go to a person. |
 
 ## Bratsho Car listings
+
+**Not connected.** The listings are in another Firebase project, so this source finds nothing until a read-only link is built. The code below was written for one shared project.
 
 `src/lib/listings/index.ts` is the only file that reads `listings`, and it only reads. It uses listings the public can see. A car is tied to a post by a listing link in the post, or by a person in the comment's details. Only a platform administrator can give a customer access to this source.
 

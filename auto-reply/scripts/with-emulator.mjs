@@ -8,8 +8,8 @@ import { delimiter, join, resolve } from "node:path";
 const slot = Number(process.env.EMU_SLOT ?? 0) * 10;
 const dir = resolve(slot ? `.emulator/slot${slot}` : ".emulator");
 mkdirSync(dir, { recursive: true });
-// The website's real rules file, so the tests check what the project has.
-copyFileSync(resolve("../firestore.rules"), join(dir, "firestore.rules"));
+// The rules file that is deployed, so the tests check what the project has.
+copyFileSync(resolve("firestore.rules"), join(dir, "firestore.rules"));
 writeFileSync(join(dir, "firebase.json"), JSON.stringify({
   firestore: { rules: "firestore.rules" },
   emulators: { firestore: { port: 8181 + slot, websocketPort: 9150 + slot, host: "127.0.0.1" }, auth: { port: 9199 + slot, host: "127.0.0.1" }, hub: { port: 4501 + slot }, logging: { port: 4601 + slot }, ui: { enabled: false }, singleProjectMode: true },

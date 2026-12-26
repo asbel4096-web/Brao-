@@ -1,5 +1,7 @@
 # Execution status
 
+> **Changed after this summary (2026-12-26):** the app is now fully separate from Bratsho Car. It has its own Vercel project and its own Firebase project, both named `bratsho-auto-reply`. Reading Bratsho Car's listings therefore needs a link that is not built yet. Where this summary describes a shared Firebase project, [the architecture](docs/ARCHITECTURE.md) and [the deployment guide](docs/DEPLOYMENT.md) are correct.
+
 Updated 2026-12-26. Branch `feat/bratsho-auto-reply`, worktree `D:\bratsho_web_auto_reply`. Committed locally. Nothing is pushed or deployed.
 
 ## Progress
@@ -58,3 +60,5 @@ The software is about 95% complete. The service is **not live**: the last two ro
 ## Blockers and owner actions
 
 See sections 19 and 20 of [the final report](BRATSHO_AUTO_REPLY_FINAL_REPORT.md).
+
+Update, 26 December 2026: the server can now enter Firebase without a stored key. The trust between Google and Vercel was created for the Preview environment, and staging reads its database. Production has no access yet. See docs/FIREBASE_ACCESS.md.

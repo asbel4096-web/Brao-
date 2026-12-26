@@ -1,6 +1,6 @@
 # Firestore collections
 
-All collections are new. No existing collection, rule or index was changed. Browsers cannot read any of these: the project's current rules deny every unknown collection, and a test confirms it against the website's `firestore.rules`.
+The collections live in their own Firebase project, `bratsho-auto-reply`. Nothing in Bratsho Car's project was changed. Browsers cannot read any of these: `firestore.rules` denies everything, and a test confirms it.
 
 | Collection | Document ID | Content |
 | --- | --- | --- |
@@ -36,4 +36,4 @@ Comments, posts, cached answers and logs carry `expireAt`. The hourly sweep dele
 
 ## Indexes
 
-`firestore.indexes.auto-reply.json` lists the indexes the app needs. **Do not deploy that file alone**: Firebase treats an index file as the complete list and may offer to delete the others. Merge its entries into the project's main index file first. Until they exist, comment filters, logs and the queue will fail. A filter that combines several fields may need one more index: Firestore's error in the server log contains the link that creates it.
+`firestore.indexes.auto-reply.json` lists the indexes the app needs. Deploy it, with the rules, **only to the project `bratsho-auto-reply`**: in any other project it would replace that project's rules and could delete its indexes. A filter that combines several fields may need one more index: Firestore's error in the server log contains the link that creates it.

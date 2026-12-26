@@ -6,6 +6,7 @@
 | Repeated webhook | Comment ID is the document ID |
 | One customer reading another's data | The role is read from the database on every request, and each document's tenant is checked |
 | Stolen access tokens | AES-256-GCM, bound to the tenant and account. Never sent to the browser. |
+| Stolen Firebase key | The deployed app can run without one: Google accepts only this Vercel project's short-lived token |
 | Forged login return | Signed, short-lived state tied to the user and a cookie |
 | Stolen session | HTTP-only cookie, checked for revocation. "Sign out everywhere" ends every session. |
 | Request from another site | Origin check on every change, plus SameSite cookies |
@@ -33,6 +34,5 @@ Put the old key in `TOKEN_ENCRYPTION_KEY_PREVIOUS` and the new one in `TOKEN_ENC
 
 - The encryption key is an environment variable, not a key service such as Cloud KMS.
 - Accounts with two-step verification cannot sign in here yet.
-- "Sign out everywhere" also ends the person's Bratsho Car sessions, because the account is shared.
 - `npm audit`: 0 known vulnerabilities in shipped packages. Three (two critical) remain in the test runner, which is never deployed. Fixing them needs Node 20.19 or newer; this computer has 20.3.1.
 - No outside security review has been done.

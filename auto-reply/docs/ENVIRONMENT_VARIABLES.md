@@ -17,7 +17,9 @@ All go in the new Vercel project's settings, except the two marked "Function". F
 | `META_OAUTH_REDIRECT_URI` | | Optional; follows `APP_BASE_URL` |
 | `META_WEBHOOK_URL` | | For your records; the code does not read it |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` | | Service account |
-| `FIREBASE_PRIVATE_KEY` | Yes | Service account key |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | | Lets Vercel in without a key. See [FIREBASE_ACCESS.md](FIREBASE_ACCESS.md). |
+| `FIREBASE_USE_ADC` | | `true` only on a server that runs on Google Cloud |
+| `FIREBASE_PRIVATE_KEY` | Yes | Service account key. Not needed when either of the two above is set. |
 | `NEXT_PUBLIC_FIREBASE_*` | | Public web configuration |
 | `AI_PROVIDER` | | `anthropic` or `openai-compatible`. Empty means off. |
 | `AI_API_KEY` | Yes | Provider key |

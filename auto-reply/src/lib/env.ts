@@ -12,16 +12,40 @@ const need = (...names: string[]) => {
   return v;
 };
 
+export type FirebaseIdentity =
+  | { kind: "federated"; provider: string; clientEmail: string }
+  | { kind: "default" }
+  | { kind: "key"; clientEmail: string; privateKey: string };
+
 export const usingEmulator = () => !!process.env.FIRESTORE_EMULATOR_HOST;
 
 export const env = {
   baseUrl: () => need("APP_BASE_URL").replace(/\/+$/, ""),
   // The FIREBASE_ADMIN_* names are the ones the existing Vercel project already uses.
-  firebase: () => ({
-    projectId: need("FIREBASE_PROJECT_ID", "FIREBASE_ADMIN_PROJECT_ID"),
-    clientEmail: need("FIREBASE_CLIENT_EMAIL", "FIREBASE_ADMIN_CLIENT_EMAIL"),
-    privateKey: need("FIREBASE_PRIVATE_KEY", "FIREBASE_ADMIN_PRIVATE_KEY").replace(/\\n/g, "\n"),
-  }),
+  firebaseProject: () => need("FIREBASE_PROJECT_ID", "FIREBASE_ADMIN_PROJECT_ID"),
+  /**
+   * How the server proves who it is to Firebase. An identity without a stored key comes first:
+   * 1. federated: Vercel's own short-lived token, exchanged for the service account's access.
+   * 2. default: Application Default Credentials, only when FIREBASE_USE_ADC=true.
+   * 3. key: a service account key.
+   */
+  firebaseIdentity: (): FirebaseIdentity => {
+    const provider = read("GCP_WORKLOAD_IDENTITY_PROVIDER");
+    if (provider) {
+      if (!/^projects\/\d+\/locations\/global\/workloadIdentityPools\/[a-z0-9-]+\/providers\/[a-z0-9-]+$/.test(provider)) {
+        throw new ConfigError("GCP_WORKLOAD_IDENTITY_PROVIDER must look like projects/123/locations/global/workloadIdentityPools/POOL/providers/PROVIDER");
+      }
+      const clientEmail = need("FIREBASE_CLIENT_EMAIL", "FIREBASE_ADMIN_CLIENT_EMAIL");
+      if (!/^[a-z0-9-]+@[a-z0-9.-]+\.iam\.gserviceaccount\.com$/.test(clientEmail)) throw new ConfigError("FIREBASE_CLIENT_EMAIL must be a service account address");
+      return { kind: "federated", provider, clientEmail };
+    }
+    if (read("FIREBASE_USE_ADC") === "true") return { kind: "default" };
+    return {
+      kind: "key",
+      clientEmail: need("FIREBASE_CLIENT_EMAIL", "FIREBASE_ADMIN_CLIENT_EMAIL"),
+      privateKey: need("FIREBASE_PRIVATE_KEY", "FIREBASE_ADMIN_PRIVATE_KEY").replace(/\\n/g, "\n"),
+    };
+  },
   graphVersion: () => {
     const v = read("META_GRAPH_API_VERSION") || "v27.0";
     if (!/^v\d{2}\.\d$/.test(v)) throw new ConfigError("META_GRAPH_API_VERSION must look like v27.0");

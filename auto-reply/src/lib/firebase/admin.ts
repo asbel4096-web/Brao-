@@ -1,8 +1,9 @@
 import "server-only";
-import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { applicationDefault, cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { env, usingEmulator } from "@/lib/env";
+import { adminCredential, federatedClient } from "@/lib/firebase/identity";
 
 const NAME = "auto-reply";
 
@@ -15,17 +16,28 @@ function app(): App {
     if (!projectId.startsWith("demo-")) throw new Error("The emulator only runs with a demo- project id");
     return initializeApp({ projectId }, NAME);
   }
-  const c = env.firebase();
-  return initializeApp({ credential: cert(c), projectId: c.projectId }, NAME);
+  const projectId = env.firebaseProject();
+  const id = env.firebaseIdentity();
+  const credential = id.kind === "federated" ? adminCredential(federatedClient(id))
+    : id.kind === "default" ? applicationDefault()
+    : cert({ projectId, clientEmail: id.clientEmail, privateKey: id.privateKey });
+  return initializeApp({ credential, projectId }, NAME);
+}
+
+function openFirestore(): Firestore {
+  const id = usingEmulator() ? null : env.firebaseIdentity();
+  // getFirestore() accepts only a key or Application Default Credentials, so a federated identity goes to the client directly.
+  if (id?.kind === "federated") {
+    return new Firestore({ projectId: env.firebaseProject(), authClient: federatedClient(id), ignoreUndefinedProperties: true } as ConstructorParameters<typeof Firestore>[0]);
+  }
+  const f = getFirestore(app());
+  try { f.settings({ ignoreUndefinedProperties: true }); } catch { /* already configured after a dev reload */ }
+  return f;
 }
 
 let cached: Firestore | null = null;
 export function db(): Firestore {
-  if (!cached) {
-    cached = getFirestore(app());
-    try { cached.settings({ ignoreUndefinedProperties: true }); } catch { /* already configured after a dev reload */ }
-  }
-  return cached;
+  return (cached ??= openFirestore());
 }
 export const adminAuth = () => getAuth(app());
 
