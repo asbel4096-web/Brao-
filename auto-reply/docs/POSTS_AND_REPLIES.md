@@ -40,3 +40,12 @@ Not connected, and the page says so. The official way is TikTok API for Business
 3. After approval, create a developer app with the "TikTok Accounts" scope.
 
 The ordinary TikTok Display API cannot read or answer comments. Source: https://business-api.tiktok.com/portal/docs/manage-comments-on-owned-tiktok-videos/v1.3
+
+## Instagram comments without an event
+
+Meta sends Instagram `comments` events only to apps with Advanced Access (App Review and Business Verification). Until then the server reads new comments itself: `src/lib/services/instagram-reader.ts` asks for the newest 25 posts and up to 30 comments on each, at most once every 45 seconds. A reading starts when any Meta event arrives, when the overview is opened, and with the scheduled sweep once that is running. Without one of these nothing is read.
+
+- The first reading covers the last 2 hours; later ones start where the last one ended, at most 24 hours back.
+- Comments on older posts, and replies under a comment, are not read.
+- A comment that the account already answered by hand is left out. An event and a reading of the same comment give one reply.
+- The log line `instagram_read` shows how many comments Instagram counts (`counted`) and how many it let us read (`readable`).

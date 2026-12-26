@@ -5,6 +5,7 @@ import { safeEqual } from "@/lib/security/crypto";
 import { failure, HttpError, json } from "@/lib/security/http";
 import { refreshTokens } from "@/lib/services/accounts";
 import { purgeExpired } from "@/lib/services/deletion";
+import { readInstagram } from "@/lib/services/instagram-reader";
 import { log } from "@/lib/services/log";
 import { runJob } from "@/lib/services/pipeline";
 
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
       const r = await runJob(id);
       counts[r] = (counts[r] ?? 0) + 1;
     }
+    if (Date.now() < stop) await readInstagram();
     let purged = 0;
     if (new Date().getMinutes() === 0 && Date.now() < stop) {
       purged = await purgeExpired();

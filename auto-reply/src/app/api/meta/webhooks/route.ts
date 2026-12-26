@@ -4,6 +4,7 @@ import { safeEqual } from "@/lib/security/crypto";
 import { json } from "@/lib/security/http";
 import { normalize, validSignature } from "@/lib/meta/webhook";
 import { commentId, ingest } from "@/lib/services/comments";
+import { readInstagram } from "@/lib/services/instagram-reader";
 import { log } from "@/lib/services/log";
 import { runJob } from "@/lib/services/pipeline";
 
@@ -48,6 +49,8 @@ export async function POST(req: NextRequest) {
   log.info("webhook", { events: events.length, ...counts, failed });
   // Work starts right after the answer. The scheduled sweep picks up anything that does not finish.
   if (queued.length) after(async () => { for (const id of queued.slice(0, 25)) await runJob(id).catch((error) => log.error("job_crashed", { id, error })); });
+  // Any event is a good moment to look for Instagram comments, which may come without an event of their own.
+  after(() => readInstagram());
   // An error makes Meta send the batch again; stored comments are recognised as duplicates.
   return failed ? json({ error: "try_again" }, 500) : json({ received: true });
 }

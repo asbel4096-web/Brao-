@@ -61,6 +61,9 @@ export interface Account {
   /** the account's own default reply, used by posts that have none; absent on accounts saved before it existed */
   replyTemplate?: string;
   postsSyncedAt?: Date;
+  /** Instagram only: when comments were last asked for, and up to when they are stored */
+  commentsReadAt?: Date;
+  commentsReadUntil?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
