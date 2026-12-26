@@ -4,6 +4,7 @@ import 'package:bratsho_auto_reply/core/labels.dart';
 import 'package:bratsho_auto_reply/router.dart';
 import 'package:bratsho_auto_reply/screens/post_tools.dart';
 import 'package:bratsho_auto_reply/screens/rules.dart';
+import 'package:bratsho_auto_reply/ui/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,29 @@ void main() {
         c.read(routerProvider).routerDelegate.navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => page));
         await settle(t);
         expect(t.takeException(), isNull, reason: '${page.runtimeType}');
+      }
+      await close(t);
+    });
+  }
+
+  for (final (lang, dark, text) in [('ar', false, 1.0), ('en', true, 1.6)]) {
+    testWidgets('every part of the admin panel draws: $lang, text $text', (t) async {
+      final c = await open(t, FakeServer(), lang: lang, dark: dark, text: text);
+      final list = find.byType(Scrollable).hitTestable();
+      for (final p in lang == 'ar' ? ['العملاء', 'حسابات كل العملاء', 'المشاكل', 'السجل', 'الباقات', 'الخادم والإيقاف العام'] : ['Customers', 'Accounts of all customers', 'Problems', 'Activity', 'Plans', 'Server and platform stop']) {
+        c.read(routerProvider).go('/platform');
+        await settle(t);
+        await t.scrollUntilVisible(find.widgetWithText(Item, p), 200, scrollable: list.first);
+        await t.ensureVisible(find.widgetWithText(Item, p));
+        await settle(t);
+        await t.tap(find.widgetWithText(Item, p));
+        await settle(t);
+        expect(find.descendant(of: find.byType(AppBar).last, matching: find.text(p)), findsOneWidget);
+        for (final e in ['server_error', 'not_found', 'forbidden', 'offline']) { expect(find.text(pick(errorL[e])), findsNothing, reason: '$p did not load: $e'); }
+        for (var i = 0; i < 6; i++) { await t.drag(list.first, const Offset(0, -400), warnIfMissed: false); await t.pump(const Duration(milliseconds: 60)); }
+        expect(t.takeException(), isNull, reason: p);
+        c.read(routerProvider).routerDelegate.navigatorKey.currentState!.pop();
+        await settle(t);
       }
       await close(t);
     });

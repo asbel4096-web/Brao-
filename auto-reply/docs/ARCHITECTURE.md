@@ -52,7 +52,7 @@ Every reply is checked for prices, numbers, links and availability claims that a
 | Folder | Content |
 | --- | --- |
 | `src/app/api` | Routes |
-| `src/app/dashboard` | The 15 sections and the platform administrator's page |
+| `src/app/dashboard` | The 15 sections and the admin panel (`platform`) |
 | `src/lib/automation` | Rules, keywords, templates, safety checks, decision |
 | `src/lib/ai` | Providers, cache, cost |
 | `src/lib/meta` | Graph API for Facebook and Instagram |

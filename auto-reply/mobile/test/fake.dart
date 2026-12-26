@@ -70,6 +70,8 @@ class FakeServer {
       '/analytics' => ok({'days': days, 'maxDays': 90, 'accounts': {'facebook_1': long}}),
       '/api/admin/plans' => ok({'plans': [plan('Starter', ai: false), plan('Enterprise')]}),
       '/api/admin/tenants' => ok({'tenants': [{'id': 'demo', 'name': long, 'status': 'active', 'planId': 'Enterprise', 'subscriptionStatus': 'trialing', 'renewsAt': at, 'comments': 1234, 'aiMicros': 15500, 'listingSource': 'none'}]}),
+      '/api/admin/overview' => ok({'month': usage, 'days': days, 'tenants': {'total': 2, 'active': 1}, 'failed': 1, 'pending': 3, 'queued': 0, 'ending': [{'id': 'other', 'name': 'معرض آخر', 'renewsAt': at}], 'accounts': [{...account, 'tenantId': 'demo', 'tenantName': long, 'comments': 1234}, {...account, 'id': 'instagram_2', 'platform': 'instagram', 'status': 'needs_reconnect', 'tenantId': 'other', 'tenantName': 'معرض آخر', 'comments': 0}], 'failures': [{'id': 'c9', 'tenantId': 'other', 'tenantName': 'معرض آخر', 'accountName': long, 'platform': 'facebook', 'errorClass': 'permanent', 'at': at}]}),
+      '/api/admin/logs' => ok({'logs': [{'id': 'l', 'action': 'platform.run', 'at': at, 'by': 'platform', 'tenantName': null}, {'id': 'l2', 'action': 'rule.created', 'at': at, 'by': 'owner@example.com', 'tenantName': long}]}),
       '/api/admin/webhooks' => ok({'webhooks': [{'object': 'page', 'state': 'ready'}, {'object': 'instagram', 'state': 'missing'}]}),
       _ => ok({'error': 'not_found'}, 404),
     };

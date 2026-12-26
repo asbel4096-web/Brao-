@@ -60,6 +60,7 @@ export const actionL: Record<string, L> = {
   "account.found": l("ربط حساباً", "Connected an account"), "account.activated": l("فعّل حساباً", "Switched an account on"), "account.settings_changed": l("غيّر إعدادات حساب", "Changed account settings"), "account.disconnected": l("فصل حساباً", "Disconnected an account"),
   "rule.created": l("أضاف قاعدة", "Added a rule"), "rule.changed": l("عدّل قاعدة", "Changed a rule"), "rule.deleted": l("حذف قاعدة", "Deleted a rule"), "settings.changed": l("غيّر الإعدادات", "Changed settings"),
   "tenant.stopped": l("أوقف النشر", "Stopped publishing"), "tenant.resumed": l("أعاد تشغيل النشر", "Resumed publishing"), "tenant.created": l("أنشأ المساحة", "Created the workspace"), "tenant.changed": l("غيّر الاشتراك", "Changed the subscription"), "tenant.data_deleted": l("حذف البيانات", "Deleted the data"),
+  "platform.stopped": l("أوقف المنصة كلها", "Stopped the whole platform"), "platform.resumed": l("استأنف المنصة كلها", "Resumed the whole platform"), "platform.webhooks_registered": l("سجّل العنوان لدى ميتا", "Registered the address with Meta"), "platform.run": l("شغّل الفحص", "Ran the check"),
   "member.invited": l("دعا عضواً", "Invited a member"), "member.role_changed": l("غيّر صلاحية عضو", "Changed a member's role"), "member.removed": l("أزال عضواً", "Removed a member"), "member.joined": l("انضم عضو", "A member joined"),
 };
 

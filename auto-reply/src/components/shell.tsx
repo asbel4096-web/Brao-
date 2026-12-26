@@ -13,7 +13,7 @@ import type { Role } from "@/types";
 
 type Item = { href: string; ar: string; en: string; icon: React.ReactNode; min?: Role };
 const ic = "size-5 shrink-0";
-const NAV: { ar: string; en: string; items: Item[] }[] = [
+export const NAV: { ar: string; en: string; items: Item[] }[] = [
   { ar: "العمل اليومي", en: "Daily work", items: [
     { href: "/dashboard", ar: "نظرة عامة", en: "Overview", icon: <LayoutDashboard className={ic} /> },
     { href: "/dashboard/pending", ar: "بانتظار موافقتك", en: "Pending approvals", icon: <Hourglass className={ic} /> },
@@ -50,8 +50,8 @@ function Nav({ onGo }: { onGo?: () => void }) {
   };
   return (
     <nav aria-label={t("الأقسام", "Sections")} className="space-y-5">
+      {me.user.superAdmin && <ul>{link({ href: "/dashboard/platform", ar: "لوحة الأدمن", en: "Admin panel", icon: <Building2 className={ic} /> })}</ul>}
       {NAV.map((g) => { const items = g.items.filter((i) => !i.min || can(i.min)); return items.length ? <div key={g.en}><p className="mb-1 px-3 text-sm text-royal-200">{t(g.ar, g.en)}</p><ul className="space-y-0.5">{items.map(link)}</ul></div> : null; })}
-      {me.user.superAdmin && <div><p className="mb-1 px-3 text-sm text-royal-200">{t("المنصة", "Platform")}</p><ul>{link({ href: "/dashboard/platform", ar: "العملاء والباقات", en: "Customers and plans", icon: <Building2 className={ic} /> })}</ul></div>}
     </nav>
   );
 }

@@ -28,6 +28,9 @@ import * as tenantOne from "@/app/api/admin/tenants/[id]/route";
 import * as plans from "@/app/api/admin/plans/route";
 import * as stop from "@/app/api/admin/stop/route";
 import * as webhooks from "@/app/api/admin/webhooks/route";
+import * as adminOverview from "@/app/api/admin/overview/route";
+import * as adminLogs from "@/app/api/admin/logs/route";
+import * as adminRun from "@/app/api/admin/run/route";
 import * as session from "@/app/api/auth/session/route";
 import * as me from "@/app/api/me/route";
 import * as start from "@/app/api/meta/oauth/start/route";
@@ -84,7 +87,7 @@ describe("roles", () => {
   });
   it("platform pages are for platform administrators, and a role stored in the database cannot grant that", async () => {
     await member("tena", "sneaky", "super_admin"); await signIn("sneaky"); expect((await call(overview.GET, "GET", { tenantId: "tena" })).status).toBe(404);
-    const admin: [unknown, string, Record<string, string>, unknown?][] = [[tenants.GET, "GET", {}], [tenants.POST, "POST", {}, {}], [tenantOne.PATCH, "PATCH", { id: "tena" }, { planId: "enterprise" }], [plans.PUT, "PUT", {}, {}], [webhooks.GET, "GET", {}], [webhooks.POST, "POST", {}], [stop.POST, "POST", {}, { stopped: true }]];
+    const admin: [unknown, string, Record<string, string>, unknown?][] = [[adminOverview.GET, "GET", {}], [adminLogs.GET, "GET", {}], [adminRun.POST, "POST", {}], [tenants.GET, "GET", {}], [tenants.POST, "POST", {}, {}], [tenantOne.PATCH, "PATCH", { id: "tena" }, { planId: "enterprise" }], [plans.PUT, "PUT", {}, {}], [webhooks.GET, "GET", {}], [webhooks.POST, "POST", {}], [stop.POST, "POST", {}, { stopped: true }]];
     await signIn("ownera"); for (const [h, m, p, b] of admin) expect((await call(h, m, p, b)).status).toBe(403);
     await signIn("root"); expect((await call(tenants.GET, "GET")).data.tenants).toHaveLength(2); expect((await call(overview.GET, "GET", { tenantId: "tena" })).status).toBe(200); expect((await call(overview.GET, "GET", { tenantId: "nope" })).status).toBe(404);
   });

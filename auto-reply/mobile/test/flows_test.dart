@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:bratsho_auto_reply/core/api.dart';
 import 'package:bratsho_auto_reply/core/app.dart';
 import 'package:bratsho_auto_reply/core/labels.dart';
+import 'package:bratsho_auto_reply/core/i18n.dart';
 import 'package:bratsho_auto_reply/router.dart';
+import 'package:bratsho_auto_reply/ui/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -132,6 +134,37 @@ void main() {
     c.read(openLaterProvider).go('/comments?show=pending', 'demo');
     await settle(t);
     expect(here(), '/comments?show=pending');
+    await close(t);
+  });
+
+  testWidgets('the admin panel: automatic mode asks first, and a problem opens the right customer', (t) async {
+    final server = FakeServer(), c = await open(t, server);
+    Future<void> tap(Finder f) async {
+      if (f.evaluate().isEmpty) await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.ensureVisible(f.first);
+      await settle(t);
+      await t.tap(f.first);
+      await settle(t);
+    }
+    c.read(routerProvider).go('/platform');
+    await settle(t);
+    await tap(find.widgetWithText(Item, 'حسابات كل العملاء'));
+    await tap(find.descendant(of: find.byType(Pick), matching: find.byType(InkWell)));
+    await t.tap(find.widgetWithText(ListTile, pick(modeL['automatic'])).last);
+    await settle(t);
+    expect(server.writes.where((w) => !w.$2.startsWith('/v1/')), isEmpty);
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await settle(t);
+    expectSent(server, 'PATCH', '/api/t/demo/accounts/facebook_1', {'mode': 'automatic'});
+    c.read(routerProvider).routerDelegate.navigatorKey.currentState!.pop();
+    await settle(t);
+    await tap(find.widgetWithText(Item, 'المشاكل'));
+    await press(t, 'فحص التعليقات الآن');
+    expectSent(server, 'POST', '/api/admin/run', {});
+    await tap(find.descendant(of: find.byType(Item), matching: find.text(long)));
+    expect(c.read(appProvider).tenant!['id'], 'other');
+    expect(c.read(routerProvider).routerDelegate.currentConfiguration.uri.toString(), '/comments?show=failed');
+    expect(find.text('المشاكل'), findsNothing);
     await close(t);
   });
 

@@ -24,7 +24,7 @@
 | Moderator | Also approve, reject and stop publishing |
 | Tenant administrator | Also accounts, rules, settings, team |
 | Tenant owner | Also delete all data |
-| Super administrator | Manages customers and plans. Set by `SUPER_ADMIN_UIDS`, never from the dashboard. |
+| Super administrator | Uses the admin panel: customers, all accounts, problems, activity, plans, server. The panel never returns comment text or keys. Set by `SUPER_ADMIN_UIDS`, never from the dashboard. |
 
 ## Changing the encryption key
 
