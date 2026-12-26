@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'hosts.dart';
 
@@ -58,6 +59,9 @@ class _WebScreenState extends State<WebScreen> {
         ),
       )
       ..loadRequest(home);
+    // An iPhone has no back button: swiping from the edge goes back.
+    final platform = _web.platform;
+    if (platform is WebKitWebViewController) platform.setAllowsBackForwardNavigationGestures(true);
   }
 
   void _set(VoidCallback change) {
