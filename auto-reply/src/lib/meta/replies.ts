@@ -26,11 +26,11 @@ export async function fetchCommenterName(a: Pick<Account, "platform" | "connecti
 }
 
 /** Text and link of the post a comment is on. */
-export async function fetchPost(a: Pick<Account, "platform" | "connection">, postId: string, token: string): Promise<{ text: string; permalink: string | null }> {
+export async function fetchPost(a: Pick<Account, "platform" | "connection" | "externalId">, postId: string, token: string): Promise<{ text: string; permalink: string | null; ours: boolean }> {
   if (a.platform === "facebook") {
-    const r = await graph<{ message?: string; permalink_url?: string }>({ host: hostOf(a), path: postId, token, params: { fields: "message,permalink_url" } });
-    return { text: r.message ?? "", permalink: r.permalink_url ?? null };
+    const r = await graph<{ message?: string; permalink_url?: string; from?: { id?: string } }>({ host: hostOf(a), path: postId, token, params: { fields: "message,permalink_url,from" } });
+    return { text: r.message ?? "", permalink: r.permalink_url ?? null, ours: r.from?.id === a.externalId };
   }
   const r = await graph<{ caption?: string; permalink?: string }>({ host: hostOf(a), path: postId, token, params: { fields: "caption,permalink" } });
-  return { text: r.caption ?? "", permalink: r.permalink ?? null };
+  return { text: r.caption ?? "", permalink: r.permalink ?? null, ours: true };
 }

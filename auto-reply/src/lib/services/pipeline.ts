@@ -67,15 +67,15 @@ export async function processComment(id: string) {
   const post = await postContext(account, c.postId, token, settings);
   const d = await decide({
     text: c.commentText, nested: c.nested, authorKnown: !!c.authorKey, accountId: c.accountId, postId: c.postId, account, rules, prompt, settings, post: own,
-    listing: post.listing, postText: post.text, aiAllowed: plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
-  }, (facts) => askAi({
-    tenantId: c.tenantId, text: c.commentText, postText: post.text, listing: post.listing, prompt, facts,
+    listing: post.listing, postText: post.text, postIsOurs: post.ours, aiAllowed: plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
+  }, (facts, handsOff) => askAi({
+    handsOff, page: account.name, tenantId: c.tenantId, text: c.commentText, postText: post.text, listing: post.listing, prompt, facts,
     dailyLimitUsd: settings.ai.dailyLimitUsd, monthlyLimitUsd: Math.min(settings.ai.monthlyLimitUsd, plan.plan.aiMonthlyLimitUsd),
   }));
 
   let { action } = d;
   const reasons = [...d.reasons];
-  if (action === "publish" && (await tooManyReplies(c))) { action = "review"; reasons.push("repeated_author"); }
+  if (action === "publish" && (await tooManyReplies(c))) { action = account.mode === "automatic" && (own?.enabled ?? null) === null ? "skip" : "review"; reasons.push("repeated_author"); }
   if (action === "publish" && (settings.emergencyStop || (await platformStopped()))) { action = "review"; reasons.push("emergency_stop"); }
 
   const now = new Date();

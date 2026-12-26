@@ -26,6 +26,7 @@ Do staging first, all the way to step 9.
 
 - The "Stop publishing" button stops one customer. "Stop the whole platform" stops everyone.
 - Setting `PUBLISHING_ENABLED=false` and redeploying is the last resort.
+- Staging: the stored Preview value is `false`, so replies are only live when the deployment is made with `-e PUBLISHING_ENABLED=true`. A plain preview deployment moved to the staging address stops all replies.
 - To undo a release, promote the previous deployment in Vercel. No data migration is involved.
 
 ## Watch

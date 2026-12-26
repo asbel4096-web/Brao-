@@ -46,6 +46,9 @@ export const DEFAULT_PLANS: Record<string, Plan> = {
   enterprise: { name: { ar: "المؤسسات", en: "Enterprise" }, maxAccounts: 10, maxCommentsPerMonth: 20000, maxMembers: 15, aiEnabled: true, aiMonthlyLimitUsd: 20, advancedAnalytics: true, order: 3 },
 };
 
+/** Automatic mode, when the answer is not in the facts. True for every business: it promises only a conversation. */
+export const HANDOFF_REPLY = { ar: "أهلاً بك، راسلنا على الخاص ونجاوبك على كل استفساراتك.", en: "Hello, please send us a private message and we will answer your questions." };
+
 export const REPLY_MAX_CHARS = 500;
 /** Automatic replies to one person on one post in 24 hours. Stops loops with other bots. */
 export const MAX_AUTO_REPLIES_PER_AUTHOR = 3;

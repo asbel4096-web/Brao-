@@ -7,6 +7,7 @@ import { HttpError, route } from "@/lib/security/http";
 import { getListing, listingIdIn } from "@/lib/listings";
 import { ownAccount } from "@/lib/services/accounts";
 import { getPostSettings, ownPost } from "@/lib/services/post-settings";
+import { isOurs } from "@/lib/services/posts";
 import { getPrompt, getRules, getSettings } from "@/lib/services/tenants";
 
 const body = z.object({ text: z.string().trim().min(1).max(1000), accountId: z.string().max(200).optional(), listing: z.string().trim().max(300).optional(), post: z.string().max(400).optional(), useAi: z.boolean().default(false) });
@@ -24,9 +25,9 @@ export const POST = route({ access: "moderator", body, perMinute: 20 }, async ({
   if (at?.post.listingId && !listing && settings.listingSource === "bratsho_car") listing = await getListing(at.post.listingId);
   const postText = at?.post.text ?? "";
   const d = await decide({
-    text: body.text, nested: false, authorKnown: true, accountId: account?.id ?? "", postId: at?.post.postId ?? null, post: own, rules, prompt, settings, listing, postText,
+    text: body.text, nested: false, authorKnown: true, accountId: account?.id ?? "", postId: at?.post.postId ?? null, post: own, rules, prompt, settings, listing, postText, postIsOurs: at ? isOurs(at.account, at.post) : false,
     account: account ?? { mode: "hybrid", categoryPolicy: DEFAULT_POLICY, minConfidence: 0.75, nestedComments: "review", automationEnabled: true },
     aiAllowed: body.useAi && plan.usable && plan.plan.aiEnabled && settings.ai.enabled && !settings.emergencyStop,
-  }, (facts) => askAi({ tenantId, text: body.text, postText, listing, prompt, facts, dailyLimitUsd: settings.ai.dailyLimitUsd, monthlyLimitUsd: Math.min(settings.ai.monthlyLimitUsd, plan.plan.aiMonthlyLimitUsd) }));
+  }, (facts, handsOff) => askAi({ handsOff, page: account?.name, tenantId, text: body.text, postText, listing, prompt, facts, dailyLimitUsd: settings.ai.dailyLimitUsd, monthlyLimitUsd: Math.min(settings.ai.monthlyLimitUsd, plan.plan.aiMonthlyLimitUsd) }));
   return { decision: d };
 });

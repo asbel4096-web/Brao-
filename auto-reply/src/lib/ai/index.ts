@@ -8,7 +8,7 @@ import { normalizeText } from "@/lib/automation/text";
 import type { ListingFacts, PromptSettings } from "@/types";
 import { anthropic, vercelGateway } from "./providers/anthropic";
 import { openaiCompatible } from "./providers/openai-compatible";
-import { buildPrompt } from "./prompt";
+import { buildPrompt, type HandsOff } from "./prompt";
 import { ANSWER_JSON_SCHEMA, parseAnswer, type AiAnswer, type AiProvider } from "./types";
 
 /** The only place that knows which providers exist. */
@@ -30,7 +30,7 @@ const estimateTokens = (s: string) => Math.ceil(s.length / 1.5);
 
 export async function askAi(q: {
   tenantId: string; text: string; postText: string; listing: ListingFacts | null; prompt: PromptSettings; facts: Record<string, string | null>;
-  dailyLimitUsd: number; monthlyLimitUsd: number; provider?: AiProvider | null;
+  handsOff?: HandsOff | null; page?: string; dailyLimitUsd: number; monthlyLimitUsd: number; provider?: AiProvider | null;
 }): Promise<AiOutcome> {
   const provider = q.provider === undefined ? getProvider() : q.provider;
   if (!provider?.price) return { ok: false, reason: "ai_off" };

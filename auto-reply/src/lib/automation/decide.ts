@@ -1,5 +1,7 @@
 import type { Account, DecisionSource, Intent, Lang, ListingFacts, PostIntent, PostSettings, PromptSettings, TenantSettings } from "@/types";
 import type { AiOutcome } from "@/lib/ai";
+import type { HandsOff } from "@/lib/ai/prompt";
+import { HANDOFF_REPLY } from "@/config/defaults";
 import { classifyByKeywords } from "./keywords";
 import { pickRule, type StoredRule } from "./rules-engine";
 import { checkReply, looksLikeInjection } from "./safety";
@@ -16,6 +18,8 @@ export interface DecideInput {
   /** the post's own settings; without them the account decides, as before */
   post?: PostSettings | null;
   rules: StoredRule[]; prompt: PromptSettings; settings: TenantSettings; listing: ListingFacts | null; postText: string; aiAllowed: boolean;
+  /** the business published this post itself; a visitor's post proves nothing */
+  postIsOurs?: boolean;
 }
 
 const hostOf = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
@@ -31,7 +35,7 @@ export function ownTemplate(post: PostSettings | null | undefined, account: Pick
 }
 
 /** Rules, then the post's or account's template, then built-in keywords and templates, then AI. Decides, but changes nothing. */
-export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOutcome>): Promise<Decision> {
+export async function decide(i: DecideInput, ai: (facts: Values, handsOff: HandsOff | null) => Promise<AiOutcome>): Promise<Decision> {
   const language = detectLanguage(i.text);
   const lang: Lang = language ?? "ar";
   const kw = classifyByKeywords(i.text);
@@ -43,6 +47,10 @@ export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOu
 
   const values = templateValues(i.prompt, i.listing, i.settings.shareListingPhone);
   const post = i.post ?? null;
+  // Automatic mode: AI looks after the comment to the end and nothing waits for a person. A post with its own choice keeps it.
+  const handsOff: HandsOff | null = i.account.mode === "automatic" && i.account.automationEnabled && (post?.enabled ?? null) === null && !post?.requireApproval
+    ? { postIsOurs: !!i.postIsOurs, nested: i.nested } : null;
+  let answered: "no" | "nothing_to_say" | "yes" = "no";
   // A linked listing is newer than what the owner typed by hand.
   if (post) { values.title ??= post.vehicleName || null; values.price ??= post.price && !i.listing ? post.price.toLocaleString("en-US") : null; values.url ??= post.listingUrl || null; }
   const injection = looksLikeInjection(i.text);
@@ -50,7 +58,7 @@ export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOu
 
   let intent: Intent = base.intent, confidence = base.confidence, source: DecisionSource = "keywords", reply: string | null = null, aiCached = false;
   const reasons: string[] = [];
-  const clear = kw.confidence >= 0.7;
+  const clear = kw.confidence >= 0.7 && !kw.smallTalk;
   // An explicit choice for this post outranks the account's category table.
   const chosen = (x: Intent) => post?.enabled === true && post.intents.includes(x as PostIntent);
   let owner = "";
@@ -66,10 +74,12 @@ export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOu
     if (rule.action === "review") reasons.push("rule_review");
     if (!reply && rule.reply.trim()) reasons.push("missing_facts");
   } else {
-    if (kw.smallTalk) return skip("small_talk");
+    // Praise needs no answer, unless the owner told AI how to answer it.
+    const praise = kw.smallTalk && !!handsOff && i.aiAllowed && !!i.prompt.instructions.trim();
+    if (kw.smallTalk && !praise) return skip("small_talk");
     if (clear && i.account.categoryPolicy[intent] === "ignore" && !chosen(intent)) return skip("category_ignored");
     // Complaints and insults go to a person; there is nothing for AI to add. Suspicious text never reaches it.
-    const hopeless = clear && ["complaint", "offensive_content", "spam"].includes(intent);
+    const hopeless = clear && (handsOff ? ["offensive_content", "spam"] : ["complaint", "offensive_content", "spam"]).includes(intent);
     // A sold car is never priced or offered, not even by the owner's template.
     const sold = i.listing?.availability === "sold" && kw.intents.some(aboutTheCar);
     const own = sold || hopeless || injection ? null : ownTemplate(post, i.account);
@@ -78,10 +88,11 @@ export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOu
     else if (clear) reply = composeReply(kw.intents, i.listing, i.prompt, lang, values);
     if (!reply && !hopeless && !injection && !(clear && own)) {
       if (i.aiAllowed && (!post || post.useAi)) {
-        const r = await ai(values);
+        const r = await ai(values, handsOff);
         if (r.ok) {
           source = r.cached ? "ai_cache" : "ai"; aiCached = r.cached;
           intent = r.answer.intent; confidence = r.answer.confidence; reply = r.answer.reply.trim() || null;
+          answered = reply || r.answer.needs_human ? "yes" : "nothing_to_say";
           if (r.answer.needs_human) reasons.push("ai_needs_human");
           if (i.account.categoryPolicy[intent] === "ignore" && confidence >= 0.7 && !chosen(intent)) return { ...base, intent, confidence, source, action: "skip", reasons: ["category_ignored"], aiCached };
         } else reasons.push(r.reason);
@@ -95,8 +106,25 @@ export async function decide(i: DecideInput, ai: (facts: Values) => Promise<AiOu
   }
 
   if (injection) { reasons.push("suspicious_text"); reply = null; }
-  if (reply) reasons.push(...checkReply(reply, { listing: i.listing, verifiedText: verifiedText(i.prompt, values) + ` | ${rule?.reply ?? owner}`, allowedDomains: [...allowedDomains(i.prompt, i.settings, i.listing), ...(post?.listingUrl ? [hostOf(post.listingUrl)] : [])].filter(Boolean), ownerText: !!rule || !!owner }));
+  if (reply) reasons.push(...checkReply(reply, { listing: i.listing, verifiedText: verifiedText(i.prompt, values) + (handsOff?.postIsOurs ? ` | ${i.postText}` : "") + ` | ${rule?.reply ?? owner}`, allowedDomains: [...allowedDomains(i.prompt, i.settings, i.listing), ...(post?.listingUrl ? [hostOf(post.listingUrl)] : [])].filter(Boolean), ownerText: !!rule || !!owner }));
   if (!reply && !reasons.length) reasons.push("no_reply");
+  if (handsOff && !(rule && rule.action === "review")) {
+    const done = (action: Decision["action"], why: string[]): Decision => ({ intent, confidence, language, source, ruleId: rule?.id ?? null, reply: action === "publish" ? reply : null, action, reasons: why, aiCached });
+    if (injection) return done("skip", ["suspicious_text"]);
+    // Without an author it could be our own reply, and answering that would never end.
+    if (!i.authorKnown) return done("skip", ["author_unknown"]);
+    if (["spam", "offensive_content"].includes(intent)) return done("skip", ["category_ignored"]);
+    if (answered === "nothing_to_say") return done("skip", ["no_answer_needed"]);
+    // An invitation to write is no answer to praise.
+    if (kw.smallTalk && (!reply || reasons.some((r) => r.startsWith("reply_")))) return done("skip", ["small_talk"]);
+    if (reply && !reasons.length) return done("publish", []);
+    // A legal threat is the one thing AI hands back; and when AI itself fails, an unclear comment is kept, not guessed at.
+    if ((intent === "complaint" && !reply) || (answered === "no" && !clear && !rule)) return done("review", [...new Set(reasons)]);
+    // The answer is missing or did not pass the checks: say something true instead.
+    const general = i.prompt.generalReply.trim() ? render(i.prompt.generalReply, values) : null;
+    reply = general ?? HANDOFF_REPLY[lang];
+    return done("publish", ["handoff_reply"]);
+  }
   if (!i.authorKnown) reasons.push("author_unknown");
   if (i.nested) reasons.push("nested_comment");
   if (!i.account.automationEnabled) reasons.push("automation_off");

@@ -64,6 +64,12 @@ describe("duplicates and loops", () => {
     for (let i = 1; i <= 5; i++) await deliver(fbEvent("P1", `P1_${i}`, "بكم"));
     expect(net.replies()).toHaveLength(3); expect((await comment("facebook_P1_5"))?.reasons).toContain("repeated_author");
   });
+  it("in automatic mode nothing waits: a missing price becomes an invitation, and the fourth reply to one person is dropped", async () => {
+    await account("ten1", "P1", { mode: "automatic" }); const net = fakeInternet({ post: "سوناتا نظيفة" });
+    for (let i = 1; i <= 4; i++) await deliver(fbEvent("P1", `P1_${i}`, "بكم"));
+    expect(await comment("facebook_P1_1")).toMatchObject({ processingStatus: "published", reasons: ["handoff_reply"] }); expect((await comment("facebook_P1_1"))?.publishedReply).toContain("راسلنا على الخاص");
+    expect(net.replies()).toHaveLength(3); expect(await comment("facebook_P1_4")).toMatchObject({ processingStatus: "skipped", approvalStatus: "none", reasons: expect.arrayContaining(["repeated_author"]) });
+  });
   it("ignores Pages that nobody connected", async () => { fakeInternet(); expect((await deliver(fbEvent("P9", "P9_1", "بكم"))).status).toBe(200); expect(await comment("facebook_P9_1")).toBeUndefined(); });
   it("a removed comment is cleared and never answered; an edited one is read again", async () => {
     await account("ten1", "P1", { mode: "manual" }); fakeInternet({ post: LISTING_POST });

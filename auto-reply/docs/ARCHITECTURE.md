@@ -39,7 +39,7 @@ Every reply is checked for prices, numbers, links and availability claims that a
 | --- | --- |
 | Manual | Suggests, never publishes by itself. New accounts start here. |
 | Hybrid | Each category is automatic, reviewed or ignored. |
-| Automatic | Publishes what passes every check. Complaints and unclear comments still go to a person. |
+| Automatic | AI looks after every comment without review. It may state what the business's own post says. When the answer is missing or fails a check, it publishes an invitation to message the page instead. Spam, insults, praise and remarks get no reply. Only two things still wait: a legal threat, and an unclear comment when AI itself is down or over its limit. A post with its own on/off choice keeps it. |
 
 ## Bratsho Car listings
 

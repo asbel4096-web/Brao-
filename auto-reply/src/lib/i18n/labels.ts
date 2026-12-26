@@ -12,7 +12,7 @@ export const platformL: Record<Platform, L> = { facebook: l("فيسبوك", "Fac
 export const postKindL: Record<PostKind, L> = { photo: l("صورة", "Photo"), video: l("فيديو", "Video"), reel: l("ريلز", "Reel"), album: l("ألبوم صور", "Album"), link: l("رابط", "Link"), text: l("نص", "Text") };
 export const modeL: Record<Mode, L> = { automatic: l("تلقائي", "Automatic"), hybrid: l("مختلط", "Hybrid"), manual: l("يدوي", "Manual") };
 export const modeHelp: Record<Mode, L> = {
-  automatic: l("ينشر كل رد اجتاز الفحص. الشكاوى والكلام غير الواضح ينتظران شخصاً.", "Publishes every reply that passes the checks. Complaints and unclear comments wait for a person."),
+  automatic: l("الذكاء الاصطناعي يتولى كل شيء وينشر مباشرة، دون مراجعة. إذا لم يعرف الجواب يدعو الشخص للمراسلة على الخاص.", "AI looks after everything and publishes at once, without review. When it does not know the answer it invites the person to message you."),
   hybrid: l("تختار أنت لكل نوع من التعليقات: نشر مباشر، أو مراجعة، أو تجاهل.", "You choose for each kind of comment: publish, review or ignore."),
   manual: l("يقترح الرد فقط، ولا ينشر شيئاً قبل موافقتك.", "Only suggests replies. Nothing is published before you approve it."),
 };
@@ -41,6 +41,7 @@ const reasons: Record<string, L> = {
   ai_off: l("الذكاء الاصطناعي متوقف", "AI is off"), ai_limit: l("وصل الذكاء الاصطناعي إلى حد الإنفاق", "AI reached its spending limit"), ai_error: l("خدمة الذكاء الاصطناعي لم ترد", "The AI service did not answer"), ai_invalid: l("إجابة الذكاء الاصطناعي غير صالحة", "The AI answer was not valid"), ai_needs_human: l("الذكاء الاصطناعي يطلب شخصاً", "AI asked for a person"),
   suspicious_text: l("نص مشبوه في التعليق", "Suspicious text in the comment"), author_unknown: l("صاحب التعليق غير معروف", "The commenter is not known"), nested_comment: l("رد داخل محادثة", "Reply inside a conversation"), automation_off: l("الرد التلقائي متوقف لهذا الحساب", "Automatic replies are off for this account"),
   post_off: l("الرد التلقائي متوقف لهذا المنشور", "Automatic replies are off for this post"), post_approval: l("ردود هذا المنشور تنتظر الموافقة", "Replies on this post wait for approval"), post_limit: l("وصل المنشور إلى الحد الأقصى للردود", "The post reached its reply limit"), type_not_selected: l("هذا النوع غير مختار لهذا المنشور", "This kind is not selected for this post"),
+  no_answer_needed: l("تعليق لا يحتاج رداً", "A comment that needs no answer"), handoff_reply: l("الجواب غير معروف، فدعوناه للمراسلة على الخاص", "The answer is not known, so we invited a private message"),
   emergency_stop: l("النشر موقوف", "Publishing is stopped"), repeated_author: l("رددنا على نفس الشخص 3 مرات", "Already answered this person 3 times"), account_disconnected: l("الحساب مفصول", "The account is disconnected"), subscription_inactive: l("الاشتراك غير ساري", "The subscription is not active"), plan_limit: l("انتهى حد الباقة لهذا الشهر", "The plan's monthly limit is used up"),
   category_ignored: l("اخترت تجاهل هذا النوع", "You chose to ignore this kind"), rule_ignore: l("القاعدة تتجاهله", "A rule ignores it"), small_talk: l("مجاملة لا تحتاج رداً", "A friendly remark"), no_text: l("بلا نص", "No text"),
 };
