@@ -5,6 +5,7 @@ import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
 import { useToast } from "@/contexts/ToastContext";
 import { rechargeStatus, type RechargeStatus } from "@/lib/wallet/recharge";
+import { switchButtons } from "@/lib/wallet/recharge-admin";
 import { rechargeCardsSetEnabled, rechargeCardsStatus } from "@/lib/wallet/recharge-callables";
 import { cardClass, ConfirmDialog, dangerButton, plainButton, primaryButton, useAction, type Report } from "./ui";
 
@@ -49,6 +50,7 @@ export function RechargeSwitchCard({ report }: { report: Report }) {
     : status === "on" ? "الشحن بالبطاقات يعمل"
     : walletOff ? "المحفظة متوقفة، فالشحن بالبطاقات متوقف معها"
     : "الشحن بالبطاقات متوقف";
+  const buttons = switchButtons(status, { isSuperAdmin, walletOff });
   const dot = status === "on" ? "bg-emerald-500" : status === "off" ? "bg-rose-500" : "bg-slate-400";
 
   return (
@@ -68,10 +70,10 @@ export function RechargeSwitchCard({ report }: { report: Report }) {
         {status === "unknown" && (
           <button type="button" onClick={load} className={plainButton}>إعادة المحاولة</button>
         )}
-        {isSuperAdmin && status === "off" && (
+        {buttons.on && (
           <button type="button" onClick={() => setAsking(true)} className={primaryButton}>تشغيل</button>
         )}
-        {isSuperAdmin && (status === "on" || (status === "off" && walletOff)) && (
+        {buttons.off && (
           <button type="button" onClick={() => setAsking(false)} className={dangerButton}>إيقاف</button>
         )}
       </div>

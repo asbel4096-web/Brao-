@@ -36,6 +36,9 @@ interface Props {
 
 type Load = { state: "loading" } | { state: "failed" } | { state: "ok"; options: TopupOptions };
 
+/** How long an empty list waits for the answer about cards before it says "unavailable"; a later "on" still adds them. */
+const CARDS_WAIT_MS = 3000;
+
 export function TopupMethodsSheet({ open, onClose }: Props) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [method, setMethod] = useState<UserTopupMethod | null>(null);
@@ -57,6 +60,13 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
 
   const [busy, setBusy] = useState(false);
   const cards = useRechargeStatus(open);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setWaited(false);
+    const timer = setTimeout(() => setWaited(true), CARDS_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
   const title = sent ? "تم الإرسال" : method ? method.label : "شحن الرصيد";
 
   return (
@@ -80,7 +90,7 @@ export function TopupMethodsSheet({ open, onClose }: Props) {
       ) : (
         <div className="space-y-4">
           {cards === "on" && <RechargeCardLink onClick={onClose} />}
-          <MethodsList load={load} cards={cards} onRetry={fetchMethods} onPick={setMethod} />
+          <MethodsList load={load} cards={cards ?? (waited ? "unknown" : null)} onRetry={fetchMethods} onPick={setMethod} />
           <MyRequests />
         </div>
       )}
@@ -95,7 +105,7 @@ function MethodsList({
   onPick,
 }: {
   load: Load;
-  /** While "on", «شحن ببطاقة» is shown above. Null until the answer: an empty list is not yet "unavailable". */
+  /** While "on", «شحن ببطاقة» is shown above. Null while waiting for the answer: an empty list is not yet "unavailable". */
   cards: RechargeStatus | null;
   onRetry: () => void;
   onPick: (m: UserTopupMethod) => void;

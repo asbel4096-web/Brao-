@@ -10,7 +10,7 @@ import {
   rechargeCardsExport, rechargeCardsList, rechargeCardsSummary, type RechargeCardFilters, type RechargeCardRow,
 } from "@/lib/wallet/recharge-callables";
 import {
-  filtersText, libyaDay, libyaMinute, loadUpTo, money, narrowSummary, num, REPORT_MAX, saveFile, summaryOfRows, XLSX_TYPE, type RechargeSummary,
+  EXPORT_MAX, FILE_STARTED, filtersText, libyaDay, libyaMinute, loadUpTo, money, narrowSummary, num, REPORT_MAX, saveFile, summaryOfRows, XLSX_TYPE, type RechargeSummary,
 } from "@/lib/wallet/recharge-admin";
 import { DenominationTable } from "./summary";
 import { LoadError, Note, plainButton, primaryButton, Spinner, useAction } from "./ui";
@@ -85,7 +85,7 @@ function ReportOf({ filters, report }: { filters: RechargeCardFilters; report: (
   const exportExcel = () =>
     exporting.run(async () => {
       saveFile(await rechargeCardsExport(filters), XLSX_TYPE);
-      toast.success("تم تنزيل ملف Excel");
+      toast.success(FILE_STARTED);
     });
 
   const ready = loaded !== null && loaded !== "failed";
@@ -139,7 +139,7 @@ function Paper({ filters, rows, more, totals, atMs }: Loaded & { filters: Rechar
       <h2 className="mb-1 mt-5 text-sm font-black">البطاقات</h2>
       {more && (
         <p className="mb-2 rounded-lg border border-[#f59e0b] bg-[#fffbeb] px-3 py-2 font-bold">
-          يعرض هذا الجدول أول {num(REPORT_MAX)} بطاقة فقط، ويوجد غيرها. ملف Excel يضم كل البطاقات. الإجماليات أعلاه تشمل الكل.
+          يعرض هذا الجدول أول {num(REPORT_MAX)} بطاقة فقط، ويوجد غيرها. ملف Excel يتسع حتى {num(EXPORT_MAX)} بطاقة، فإن زادت فضيّق التصفية. الإجماليات أعلاه تشمل الكل.
         </p>
       )}
       {rows.length === 0 ? (

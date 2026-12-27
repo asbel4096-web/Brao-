@@ -80,19 +80,28 @@ const REFUSED: ReadonlySet<string> = new Set([
 
 export const RECHARGE_OFF = REASON_TEXTS.off;
 export const RECHARGE_GENERAL_ERROR = "تعذّر تنفيذ العملية، حاول مجدداً";
+/** The app's text (WalletError.network). */
+export const RECHARGE_NETWORK_ERROR = "تعذّر الاتصال. أعد المحاولة.";
 /** No answer to the charge: it may have been done, so this never says that it failed. */
 export const RECHARGE_UNCONFIRMED = "لم تتأكد نتيجة الشحن بعد. أعد المحاولة، ولن تُحتسب البطاقة مرتين.";
 /** Beside another error, or back at the PIN, while an earlier charge is still unconfirmed. */
 export const RECHARGE_CHECK_WALLET = "لم تتأكد نتيجة الشحن بعد. راجع رصيدك والسجل قبل إعادة المحاولة.";
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const codeOf = (e: unknown): string => (isObj(e) && typeof e.code === "string" ? e.code.replace(/^functions\//, "") : "");
 const reasonOf = (e: unknown): unknown => (isObj(e) && isObj(e.details) ? e.details.reason : undefined);
 
+/** No answer came. The Firebase library then gives "internal" as code and message; a server that failed says "INTERNAL". */
+const isConnectionError = (e: unknown): boolean =>
+  ["unavailable", "deadline-exceeded"].includes(codeOf(e)) || (codeOf(e) === "internal" && (e as { message?: unknown }).message === "internal");
+
 /** A card function's error as safe Arabic. */
-export function rechargeErrorText(e: unknown): { reason: RechargeReason | "unknown"; text: string } {
+export function rechargeErrorText(e: unknown): { reason: RechargeReason | "network" | "unknown"; text: string } {
   const reason = reasonOf(e);
   if (typeof reason !== "string" || !Object.keys(REASON_TEXTS).includes(reason)) {
-    return { reason: "unknown", text: RECHARGE_GENERAL_ERROR };
+    return isConnectionError(e)
+      ? { reason: "network", text: RECHARGE_NETWORK_ERROR }
+      : { reason: "unknown", text: RECHARGE_GENERAL_ERROR };
   }
   const known = reason as RechargeReason;
   const sent = isObj(e) && typeof e.message === "string" ? e.message.trim() : "";
@@ -102,8 +111,7 @@ export function rechargeErrorText(e: unknown): { reason: RechargeReason | "unkno
 /** True when the server answered with a refusal: this call changed nothing. It gives a reason only then. */
 export function isRefusal(e: unknown): boolean {
   if (typeof reasonOf(e) === "string") return true;
-  const code = isObj(e) && typeof e.code === "string" ? e.code.replace(/^functions\//, "") : "";
-  return REFUSED.has(code);
+  return REFUSED.has(codeOf(e));
 }
 
 // ============================ on or off ============================

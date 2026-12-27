@@ -53,6 +53,7 @@ function Dashboard({ uid }: { uid: string }) {
     });
   /** Changes when «تحديث» is pressed: the open tab loads again. */
   const [round, setRound] = useState(0);
+  const [listBusy, setListBusy] = useState(false);
   const [summary, setSummary] = useState<{ status: "loading" | "failed" | "ok"; data: RechargeSummary | null }>({ status: "loading", data: null });
 
   const turn = useRef(0);
@@ -71,6 +72,7 @@ function Dashboard({ uid }: { uid: string }) {
     );
   }, [report]);
   useEffect(() => loadSummary(), [loadSummary, round]);
+  const refreshing = summary.status === "loading" || listBusy;
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -85,10 +87,12 @@ function Dashboard({ uid }: { uid: string }) {
         <button
           type="button"
           onClick={() => setRound((n) => n + 1)}
+          disabled={refreshing}
+          aria-busy={refreshing}
           aria-label="تحديث"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
-          <RefreshCw size={15} aria-hidden />
+          <RefreshCw size={15} aria-hidden className={refreshing ? "animate-spin" : undefined} />
         </button>
       </header>
 
@@ -119,10 +123,11 @@ function Dashboard({ uid }: { uid: string }) {
       </div>
 
       {tab === "cards" ? (
-        <CardsTable round={round} filters={filters} onFilters={setFilters} onChanged={loadSummary} report={report} />
+        <CardsTable round={round} onBusy={setListBusy} filters={filters} onFilters={setFilters} onChanged={loadSummary} report={report} />
       ) : (
         <Batches
           round={round}
+          onBusy={setListBusy}
           failedBacks={failedBacks}
           onBack={markBack}
           maker={maker}

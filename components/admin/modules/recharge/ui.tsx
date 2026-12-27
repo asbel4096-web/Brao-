@@ -35,6 +35,8 @@ export function useAction(report: Report) {
 /** `round` changes when the page's «تحديث» is pressed: the loaded pages are asked for again. */
 export function usePagedList<Q, T>(
   fetchPage: Parameters<typeof createPagedList<Q, T>>[0], report: Report, keyOf: (item: T) => string, round: number,
+  /** Whether the list is loading or refreshing; false again when it leaves the page. */
+  onBusy: (busy: boolean) => void,
 ) {
   const latest = useRef(report);
   latest.current = report;
@@ -45,7 +47,13 @@ export function usePagedList<Q, T>(
     seen.current = round;
     void list.refresh();
   }, [list, round]);
-  return { list, state: useSyncExternalStore(list.subscribe, list.getState, list.getState) };
+  const state = useSyncExternalStore(list.subscribe, list.getState, list.getState);
+  const busy = state.status === "loading" || state.refreshing;
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
+  return { list, state };
 }
 
 const button =

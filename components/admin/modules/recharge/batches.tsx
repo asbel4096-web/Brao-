@@ -39,6 +39,7 @@ export function Batches({
   failedBacks,
   onBack,
   round,
+  onBusy,
   report,
 }: {
   maker: BatchMaker;
@@ -49,6 +50,7 @@ export function Batches({
   failedBacks: ReadonlySet<string>;
   onBack: (batchId: string, part: number, arrived: boolean) => void;
   round: number;
+  onBusy: (busy: boolean) => void;
   report: Report;
 }) {
   const toast = useToast();
@@ -59,7 +61,7 @@ export function Batches({
   const [working, setWorking] = useState<string | null>(null);
   const { busy, run } = useAction(report);
   const { list, state } = usePagedList<null, RechargeBatchRow>(
-    (_, cursor) => rechargeCardsList({ kind: "batches", cursor }), report, (b) => b.batchId, round,
+    (_, cursor) => rechargeCardsList({ kind: "batches", cursor }), report, (b) => b.batchId, round, onBusy,
   );
   useEffect(() => void list.load(null), [list]);
 
@@ -188,7 +190,7 @@ export function Batches({
           onClose={() => setDialog(null)}
         >
           <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">
-            تصبح البطاقات صالحة للشحن فوراً، وقيمتها {money(row.value)}. فعّلها فقط بعد أن تستلم البطاقات المطبوعة.
+            تصبح البطاقات صالحة للشحن فوراً. القيمة الأصلية للدفعة {money(row.value)}، وتشمل أي بطاقات أُوقفت من قبل. فعّلها فقط بعد أن تستلم البطاقات المطبوعة.
           </p>
         </ConfirmDialog>
       )}

@@ -9,6 +9,9 @@ const r = require("../../.recharge-unit-build/wallet/recharge.js");
 const PIN = "1234567890123456";
 const SHOWN = "1234 5678 9012 3456";
 const GENERAL = "تعذّر تنفيذ العملية، حاول مجدداً";
+const NETWORK = "تعذّر الاتصال. أعد المحاولة.";
+/** What the Firebase library throws when no answer arrives: code and message are both "internal". */
+const noAnswer = () => err("internal", null, "internal");
 const err = (code, reason, message = "x") =>
   Object.assign(new Error(message), { code: `functions/${code}`, ...(reason ? { details: { reason } } : {}) });
 
@@ -79,9 +82,16 @@ test("rechargeErrorText: the server's Arabic text for every reason, else our cop
 
 test("rechargeErrorText: anything else is the general text", () => {
   for (const e of [
-    err("internal"), err("unavailable", null, "الخدمة غير متاحة مؤقتاً، أعد المحاولة"), err("deadline-exceeded"),
+    err("internal"), err("internal", null, "INTERNAL"), err("internal", null, "حدث خطأ غير متوقع، حاول لاحقاً"),
     err("failed-precondition", "a_new_reason", "نص"), err("invalid-argument", "toString"), new Error("boom"), "x", null, undefined, {},
   ]) assert.deepEqual(r.rechargeErrorText(e), { reason: "unknown", text: GENERAL });
+});
+
+test("rechargeErrorText: no connection is said as in the app; the server's reason goes first", () => {
+  for (const e of [
+    noAnswer(), err("unavailable"), err("unavailable", null, "الخدمة غير متاحة مؤقتاً، أعد المحاولة"), err("deadline-exceeded"),
+  ]) assert.deepEqual(r.rechargeErrorText(e), { reason: "network", text: NETWORK });
+  assert.equal(r.rechargeErrorText(err("unavailable", "used")).reason, "used");
 });
 
 // ----------------------------- status -----------------------------
@@ -314,13 +324,16 @@ test("flow: a preview that settles the card ends an unconfirmed charge; used_by_
 });
 
 test("flow: a failed or malformed preview says so and moves nothing", async () => {
-  for (const a of [err("internal"), err("unavailable"), null, {}, { amount: 0 }, { amount: "200" }, { amount: 1.5 }]) {
+  for (const [a, text] of [
+    [noAnswer(), NETWORK], [err("unavailable"), NETWORK],
+    ...[err("internal"), null, {}, { amount: 0 }, { amount: "200" }, { amount: 1.5 }].map((bad) => [bad, GENERAL]),
+  ]) {
     const x = setup();
     x.flow.edit(PIN);
     x.answers.preview.push(a);
     await x.flow.submitPin();
     assert.deepEqual([x.s().step, x.s().busy, x.s().unconfirmed], ["pin", false, false]);
-    assert.deepEqual(x.s().error, { text: GENERAL, checkWallet: false });
+    assert.deepEqual(x.s().error, { text, checkWallet: false });
   }
 });
 

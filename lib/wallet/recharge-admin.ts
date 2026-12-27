@@ -7,7 +7,7 @@
  * Nothing here holds a PIN except the bytes of a back print file, on their way to the browser's download.
  */
 import { newIdempotencyKey } from "./user-wallet";
-import { asciiDigits, base64ToBlob, isRefusal, statusLabel } from "./recharge";
+import { asciiDigits, base64ToBlob, isRefusal, statusLabel, type RechargeStatus } from "./recharge";
 import type {
   RechargeBatchRow,
   RechargeBatchStatus,
@@ -98,6 +98,21 @@ export function filtersText({ denomination, status, batchId }: RechargeCardFilte
   return parts.join("، ") || "كل البطاقات";
 }
 
+// ============================ the switch ============================
+
+/**
+ * Which of «تشغيل» and «إيقاف» to offer; null while asking. Off while the wallet is off says nothing about the
+ * switch itself, so both. Unknown: only stopping, which must always be possible.
+ */
+export function switchButtons(
+  status: RechargeStatus | null, { isSuperAdmin, walletOff }: { isSuperAdmin: boolean; walletOff: boolean },
+): { on: boolean; off: boolean } {
+  return {
+    on: isSuperAdmin && status === "off",
+    off: isSuperAdmin && (status === "on" || status === "unknown" || (status === "off" && walletOff)),
+  };
+}
+
 // ============================ batches ============================
 
 /**
@@ -112,7 +127,7 @@ export function activationNote(
   if (row.status === "active" && row.cardsActivated === false) {
     if (nowMs > row.expiresAtMs) return "انتهت صلاحية هذه الدفعة، ولا يمكن استكمال تفعيلها.";
     return row.createdBy === uid
-      ? "انقطع التفعيل قبل أن يشمل كل البطاقات. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها."
+      ? "لم يكتمل التفعيل بعد. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها."
       : null;
   }
   if (row.status !== "printed" || row.canActivate) return null;
@@ -309,6 +324,8 @@ export function createPagedList<Q, T>(fetchPage: FetchPage<Q, T>, onError: (e: u
 // ============================ report ============================
 
 export const REPORT_MAX = 1000;
+/** The server refuses an Excel file of more cards (EXPORT_MAX in functions/src/rechargeCards/admin.ts). */
+export const EXPORT_MAX = 20_000;
 
 /** Up to `max` rows, page by page. `onProgress` returns false to stop (the page was left): the answer is then null. */
 export async function loadUpTo<T>(
@@ -374,15 +391,23 @@ interface SaveDeps {
   createElement(tag: "a"): Pick<HTMLAnchorElement, "href" | "download" | "click">;
   createObjectURL(blob: Blob): string;
   revokeObjectURL(url: string): void;
+  later(action: () => void, ms: number): void;
 }
 
 const browserDeps = (): SaveDeps => ({
   createElement: (tag) => document.createElement(tag),
   createObjectURL: (blob) => URL.createObjectURL(blob),
   revokeObjectURL: (url) => URL.revokeObjectURL(url),
+  later: (action, ms) => void setTimeout(action, ms),
 });
 
-/** Hands a file to the browser's download and forgets it: a back file holds live PINs. */
+/** The browser may read the file only after click() returns, and a large one takes time. */
+const REVOKE_AFTER_MS = 60_000;
+
+/** The browser does not say whether the file was saved, so nobody is told that it was. */
+export const FILE_STARTED = "بدأ تنزيل الملف، افتحه وتأكد منه";
+
+/** Hands a file to the browser's download and forgets it a minute later: a back file holds live PINs. */
 export function saveFile(file: { filename: string; base64: string }, type: string, deps: SaveDeps = browserDeps()): void {
   const url = deps.createObjectURL(base64ToBlob(file.base64, type));
   try {
@@ -391,6 +416,6 @@ export function saveFile(file: { filename: string; base64: string }, type: strin
     link.download = file.filename;
     link.click();
   } finally {
-    deps.revokeObjectURL(url);
+    deps.later(() => deps.revokeObjectURL(url), REVOKE_AFTER_MS);
   }
 }

@@ -16,6 +16,7 @@ import {
 import {
   CARD_STATUSES,
   DENOMINATIONS,
+  FILE_STARTED,
   filtersText,
   libyaDay,
   libyaMinute,
@@ -48,6 +49,7 @@ export function CardsTable({
   onFilters,
   onChanged,
   round,
+  onBusy,
   report,
 }: {
   filters: RechargeCardFilters;
@@ -55,6 +57,7 @@ export function CardsTable({
   /** A card changed: the totals are out of date. */
   onChanged: () => void;
   round: number;
+  onBusy: (busy: boolean) => void;
   report: Report;
 }) {
   const toast = useToast();
@@ -66,6 +69,7 @@ export function CardsTable({
     report,
     (c) => c.serial,
     round,
+    onBusy,
   );
   const reload = () => void list.load({ filters, serial });
   useEffect(() => void list.load({ filters, serial }), [list, filters, serial]);
@@ -73,17 +77,21 @@ export function CardsTable({
   const exportExcel = () =>
     exporting.run(async () => {
       saveFile(await rechargeCardsExport(filters), XLSX_TYPE);
-      toast.success("تم تنزيل ملف Excel");
+      toast.success(FILE_STARTED);
     });
 
   const disable = async (reason: string) => {
     if (!disabling) return;
-    await rechargeCardDisable({ serial: disabling.serial, reason });
-    list.patch((c) => (c.serial === disabling.serial ? { ...c, status: "disabled", disabledReason: reason } : c));
-    if (list.getState().refreshing) void list.refresh(); // its pages may be from before this
-    setDisabling(null);
-    toast.success("تم إيقاف البطاقة");
-    onChanged();
+    try {
+      await rechargeCardDisable({ serial: disabling.serial, reason });
+      list.patch((c) => (c.serial === disabling.serial ? { ...c, status: "disabled", disabledReason: reason } : c));
+      setDisabling(null);
+      toast.success("تم إيقاف البطاقة");
+    } finally {
+      // Also after an error: the card may have been used or disabled meanwhile.
+      void list.refresh();
+      onChanged();
+    }
   };
 
   const filtered = serial !== null || filtersText(filters) !== filtersText(NO_FILTERS);

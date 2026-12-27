@@ -70,9 +70,21 @@ test("activationNote: why a printed batch cannot be activated", () => {
   for (const status of ["generating", "generated", "active", "disabled"]) assert.equal(a.activationNote(row({ status }), 1), null);
 });
 
+test("switchButtons: only a super admin; when the state is not known, recharge can still be stopped", () => {
+  const off = { on: true, off: false }, on = { on: false, off: true }, none = { on: false, off: false };
+  assert.deepEqual(a.switchButtons("on", { isSuperAdmin: true, walletOff: false }), on);
+  assert.deepEqual(a.switchButtons("off", { isSuperAdmin: true, walletOff: false }), off);
+  assert.deepEqual(a.switchButtons("off", { isSuperAdmin: true, walletOff: true }), { on: true, off: true });
+  for (const walletOff of [true, false]) {
+    assert.deepEqual(a.switchButtons("unknown", { isSuperAdmin: true, walletOff }), on);
+    assert.deepEqual(a.switchButtons(null, { isSuperAdmin: true, walletOff }), none); // still asking
+    for (const s of ["on", "off", "unknown", null]) assert.deepEqual(a.switchButtons(s, { isSuperAdmin: false, walletOff }), none);
+  }
+});
+
 test("activationNote: an interrupted activation is explained to the batch's creator, who has no button", () => {
   const stuck = row({ status: "active", cardsActivated: false });
-  assert.equal(a.activationNote(stuck, 1000, "maker"), "انقطع التفعيل قبل أن يشمل كل البطاقات. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها.");
+  assert.equal(a.activationNote(stuck, 1000, "maker"), "لم يكتمل التفعيل بعد. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها.");
   assert.equal(a.activationNote(stuck, 1000, "other"), null); // has «استكمال التفعيل»
   for (const uid of ["maker", "other"]) assert.match(a.activationNote(stuck, 1001, uid), /انتهت صلاحية/);
   assert.equal(a.activationNote({ ...stuck, cardsActivated: true }, 1, "maker"), null);
@@ -399,17 +411,23 @@ test("totals of the report match its filters", () => {
 });
 
 // ----------------------------- files -----------------------------
-test("saveFile: the browser saves it under its name, and its address is revoked at once, also after an error", async () => {
+test("saveFile: the browser saves it under its name, and has a minute to read it before the address is revoked", async () => {
   for (const fails of [false, true]) {
     const log = [];
+    const timers = [];
     let blob;
     const link = { click: () => { log.push(`click ${link.download} ${link.href}`); if (fails) throw new Error("no"); } };
     const run = () => a.saveFile({ filename: "a.pdf", base64: Buffer.from("%PDF").toString("base64") }, "application/pdf", {
       createElement: () => link,
       createObjectURL: (b) => { blob = b; return "blob:1"; },
       revokeObjectURL: (u) => log.push(`revoke ${u}`),
+      later: (f, ms) => timers.push([f, ms]),
     });
     fails ? assert.throws(run) : run();
+    // Not yet: a browser may read the file after click() returns, and a back file cannot be made again once erased.
+    assert.deepEqual(log, ["click a.pdf blob:1"]);
+    assert.deepEqual(timers.map(([, ms]) => ms), [60_000]);
+    timers[0][0]();
     assert.deepEqual(log, ["click a.pdf blob:1", "revoke blob:1"]);
     assert.deepEqual([blob.type, await blob.text()], ["application/pdf", "%PDF"]);
   }

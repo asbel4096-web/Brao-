@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Download, TriangleAlert } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 import { rechargeBatchPdf, type RechargeBatchRow } from "@/lib/wallet/recharge-callables";
-import { backFileNote, CARDS_PER_FILE, money, num, PDF_TYPE, saveFile } from "@/lib/wallet/recharge-admin";
+import { backFileNote, CARDS_PER_FILE, FILE_STARTED, money, num, PDF_TYPE, saveFile } from "@/lib/wallet/recharge-admin";
 import { AdminDialog } from "@/components/admin/ui/admin-dialog";
 import { cardClass, ConfirmDialog, Note, plainButton, quietDangerButton, Spinner, useAction, type Report } from "./ui";
 
@@ -63,7 +63,7 @@ export function PrintFilesDialog({
         arrived = true;
         setTaken((t) => new Set(t).add(id));
         setWarning(null);
-        toast.success("تم تنزيل الملف");
+        toast.success(FILE_STARTED);
       } finally {
         setCurrent(null);
         if (kind === "back") onBack(part, arrived);
