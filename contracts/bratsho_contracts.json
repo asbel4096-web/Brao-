@@ -1048,6 +1048,38 @@
       }
     ]
   },
+  "featureFlags": {
+    "rule": "Every featureFlags/{key} name used by the app, its Cloud Functions or the website. The value is the state when the document is missing. The admin switch (POST /api/admin/features/{key}) answers 'Unknown flag' for any other name, so add a new flag here, in lib/features/types.ts (website) and in the app's admin screen in the same change, and deploy the website before the app build.",
+    "defaults": {
+      "maintenance": false,
+      "registration": true,
+      "wallet": false,
+      "boosts": false,
+      "vip": false,
+      "verification_paid": false,
+      "referrals": false,
+      "stories": true,
+      "tow_service": true,
+      "car_scan": false,
+      "friday_market": true,
+      "otp_via_provider": false,
+      "whatsapp_login": false,
+      "banners": true,
+      "dealers": true,
+      "comments": true,
+      "likes": true,
+      "follows": true,
+      "chat": true,
+      "reels": false,
+      "listingVideo": false,
+      "nearby_geo_query": false,
+      "multiCountry": false,
+      "vehicle_auction_history": false,
+      "voiceVideoCalls": false,
+      "globalvin_reports": false
+    }
+  },
+
   "rules": {
     "isVerified": "true when isOfficial == true, or isVerifiedDealer == true, or verificationStatus == 'verified', or (verifiedUntil is in the future and verificationStatus is not in verificationStatusNotVerified). An absent status and 'none' are the same thing. Works on users and on publicProfiles (which carry no verificationStatus).",
     "readPrice": "number -> as is; numeric string -> parsed number; anything else -> 0",
