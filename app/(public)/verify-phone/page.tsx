@@ -25,6 +25,12 @@ import { useToast } from "@/contexts/ToastContext";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { safeRedirect } from "@/lib/safe-redirect";
 import { isSmsBackendFailure } from "@/lib/phone-auth-errors";
+import {
+  isProviderOtpEnabled,
+  linkPhoneWithProviderOtp,
+  sendProviderOtp,
+} from "@/lib/provider-otp";
+import { providerOtpErrorMessage } from "@/lib/provider-otp-core";
 
 declare global {
   interface Window {
@@ -67,13 +73,17 @@ function VerifyPhoneClient() {
   const [error, setError] = useState("");
   const [countdown, setCountdown] = useState(0);
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  // الرقم الذي أرسل إليه خادمنا الرمز (رسالة SMS)؛ null = مسار Firebase.
+  const [providerPhone, setProviderPhone] = useState<string | null>(null);
 
   const recaptchaRef = useRef<HTMLDivElement | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // W0: only same-site relative paths
   const redirectTo = safeRedirect(params.get("redirect"), "/profile");
-  const fullPhone = `${COUNTRY_CODE}${phoneDigits}`;
+  // نزيل الأصفار البادئة (0912345678 → +218912345678) كما في صفحة الدخول.
+  const nationalDigits = phoneDigits.replace(/\D/g, "").replace(/^0+/, "");
+  const fullPhone = `${COUNTRY_CODE}${nationalDigits}`;
 
   /* ----------------------------------------------------------
    * Guards
@@ -159,13 +169,30 @@ function VerifyPhoneClient() {
   const handleSendCode = async () => {
     setError("");
 
-    const digits = phoneDigits.replace(/\D/g, "");
-    if (digits.length < 9 || digits.length > 10) {
-      setError("اكتب رقم هاتف ليبي صحيح (9-10 أرقام).");
+    if (nationalDigits.length !== 9) {
+      setError("اكتب رقم هاتف ليبي صحيح (9 أرقام بعد رمز الدولة).");
       return;
     }
 
     setSendingCode(true);
+
+    // ====== عبر خادمنا ومزوّد الرسائل الليبي (عند تفعيل المفتاح) ======
+    if (await isProviderOtpEnabled()) {
+      try {
+        await sendProviderOtp(fullPhone);
+        setConfirmation(null);
+        setProviderPhone(fullPhone);
+        setCode("");
+        setStep("otp");
+        startCountdown(OTP_RESEND_SECONDS);
+      } catch (err) {
+        setError(providerOtpErrorMessage(err));
+      } finally {
+        setSendingCode(false);
+      }
+      return;
+    }
+
     try {
       const verifier = await ensureRecaptcha();
       if (!verifier) {
@@ -175,6 +202,7 @@ function VerifyPhoneClient() {
 
       const result = await signInWithPhoneNumber(auth, fullPhone, verifier);
       setConfirmation(result);
+      setProviderPhone(null);
       setStep("otp");
       startCountdown(OTP_RESEND_SECONDS);
     } catch (err: any) {
@@ -215,7 +243,7 @@ function VerifyPhoneClient() {
   const handleVerify = async () => {
     setError("");
 
-    if (!confirmation) {
+    if (!confirmation && !providerPhone) {
       setError("أعد إرسال الرمز.");
       return;
     }
@@ -229,10 +257,26 @@ function VerifyPhoneClient() {
     }
 
     setVerifying(true);
+
+    if (providerPhone) {
+      try {
+        // الخادم يربط الرقم بهذا الحساب ويحفظه في ملفه (phone + phoneVerified).
+        await linkPhoneWithProviderOtp(providerPhone, code);
+        await refreshProfile();
+        setVerifiedPhone(providerPhone);
+        setStep("success");
+      } catch (err) {
+        setError(providerOtpErrorMessage(err));
+      } finally {
+        setVerifying(false);
+      }
+      return;
+    }
+
     try {
       // نستخدم credential لربطه بحساب المستخدم الحالي بدلاً من تسجيل دخول جديد
       const credential = PhoneAuthProvider.credential(
-        confirmation.verificationId,
+        confirmation!.verificationId,
         code
       );
 
@@ -367,6 +411,7 @@ function VerifyPhoneClient() {
           setCode("");
           setError("");
           setConfirmation(null);
+          setProviderPhone(null);
         }}
       >
         <div className="space-y-5">

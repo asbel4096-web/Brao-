@@ -31,3 +31,15 @@ export async function signInWithProviderOtp(phone: string, code: string): Promis
   )({ phone, code });
   await signInWithCustomToken(auth, r.data.token);
 }
+
+/** يضيف الخادم الرقم إلى حساب المستخدم الحالي بعد التحقّق من الرمز (لا دخول ولا حساب جديد). */
+export async function linkPhoneWithProviderOtp(phone: string, code: string): Promise<void> {
+  await httpsCallable(fns(), "linkPhoneWithCode")({ phone, code });
+  // الرقم أُضيف في الخادم؛ نحدّث الجلسة المحلية فقط، وفشل ذلك لا يلغي النجاح.
+  try {
+    await auth.currentUser?.reload();
+    await auth.currentUser?.getIdToken(true);
+  } catch {
+    /* يتحدّث تلقائياً لاحقاً */
+  }
+}
