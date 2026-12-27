@@ -1,7 +1,7 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
-import Image from "next/image";
 import { memo } from "react";
 import { Eye, MapPin, Star, Rocket, Crown, Gauge, Bookmark, Zap, Calendar } from "lucide-react";
 import type { Listing } from "@/lib/types";
@@ -66,15 +66,13 @@ function CompactListingCardImpl({ listing, showStats = false, priority = false }
       "
     >
       <Link href={href} className="relative block aspect-[4/3] overflow-hidden">
-        <Image
+        <SmartImage
           src={img}
           alt={listing.title || "إعلان"}
-          fill
           sizes="230px"
           priority={priority}
-          loading={priority ? undefined : "lazy"}
-          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
-            isFallback ? "object-contain p-6 opacity-60" : ""
+          className={`transition-transform duration-500 group-hover:scale-105 ${
+            isFallback ? "p-6 opacity-60" : ""
           }`}
         />
 

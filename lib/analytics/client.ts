@@ -29,6 +29,8 @@ export interface ClientDeps {
   now(): number;
   newId(): string;
   every(ms: number, fn: () => void): () => void;
+  /** يُستدعى عند بدء جلسة جديدة. */
+  onNewSession?(): void;
 }
 
 const INSTALL_KEY = "analytics_install_id";
@@ -167,6 +169,7 @@ export function createAnalyticsClient(deps: ClientDeps) {
     if (!state.sessionId || (state.awaySince !== null && now - state.awaySince > SESSION_GAP_MS)) {
       state.sessionId = deps.newId();
       state.activeMs = 0;
+      deps.onNewSession?.();
       track("session_start");
     }
     state.awaySince = null;

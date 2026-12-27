@@ -1,7 +1,7 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, Heart, MapPin } from "lucide-react";
@@ -99,16 +99,14 @@ function FavoriteCard({
         className="relative block aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800"
         aria-label={snap?.title || "إعلان"}
       >
-        <Image
+        <SmartImage
           src={snap?.image || "/icons/car-card.svg"}
           alt={snap?.title || "إعلان"}
-          fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-          loading="lazy"
           className={
             snap?.image
-              ? "object-cover transition duration-500 group-hover:scale-[1.04]"
-              : "object-contain p-12 opacity-50"
+              ? "transition duration-500 group-hover:scale-[1.04]"
+              : "p-12 opacity-50"
           }
         />
 

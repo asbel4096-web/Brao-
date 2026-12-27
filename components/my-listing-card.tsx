@@ -1,7 +1,7 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Edit2,
   Trash2,
@@ -135,16 +135,12 @@ export function MyListingCard({
     >
       {/* الصورة */}
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
-        <Image
+        <SmartImage
           src={img}
           alt={listing.title}
-          fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          loading="lazy"
           className={
-            isFallback
-              ? "object-contain p-10 opacity-50"
-              : "object-cover transition duration-500 group-hover:scale-105"
+            isFallback ? "p-10 opacity-50" : "transition duration-500 group-hover:scale-105"
           }
         />
 

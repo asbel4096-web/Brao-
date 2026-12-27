@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { track } from "@/lib/analytics/track";
 import {
   collection,
   deleteDoc,
@@ -13,6 +14,11 @@ import {
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Favorite, Listing } from "@/lib/types";
+
+function trackFavorite(listingId: string) {
+  track("listing_favorite", { listingId });
+  track("favorite_added", { listingId });
+}
 
 /**
  * Hook ثقيل: يحمّل كل المفضلة كقائمة كاملة.
@@ -72,6 +78,7 @@ export function useFavorites() {
             image: listing.images?.[0] || "",
           },
         });
+        trackFavorite(listing.id);
       }
     },
     [user, favoriteIds]
@@ -184,6 +191,7 @@ export function useFavoriteState(listingId: string) {
               image: listing.images?.[0] || "",
             },
           });
+          trackFavorite(listing.id);
         } else {
           await deleteDoc(ref);
         }

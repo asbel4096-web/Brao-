@@ -7,6 +7,9 @@ import {
   deleteField, doc, getDoc, serverTimestamp, updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import {
+  EditPhotos, commitPhotos, photosFromUrls, type EditPhoto,
+} from "@/components/listing-images/edit-photos";
 import { isPermissionDenied } from "@/lib/moderation/content";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
@@ -33,6 +36,9 @@ export default function EditListingPage() {
   const [origCategory, setOrigCategory] = useState("");
   /** إعلان محذوف/موقوف من «إدارة المحتوى» — لا يُعدَّل (القواعد ترفض تغيير حالته). */
   const [moderated, setModerated] = useState(false);
+  const [photos, setPhotos] = useState<EditPhoto[]>([]);
+  /** روابط الصور عند التحميل: لا نكتب images إلا إذا تغيّرت. */
+  const [origImages, setOrigImages] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -66,6 +72,9 @@ export default function EditListingPage() {
         }
         setWasPlates(isPlatesCategory(resolveCategoryName(String(data?.category ?? ""))));
         setOrigCategory(String(data?.category ?? ""));
+        const loaded = photosFromUrls(data.images);
+        setPhotos(loaded);
+        setOrigImages(loaded.map((p) => p.url!));
         setForm(data);
         setLoading(false);
       } catch (err: any) {
@@ -104,7 +113,12 @@ export default function EditListingPage() {
       const defects = (form.defects || []).filter ? form.defects : (form._defectsStr || "")
         .split(/[,\n،]/).map((s: string) => s.trim()).filter(Boolean);
 
+      // الجديد والمعدَّل يُرفع أولاً؛ الترتيب = ترتيب الشاشة والأولى هي الرئيسية.
+      const images = await commitPhotos(user.uid, photos, setPhotos);
+      const imagesChanged = JSON.stringify(images) !== JSON.stringify(origImages);
+
       await updateDoc(doc(db, "listings", params.id), {
+        ...(imagesChanged ? { images } : {}),
         title: form.title?.trim() || "",
         category: form.category || "",
         // تغيير القسم: الفئة الفرعية القديمة لا تخص القسم الجديد → تُحذف (مطابق للتطبيق).
@@ -208,6 +222,12 @@ export default function EditListingPage() {
         )}
 
         <form onSubmit={handleSubmit} className="card p-5 sm:p-6 space-y-4">
+          <EditPhotos
+            photos={photos}
+            onChange={setPhotos}
+            minPhotos={Math.min(3, origImages.length)}
+            disabled={saving}
+          />
           <div>
             <label className="label">عنوان الإعلان</label>
             <input className="input" value={form.title || ""} onChange={(e) => set("title", e.target.value)} />

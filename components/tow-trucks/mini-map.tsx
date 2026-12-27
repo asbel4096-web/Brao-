@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { trackServiceContact } from "@/lib/analytics/track";
 import { Navigation, Truck } from "lucide-react";
 
 /**
@@ -395,6 +396,11 @@ export function TowTrucksMiniMap({
         {/* الحاوية التي يضع فيها Leaflet الخريطة */}
         <div
           ref={containerRef}
+          onClickCapture={(e) => {
+            if ((e.target as Element).closest("a.brao-popup-btn[href^='tel:'], a.brao-popup-btn[href^='https://wa.me']")) {
+              trackServiceContact("towing");
+            }
+          }}
           className="absolute inset-0 h-full w-full"
           // tabIndex=-1 لمنع focus ring غير مرغوب على الديسكتوب
           tabIndex={-1}

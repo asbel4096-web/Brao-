@@ -1,8 +1,8 @@
 "use client";
 
+import { SmartImage } from "@/components/listing-images/smart-image";
 import { memo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   MapPin,
   Gauge,
@@ -66,15 +66,13 @@ function DynamicListingCardImpl({ listing, priority = false }: Props) {
       "
     >
       <Link href={href} className="relative block aspect-[4/3] overflow-hidden">
-        <Image
+        <SmartImage
           src={img}
           alt={listing.title || "إعلان"}
-          fill
           sizes="230px"
           priority={priority}
-          loading={priority ? undefined : "lazy"}
-          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
-            isFallback ? "object-contain p-6 opacity-60" : ""
+          className={`transition-transform duration-500 group-hover:scale-105 ${
+            isFallback ? "p-6 opacity-60" : ""
           }`}
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { authEvents, newAnalyticsSession, setAnalyticsSink, track } from "@/lib/analytics/track";
 import { usePathname } from "next/navigation";
+import type { User } from "firebase/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
 import { AnalyticsRejected, createAnalyticsClient, type AnalyticsClient } from "@/lib/analytics/client";
@@ -24,6 +26,7 @@ function getClient(): AnalyticsClient | null {
         const id = window.setInterval(fn, ms);
         return () => window.clearInterval(id);
       },
+      onNewSession: newAnalyticsSession,
       send: async (batch, { keepalive }) => {
         const token = await auth.currentUser?.getIdToken().catch(() => undefined);
         const response = await fetch(ENDPOINT, {
@@ -44,6 +47,35 @@ function getClient(): AnalyticsClient | null {
     return null; // التخزين محظور (تصفّح خاص صارم): لا تتبّع.
   }
   return client;
+}
+
+// عند تحميل الوحدة، قبل أي useEffect في الصفحات.
+if (typeof window !== "undefined") {
+  setAnalyticsSink((name, params) => {
+    if (!window.location.pathname.startsWith("/admin")) getClient()?.track(name, params);
+  });
+}
+
+const LAST_LOGIN_KEY = "analytics_last_login";
+
+/** إعادة تحميل الصفحة أو لسان ثانٍ لا يكرّران الدخول نفسه. */
+function trackAccountChange(before: string | null, user: User | null) {
+  const signedInAt = user?.metadata.lastSignInTime;
+  const events = authEvents(before, user?.uid ?? null, {
+    created: Date.parse(user?.metadata.creationTime ?? "") || undefined,
+    lastSignIn: Date.parse(signedInAt ?? "") || undefined,
+    now: Date.now(),
+  });
+  if (user && events.length) {
+    const key = `${user.uid} ${signedInAt}`;
+    try {
+      if (window.localStorage.getItem(LAST_LOGIN_KEY) === key) return;
+      window.localStorage.setItem(LAST_LOGIN_KEY, key);
+    } catch {
+      /* التخزين محظور */
+    }
+  }
+  events.forEach((name) => track(name));
 }
 
 /** يبدأ الجلسة والحضور ما دامت الصفحة ظاهرة. صفحات الإدارة لا تُتتبَّع. */
@@ -77,9 +109,10 @@ export function AnalyticsProvider() {
   useEffect(() => {
     if (loading || !tracked || uid === announced.current) return;
     if (document.visibilityState !== "visible") return;
+    trackAccountChange(announced.current, user);
     announced.current = uid;
     void getClient()?.ping();
-  }, [uid, loading, tracked]);
+  }, [uid, loading, tracked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!DATABASE_URL || !uid || !tracked || !enabled) return;

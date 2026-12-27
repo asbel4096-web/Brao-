@@ -1,10 +1,10 @@
 "use client";
+import { SmartImage } from "@/components/listing-images/smart-image";
 import { newIdempotencyKey } from "@/lib/wallet/idempotency-client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import {
   collection,
   getDocs,
@@ -452,12 +452,11 @@ function CampaignCard({
       <div className="flex gap-3 p-3.5">
         <Link href={`/listings/${ad.id}`} className="shrink-0">
           <div className="relative h-[5.5rem] w-[5.5rem] overflow-hidden rounded-2xl ring-1 ring-slate-100 dark:ring-slate-800">
-            <Image
+            <SmartImage
               src={img}
               alt={ad.title || ""}
-              fill
+              boxRatio={1}
               sizes="88px"
-              className="object-cover"
             />
           </div>
         </Link>

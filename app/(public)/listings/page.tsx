@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { searchTracking } from "@/lib/analytics/search-tracking";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   collection,
@@ -418,6 +419,21 @@ function ListingsContent() {
       loadMore();
     }
   }, [serverMode, filtered.length, hasMore, pageLoading, clientFiltersActive, autoFills, pageError, loadMore]);
+
+  // بعد هدوء 1.5 ث، كي لا يُحسب كل حرف بحثاً.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      searchTracking.apply({
+        query: search,
+        category,
+        brand,
+        city: city || (cities.length === 1 ? cities[0] : ""),
+        minPrice: Number(minPrice) || undefined,
+        maxPrice: Number(maxPrice) || undefined,
+      });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [search, category, brand, city, cities, minPrice, maxPrice]);
 
   // تسجيل عمليات البحث التي لا تُرجع نتائج (لرؤى الأدمن — ماذا يطلب الناس
   // ولا يجدونه). يُسجَّل صامتاً عبر API (Admin SDK) بلا قواعد إضافية.
@@ -867,7 +883,7 @@ function ListingsContent() {
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((it, idx) => (
-                <ListingCard key={it.id} listing={it} priority={idx < 4} />
+                <ListingCard key={it.id} listing={it} priority={idx < 4} searchPosition={idx} />
               ))}
             </div>
           )}
