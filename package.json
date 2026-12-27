@@ -30,7 +30,8 @@
     "test:seller-verification": "tsc -p tsconfig.sellerver-unit.json && node --test .sellerver-unit-build/tests/seller-verification/",
     "test:features": "tsc -p tsconfig.features-unit.json && node --test .features-unit-build/tests/features/",
     "test:whatsapp": "tsc -p tsconfig.whatsapp-unit.json && node --test .whatsapp-unit-build/tests/whatsapp/",
-    "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/"
+    "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/",
+    "test:provider-otp": "tsc -p tsconfig.otp-unit.json && node --test .otp-unit-build/tests/provider-otp/"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^6.3.1",

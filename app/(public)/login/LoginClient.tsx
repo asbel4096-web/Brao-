@@ -31,6 +31,12 @@ import {
   isSmsBackendFailure,
   SMS_BACKEND_FAILURE_MESSAGE,
 } from "@/lib/phone-auth-errors";
+import {
+  isProviderOtpEnabled,
+  sendProviderOtp,
+  signInWithProviderOtp,
+} from "@/lib/provider-otp";
+import { providerOtpErrorMessage } from "@/lib/provider-otp-core";
 
 declare global {
   interface Window {
@@ -62,6 +68,8 @@ export default function LoginClient() {
   const [showPw, setShowPw] = useState(false);
   const [usernameLoading, setUsernameLoading] = useState(false);
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  // الرقم الذي أرسل إليه خادمنا الرمز (رسالة SMS)؛ null = مسار Firebase.
+  const [providerPhone, setProviderPhone] = useState<string | null>(null);
   const [phoneAuthUnavailable, setPhoneAuthUnavailable] = useState(false);
   const [countdown, setCountdown] = useState(0);
 
@@ -175,6 +183,25 @@ export default function LoginClient() {
     }
 
     setSendingCode(true);
+
+    // ====== عبر خادمنا ومزوّد الرسائل الليبي (عند تفعيل المفتاح) ======
+    if (await isProviderOtpEnabled()) {
+      try {
+        await sendProviderOtp(fullPhone);
+        setConfirmation(null);
+        setProviderPhone(fullPhone);
+        setCode("");
+        setStep("otp");
+        setInfo(`تم إرسال رمز التحقق برسالة SMS إلى ${fullPhone}`);
+        startCountdown(OTP_RESEND_SECONDS);
+      } catch (err) {
+        setError(providerOtpErrorMessage(err));
+      } finally {
+        setSendingCode(false);
+      }
+      return;
+    }
+
     try {
       const verifier = await ensureRecaptcha();
       if (!verifier) {
@@ -185,6 +212,7 @@ export default function LoginClient() {
       await setPersistence(auth, browserLocalPersistence);
       const result = await signInWithPhoneNumber(auth, fullPhone, verifier);
       setConfirmation(result);
+      setProviderPhone(null);
       setStep("otp");
       setInfo(`تم إرسال رمز التحقق إلى ${fullPhone}`);
       startCountdown(OTP_RESEND_SECONDS);
@@ -226,7 +254,7 @@ export default function LoginClient() {
    * ---------------------------------------------------------- */
   const handleVerifyCode = async () => {
     setError("");
-    if (!confirmation) {
+    if (!confirmation && !providerPhone) {
       setError("أعد إرسال الرمز.");
       return;
     }
@@ -236,8 +264,22 @@ export default function LoginClient() {
     }
 
     setVerifying(true);
+
+    if (providerPhone) {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        await signInWithProviderOtp(providerPhone, code);
+        // التوجيه يحدث في useEffect أعلاه عند تغيير user
+      } catch (err) {
+        setError(providerOtpErrorMessage(err));
+      } finally {
+        setVerifying(false);
+      }
+      return;
+    }
+
     try {
-      await confirmation.confirm(code);
+      await confirmation!.confirm(code);
       // التوجيه يحدث في useEffect أعلاه عند تغيير user
     } catch (err: any) {
       setError(err?.message || "رمز التحقق غير صحيح.");
@@ -654,6 +696,7 @@ export default function LoginClient() {
         setError("");
         setInfo("");
         setConfirmation(null);
+        setProviderPhone(null);
       }}
       backType="back"
     >
