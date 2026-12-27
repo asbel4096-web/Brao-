@@ -15,6 +15,7 @@
 .analytics-unit-build/
 .home-unit-build/
 .whatsapp-unit-build/
+.features-unit-build/
 # local settings and secrets: never commit
 .env.local
 .env*.local

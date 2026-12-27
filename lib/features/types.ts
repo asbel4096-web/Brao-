@@ -19,6 +19,10 @@ import type { Timestamp } from "firebase/firestore";
  * هذا يعطينا 3 طبقات دفاع، يكفي إغلاق flag واحد لإيقاف ميزة بالكامل.
  */
 
+/**
+ * القائمة المعتمدة في contracts/bratsho_contracts.json (featureFlags)، وتطابقها يُفحص في
+ * tests/features. اسم غير موجود هنا يرفضه الخادم بخطأ «Unknown flag».
+ */
 export const FEATURE_FLAGS = {
   WALLET: "wallet",
   REFERRALS: "referrals",
@@ -55,6 +59,11 @@ export const FEATURE_FLAGS = {
   REELS: "reels",
   OTP_VIA_PROVIDER: "otp_via_provider",
   VEHICLE_AUCTION_HISTORY: "vehicle_auction_history",
+  WHATSAPP_LOGIN: "whatsapp_login",
+  LISTING_VIDEO: "listingVideo",
+  MULTI_COUNTRY: "multiCountry",
+  VOICE_VIDEO_CALLS: "voiceVideoCalls",
+  GLOBALVIN_REPORTS: "globalvin_reports",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -175,6 +184,31 @@ export const FLAG_METADATA: Record<
   vehicle_auction_history: {
     label: "سجل مزادات Copart وIAAI",
     description: "تقارير المزادات لكل مستخدمي التطبيق",
+    defaultEnabled: false,
+  },
+  whatsapp_login: {
+    label: "زر الدخول عبر واتساب",
+    description: "يظهر في شاشة الدخول. يحتاج «رمز الدخول عبر رسالة SMS»، ورقم واتساب حقيقياً قبل فتحه للعملاء",
+    defaultEnabled: false,
+  },
+  listingVideo: {
+    label: "فيديو الإعلان",
+    description: "رفع فيديو مع الإعلان ومشاهدته في التطبيق",
+    defaultEnabled: false,
+  },
+  multiCountry: {
+    label: "تعدد الدول",
+    description: "اختيار الدولة وترشيح الإعلانات حسبها في التطبيق",
+    defaultEnabled: false,
+  },
+  voiceVideoCalls: {
+    label: "المكالمات الصوتية والمرئية",
+    description: "لكل المستخدمين؛ عند الإيقاف تبقى للمختبرين فقط",
+    defaultEnabled: false,
+  },
+  globalvin_reports: {
+    label: "تقارير Carfax وAutoCheck",
+    description: "طلب التقارير لكل المستخدمين؛ فريق الإدارة يراها دائماً",
     defaultEnabled: false,
   },
 };

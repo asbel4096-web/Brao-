@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": { "@/*": ["./*"] },
+    "outDir": ".features-unit-build",
+    "rootDir": "."
+  },
+  "include": ["app/api/admin/features/[flagKey]/route.ts", "tests/features/feature-flags.test.ts"]
+}

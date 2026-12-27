@@ -23,6 +23,11 @@ import {
   Clapperboard,
   Smartphone,
   Gavel,
+  MessageCircleMore,
+  Video,
+  Globe,
+  Phone,
+  FileText,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -57,6 +62,11 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   reels: Clapperboard,
   otp_via_provider: Smartphone,
   vehicle_auction_history: Gavel,
+  whatsapp_login: MessageCircleMore,
+  listingVideo: Video,
+  multiCountry: Globe,
+  voiceVideoCalls: Phone,
+  globalvin_reports: FileText,
 };
 
 export default function FeatureFlagsPage() {
