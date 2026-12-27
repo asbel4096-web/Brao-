@@ -25,6 +25,7 @@ import {
   Home,
   ToggleRight,
   Wallet,
+  WalletCards,
   ArrowDownToLine,
   ArrowLeftRight,
   BadgeCheck,
@@ -379,6 +380,7 @@ function ControlCenter({
       items: [
         { href: "/admin/wallet", label: "المركز المالي", desc: "الأرصدة والتنبيهات والموافقات", Icon: Wallet, tone: "emerald", show: can("finance.manage") },
         { href: "/admin/topup-requests", label: "طلبات الشحن", desc: "مراجعة طلبات شحن الرصيد", Icon: ArrowDownToLine, tone: "amber", show: can("finance.manage") },
+        { href: "/admin/recharge-cards", label: "بطاقات الشحن", desc: "إنشاء بطاقات الشحن وطباعتها ومتابعتها", Icon: WalletCards, tone: "brand", show: can("finance.manage") },
         { href: "/admin/transfers", label: "التحويلات", desc: "تحويلات الرصيد بين المستخدمين", Icon: ArrowLeftRight, tone: "brand", show: true },
         { href: "/admin/subscriptions", label: "الاشتراكات", desc: "اشتراكات توثيق المعارض", Icon: BadgeCheck, tone: "emerald", show: true },
         { href: "/admin/referrals", label: "الإحالات", desc: "نظام الدعوات والمكافآت", Icon: Gift, tone: "action", show: true },
