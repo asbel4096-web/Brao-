@@ -47,16 +47,23 @@ export function RechargeSwitchCard({ report }: { report: Report }) {
     status === null ? "جارٍ التحقق..."
     : status === "unknown" ? "تعذّر التحقق من حالة الشحن"
     : status === "on" ? "الشحن بالبطاقات يعمل"
-    : walletOff ? "الشحن بالبطاقات متوقف لأن المحفظة نفسها متوقفة"
+    : walletOff ? "المحفظة متوقفة، فالشحن بالبطاقات متوقف معها"
     : "الشحن بالبطاقات متوقف";
   const dot = status === "on" ? "bg-emerald-500" : status === "off" ? "bg-rose-500" : "bg-slate-400";
 
   return (
     <section aria-label="تشغيل الشحن بالبطاقات" className={`${cardClass} flex flex-wrap items-center gap-3 p-3.5`}>
-      <p role="status" className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
-        <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${dot}`} />
-        {text}
-      </p>
+      <div role="status" className="min-w-0 flex-1 basis-48">
+        <p className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+          <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${dot}`} />
+          {text}
+        </p>
+        {status === "off" && walletOff && (
+          <p className="mt-1 text-[13px] leading-6 text-slate-600 dark:text-slate-300">
+            لا تظهر هنا حالة مفتاح البطاقات نفسه ما دامت المحفظة متوقفة.
+          </p>
+        )}
+      </div>
       <div className="flex gap-2">
         {status === "unknown" && (
           <button type="button" onClick={load} className={plainButton}>إعادة المحاولة</button>

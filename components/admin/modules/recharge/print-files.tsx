@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Download, TriangleAlert } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 import { rechargeBatchPdf, type RechargeBatchRow } from "@/lib/wallet/recharge-callables";
-import { CARDS_PER_FILE, money, num, PDF_TYPE, saveFile } from "@/lib/wallet/recharge-admin";
+import { backFileNote, CARDS_PER_FILE, money, num, PDF_TYPE, saveFile } from "@/lib/wallet/recharge-admin";
 import { AdminDialog } from "@/components/admin/ui/admin-dialog";
 import { cardClass, ConfirmDialog, Note, plainButton, quietDangerButton, Spinner, useAction, type Report } from "./ui";
 
@@ -21,16 +21,25 @@ const LAYOUTS: { layout: Layout; label: string }[] = [
   { layout: "a4", label: "ورق A4، ثماني بطاقات" },
 ];
 
+const BACK_COLORS = {
+  missing: "text-amber-800 dark:text-amber-300",
+  recorded: "text-slate-600 dark:text-slate-300",
+  failed: "text-rose-700 dark:text-rose-300",
+};
+
 /** «ملفات الطباعة» of a batch. A back file goes straight to the browser's download: no state keeps it. */
 export function PrintFilesDialog({
   batch,
-  onSettled,
+  failedParts,
+  onBack,
   onClose,
   report,
 }: {
   batch: RechargeBatchRow;
-  /** After every answer or failure: the server records who took a back file before it answers. */
-  onSettled: () => void;
+  /** Parts whose last back download failed here. */
+  failedParts: number[];
+  /** After every back download, also a failed one: the server records it before it answers. */
+  onBack: (part: number, arrived: boolean) => void;
   onClose: () => void;
   report: Report;
 }) {
@@ -48,14 +57,16 @@ export function PrintFilesDialog({
     run(async () => {
       const id = idOf(part, kind);
       setCurrent(id);
+      let arrived = false;
       try {
         saveFile(await rechargeBatchPdf({ batchId: batch.batchId, part, kind, layout }), PDF_TYPE);
+        arrived = true;
         setTaken((t) => new Set(t).add(id));
         setWarning(null);
         toast.success("تم تنزيل الملف");
       } finally {
         setCurrent(null);
-        if (kind === "back") onSettled();
+        if (kind === "back") onBack(part, arrived);
       }
     });
 
@@ -84,7 +95,7 @@ export function PrintFilesDialog({
         <ul className="space-y-2">
           {parts.map((part) => {
             const last = Math.min(part * CARDS_PER_FILE, batch.count);
-            const backTaken = batch.downloadedParts.includes(part);
+            const back = backFileNote(batch.downloadedParts.includes(part), failedParts.includes(part));
             return (
               <li key={part} className={`${cardClass} p-3`}>
                 <p className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-black text-slate-900 dark:text-white">
@@ -94,24 +105,25 @@ export function PrintFilesDialog({
                       البطاقات {num((part - 1) * CARDS_PER_FILE + 1)} إلى {num(last)}
                     </span>
                   </span>
-                  <span className={`flex items-center gap-1 text-[12px] ${backTaken ? "text-emerald-700 dark:text-emerald-300" : "text-amber-800 dark:text-amber-300"}`}>
-                    {backTaken && <Check size={14} aria-hidden />}
-                    {backTaken ? "نُزّل ملف الظهر" : "لم يُنزّل ملف الظهر"}
+                  <span role="status" className={`flex items-center gap-1 text-[12px] ${BACK_COLORS[back.state]}`}>
+                    {back.state === "failed" && <TriangleAlert size={14} aria-hidden className="shrink-0" />}
+                    {back.text}
                   </span>
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {KINDS.map(({ kind, label }) => {
                     const id = idOf(part, kind);
+                    const done = taken.has(id) && !(kind === "back" && back.state === "failed");
                     return (
                       <button
                         key={kind}
                         type="button"
                         disabled={busy}
                         onClick={() => (kind === "back" ? setWarning(part) : void download(part, kind))}
-                        aria-label={`تنزيل ${label}، الجزء ${part}${taken.has(id) ? "، نُزّل" : ""}`}
+                        aria-label={`تنزيل ${label}، الجزء ${part}${done ? "، نُزّل" : ""}`}
                         className={`${kind === "back" ? quietDangerButton : plainButton} !px-2 !text-[12px]`}
                       >
-                        {current === id ? <Spinner /> : taken.has(id) ? <Check size={14} aria-hidden /> : kind === "back" ? <TriangleAlert size={14} aria-hidden /> : <Download size={14} aria-hidden />}
+                        {current === id ? <Spinner /> : done ? <Check size={14} aria-hidden /> : kind === "back" ? <TriangleAlert size={14} aria-hidden /> : <Download size={14} aria-hidden />}
                         {label}
                       </button>
                     );

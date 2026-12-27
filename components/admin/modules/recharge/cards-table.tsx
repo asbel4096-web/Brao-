@@ -47,12 +47,14 @@ export function CardsTable({
   filters,
   onFilters,
   onChanged,
+  round,
   report,
 }: {
   filters: RechargeCardFilters;
   onFilters: (f: RechargeCardFilters) => void;
   /** A card changed: the totals are out of date. */
   onChanged: () => void;
+  round: number;
   report: Report;
 }) {
   const toast = useToast();
@@ -62,6 +64,8 @@ export function CardsTable({
   const { list, state } = usePagedList<Query, RechargeCardRow>(
     (q, cursor) => rechargeCardsList({ kind: "cards", ...q.filters, serial: q.serial, cursor }),
     report,
+    (c) => c.serial,
+    round,
   );
   const reload = () => void list.load({ filters, serial });
   useEffect(() => void list.load({ filters, serial }), [list, filters, serial]);
@@ -76,6 +80,7 @@ export function CardsTable({
     if (!disabling) return;
     await rechargeCardDisable({ serial: disabling.serial, reason });
     list.patch((c) => (c.serial === disabling.serial ? { ...c, status: "disabled", disabledReason: reason } : c));
+    if (list.getState().refreshing) void list.refresh(); // its pages may be from before this
     setDisabling(null);
     toast.success("تم إيقاف البطاقة");
     onChanged();
@@ -131,7 +136,7 @@ export function CardsTable({
               </li>
             ))}
           </ul>
-          {state.hasMore && <MoreButton busy={state.loadingMore} onClick={() => void list.more()} />}
+          {state.hasMore && <MoreButton busy={state.loadingMore || state.refreshing} onClick={() => void list.more()} />}
         </>
       )}
 
@@ -312,7 +317,7 @@ function DisableButton({ card, onClick, compact }: { card: RechargeCardRow; onCl
     <button
       type="button"
       onClick={onClick}
-      aria-label={`إيقاف البطاقة ${card.serial}`}
+      aria-label={`إيقاف البطاقة ${ltr(card.serial)}`}
       className={`min-h-[40px] rounded-xl px-3 text-[13px] font-black text-rose-700 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-900/20 ${compact ? "" : "mt-2 border border-rose-200 dark:border-rose-900/60"}`}
     >
       إيقاف

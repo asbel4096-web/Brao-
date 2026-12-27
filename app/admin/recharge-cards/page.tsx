@@ -42,6 +42,15 @@ function Dashboard({ uid }: { uid: string }) {
   // An unfinished creation, from before a new sign-in, is continued in «الدفعات».
   const [tab, setTab] = useState<Tab>(() => (maker.pending() ? "batches" : "cards"));
   const [filters, setFilters] = useState<RechargeCardFilters>(NO_FILTERS);
+  /** Kept here, so that it outlives the dialog and the tab. */
+  const [failedBacks, setFailedBacks] = useState<ReadonlySet<string>>(new Set());
+  const markBack = (batchId: string, part: number, arrived: boolean) =>
+    setFailedBacks((old) => {
+      const next = new Set(old);
+      if (arrived) next.delete(`${batchId} ${part}`);
+      else next.add(`${batchId} ${part}`);
+      return next;
+    });
   /** Changes when «تحديث» is pressed: the open tab loads again. */
   const [round, setRound] = useState(0);
   const [summary, setSummary] = useState<{ status: "loading" | "failed" | "ok"; data: RechargeSummary | null }>({ status: "loading", data: null });
@@ -110,10 +119,12 @@ function Dashboard({ uid }: { uid: string }) {
       </div>
 
       {tab === "cards" ? (
-        <CardsTable key={round} filters={filters} onFilters={setFilters} onChanged={loadSummary} report={report} />
+        <CardsTable round={round} filters={filters} onFilters={setFilters} onChanged={loadSummary} report={report} />
       ) : (
         <Batches
-          key={round}
+          round={round}
+          failedBacks={failedBacks}
+          onBack={markBack}
           maker={maker}
           onShowCards={(batchId) => {
             setFilters({ ...NO_FILTERS, batchId });

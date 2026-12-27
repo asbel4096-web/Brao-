@@ -70,6 +70,22 @@ test("activationNote: why a printed batch cannot be activated", () => {
   for (const status of ["generating", "generated", "active", "disabled"]) assert.equal(a.activationNote(row({ status }), 1), null);
 });
 
+test("activationNote: an interrupted activation is explained to the batch's creator, who has no button", () => {
+  const stuck = row({ status: "active", cardsActivated: false });
+  assert.equal(a.activationNote(stuck, 1000, "maker"), "انقطع التفعيل قبل أن يشمل كل البطاقات. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها.");
+  assert.equal(a.activationNote(stuck, 1000, "other"), null); // has «استكمال التفعيل»
+  for (const uid of ["maker", "other"]) assert.match(a.activationNote(stuck, 1001, uid), /انتهت صلاحية/);
+  assert.equal(a.activationNote({ ...stuck, cardsActivated: true }, 1, "maker"), null);
+});
+
+test("backFileNote: the server's record is not proof that the file arrived", () => {
+  assert.deepEqual(a.backFileNote(false, false), { state: "missing", text: "لم يُنزّل ملف الظهر" });
+  assert.deepEqual(a.backFileNote(true, false), { state: "recorded", text: "سُجّل تنزيل ملف الظهر" });
+  for (const recorded of [true, false]) {
+    assert.deepEqual(a.backFileNote(recorded, true), { state: "failed", text: "قد لا يكون ملف الظهر وصل إليك. نزّله من جديد." });
+  }
+});
+
 test("canFinishActivation: an interrupted activation, but never for the batch's creator", () => {
   const stuck = row({ status: "active", cardsActivated: false });
   assert.equal(a.canFinishActivation(stuck, "other", 1000), true);
@@ -160,14 +176,14 @@ test("creating: forget() starts over; blocked or damaged storage does not stop t
 });
 
 // ----------------------------- lists -----------------------------
-function list() {
+function list(keyOf) {
   const calls = [];
   const errors = [];
   const l = a.createPagedList((query, cursor) => {
     const d = deferred();
     calls.push({ query, cursor, ...d });
     return d.promise;
-  }, (e) => errors.push(e));
+  }, (e) => errors.push(e), keyOf);
   return { l, calls, errors, s: () => l.getState() };
 }
 
@@ -236,6 +252,110 @@ test("list: refresh keeps the rows until the answer; patch changes a row in plac
   x.calls[1].resolve({ items: [{ id: 3 }], nextCursor: null });
   await tick();
   assert.deepEqual(x.s().items, [{ id: 3 }]);
+});
+
+/** A list of three loaded pages: 1-2, 3-4, 5-6, with more behind them. */
+async function threePages(keyOf) {
+  const x = list(keyOf);
+  void x.l.load("q");
+  for (const [i, items] of [[{ id: 1 }, { id: 2 }], [{ id: 3 }, { id: 4 }], [{ id: 5 }, { id: 6 }]].entries()) {
+    if (i) void x.l.more();
+    x.calls[i].resolve({ items, nextCursor: "c" + (i + 1) });
+    await tick();
+  }
+  return x;
+}
+const ids = (x) => x.s().items.map((i) => i.id);
+
+test("list: refresh after more asks for every loaded page and changes them together", async () => {
+  const x = await threePages();
+  void x.l.refresh();
+  assert.deepEqual([x.calls[3].query, x.calls[3].cursor, x.s().refreshing], ["q", null, true]);
+  x.calls[3].resolve({ items: [{ id: 1, new: true }, { id: 2 }], nextCursor: "n1" });
+  await tick();
+  assert.equal(x.calls[4].cursor, "n1");
+  x.calls[4].resolve({ items: [{ id: 3 }, { id: 4 }], nextCursor: "n2" });
+  await tick();
+  assert.deepEqual([ids(x), x.s().items[0].new], [[1, 2, 3, 4, 5, 6], undefined]); // not yet
+  x.calls[5].resolve({ items: [{ id: 5, new: true }, { id: 6 }], nextCursor: "n3" });
+  await tick();
+  assert.deepEqual([ids(x), x.s().items[0].new, x.s().items[4].new, x.s().hasMore, x.s().refreshing], [[1, 2, 3, 4, 5, 6], true, true, true, false]);
+  assert.equal(x.calls.length, 6);
+  void x.l.more();
+  assert.equal(x.calls[6].cursor, "n3");
+});
+
+test("list: a failed refresh keeps every row, and more goes on from them", async () => {
+  const x = await threePages();
+  void x.l.refresh();
+  x.calls[3].resolve({ items: [{ id: 9 }], nextCursor: "n1" });
+  await tick();
+  x.calls[4].reject(err("internal"));
+  await tick();
+  assert.deepEqual([ids(x), x.s().status, x.s().hasMore, x.s().refreshing, x.errors.length], [[1, 2, 3, 4, 5, 6], "ok", true, false, 1]);
+  void x.l.more();
+  assert.equal(x.calls[5].cursor, "c3");
+});
+
+test("list: more during a refresh waits; a refresh during more brings that page too", async () => {
+  const x = await threePages();
+  void x.l.refresh();
+  void x.l.more();
+  assert.deepEqual([x.calls.length, x.s().loadingMore], [4, false]);
+  for (const i of [3, 4, 5]) {
+    x.calls[i].resolve({ items: [{ id: i }], nextCursor: "n" + i });
+    await tick();
+  }
+  assert.deepEqual(ids(x), [3, 4, 5]);
+  void x.l.more(); // 6
+  void x.l.refresh(); // 7-10
+  x.calls[6].resolve({ items: [{ id: "late" }], nextCursor: null });
+  for (const i of [7, 8, 9, 10]) {
+    x.calls[i].resolve({ items: [{ id: i }], nextCursor: "n" + i });
+    await tick();
+  }
+  assert.deepEqual([ids(x), x.calls.length, x.s().loadingMore], [[7, 8, 9, 10], 11, false]);
+});
+
+test("list: refresh stops at the end of a list that became shorter, and a new load forgets the pages", async () => {
+  const x = await threePages();
+  void x.l.refresh();
+  x.calls[3].resolve({ items: [{ id: 1 }], nextCursor: null });
+  await tick();
+  assert.deepEqual([ids(x), x.s().hasMore, x.calls.length], [[1], false, 4]);
+  const y = await threePages();
+  void y.l.load("q2");
+  y.calls[3].resolve({ items: [{ id: 7 }], nextCursor: "c" });
+  await tick();
+  void y.l.refresh();
+  y.calls[4].resolve({ items: [{ id: 8 }], nextCursor: "c" });
+  await tick();
+  assert.deepEqual([ids(y), y.calls.length], [[8], 5]);
+});
+
+test("list: the row of an open dialog stays in the list, and current, when new rows push it to the next page", async () => {
+  const x = await threePages((i) => i.id);
+  const open = 6;
+  void x.l.refresh();
+  const pages = [[{ id: 0 }, { id: 1 }], [{ id: 2 }, { id: 3 }], [{ id: 4 }, { id: 5 }], [{ id: 6, downloaded: true }, { id: 7 }]];
+  for (const [i, items] of pages.entries()) {
+    x.calls[3 + i].resolve({ items, nextCursor: "n" + i });
+    await tick();
+  }
+  assert.deepEqual(x.s().items.find((i) => i.id === open), { id: 6, downloaded: true });
+  assert.equal(x.calls.length, 7);
+});
+
+test("list: refresh after a failed first page loads again", async () => {
+  const x = list();
+  void x.l.load("q");
+  x.calls[0].reject(err("internal"));
+  await tick();
+  void x.l.refresh();
+  assert.deepEqual([x.s().status, x.calls[1].query], ["loading", "q"]);
+  x.calls[1].resolve({ items: [1], nextCursor: null });
+  await tick();
+  assert.deepEqual([x.s().status, x.s().items], ["ok", [1]]);
 });
 
 // ----------------------------- the report -----------------------------

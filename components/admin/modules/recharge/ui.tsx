@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { createPagedList } from "@/lib/wallet/recharge-admin";
 import { AdminDialog } from "@/components/admin/ui/admin-dialog";
@@ -32,10 +32,19 @@ export function useAction(report: Report) {
   return { busy, run };
 }
 
-export function usePagedList<Q, T>(fetchPage: Parameters<typeof createPagedList<Q, T>>[0], report: Report) {
+/** `round` changes when the page's «تحديث» is pressed: the loaded pages are asked for again. */
+export function usePagedList<Q, T>(
+  fetchPage: Parameters<typeof createPagedList<Q, T>>[0], report: Report, keyOf: (item: T) => string, round: number,
+) {
   const latest = useRef(report);
   latest.current = report;
-  const [list] = useState(() => createPagedList<Q, T>(fetchPage, (e) => latest.current(e)));
+  const [list] = useState(() => createPagedList<Q, T>(fetchPage, (e) => latest.current(e), keyOf));
+  const seen = useRef(round);
+  useEffect(() => {
+    if (seen.current === round) return;
+    seen.current = round;
+    void list.refresh();
+  }, [list, round]);
   return { list, state: useSyncExternalStore(list.subscribe, list.getState, list.getState) };
 }
 

@@ -36,12 +36,19 @@ export function Batches({
   maker,
   onShowCards,
   onChanged,
+  failedBacks,
+  onBack,
+  round,
   report,
 }: {
   maker: BatchMaker;
   onShowCards: (batchId: string) => void;
   /** Cards were made or changed: the totals are out of date. */
   onChanged: () => void;
+  /** «batchId part» of the back files that may not have arrived, while the page is open. */
+  failedBacks: ReadonlySet<string>;
+  onBack: (batchId: string, part: number, arrived: boolean) => void;
+  round: number;
   report: Report;
 }) {
   const toast = useToast();
@@ -51,7 +58,9 @@ export function Batches({
   /** The batch whose row button runs an action without a dialog. */
   const [working, setWorking] = useState<string | null>(null);
   const { busy, run } = useAction(report);
-  const { list, state } = usePagedList<null, RechargeBatchRow>((_, cursor) => rechargeCardsList({ kind: "batches", cursor }), report);
+  const { list, state } = usePagedList<null, RechargeBatchRow>(
+    (_, cursor) => rechargeCardsList({ kind: "batches", cursor }), report, (b) => b.batchId, round,
+  );
   useEffect(() => void list.load(null), [list]);
 
   const changed = () => {
@@ -103,6 +112,7 @@ export function Batches({
   const pending = maker.pending();
   /** The open dialog's batch, as the list has it now. */
   const row = dialog && (state.items.find((b) => b.batchId === dialog.row.batchId) ?? dialog.row);
+  const failedParts = row ? Array.from({ length: row.parts }, (_, i) => i + 1).filter((p) => failedBacks.has(`${row.batchId} ${p}`)) : [];
   const title = row && <><bdi dir="ltr">{row.batchId}</bdi>، {num(row.count)} بطاقة × {money(row.denomination)}</>;
 
   return (
@@ -136,7 +146,7 @@ export function Batches({
               <BatchCard
                 key={b.batchId}
                 row={b}
-                mine={b.createdBy === uid}
+                uid={uid}
                 finishing={canFinishActivation(b, uid, nowMs)}
                 nowMs={nowMs}
                 busy={busy}
@@ -147,16 +157,25 @@ export function Batches({
               />
             ))}
           </ul>
-          {state.hasMore && <MoreButton busy={state.loadingMore} onClick={() => void list.more()} />}
+          {state.hasMore && <MoreButton busy={state.loadingMore || state.refreshing} onClick={() => void list.more()} />}
         </>
       )}
 
       {creating && <CreateBatchDialog maker={maker} onSettled={changed} onClose={() => setCreating(false)} report={report} />}
       {dialog?.kind === "print" && row && (
-        <PrintFilesDialog batch={row} onSettled={() => void list.refresh()} onClose={() => setDialog(null)} report={report} />
+        <PrintFilesDialog
+          batch={row}
+          failedParts={failedParts}
+          onBack={(part, arrived) => {
+            onBack(row.batchId, part, arrived);
+            void list.refresh();
+          }}
+          onClose={() => setDialog(null)}
+          report={report}
+        />
       )}
       {dialog?.kind === "confirm" && row && (
-        <ConfirmPrintedDialog title={title} finishing={row.status === "printed"} busy={busy} onConfirm={() => void confirmPrinted(row)} onClose={() => setDialog(null)} />
+        <ConfirmPrintedDialog title={title} failedParts={failedParts} finishing={row.status === "printed"} busy={busy} onConfirm={() => void confirmPrinted(row)} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "activate" && row && (
         <ConfirmDialog
@@ -207,10 +226,10 @@ const disableAgain = async (batchId: string): Promise<number> =>
   (await rechargeBatchDisable({ batchId, reason: "إعادة تنفيذ الإيقاف" })).updated;
 
 function BatchCard({
-  row, mine, finishing, nowMs, busy, working, onShowCards, onResume, onOpen,
+  row, uid, finishing, nowMs, busy, working, onShowCards, onResume, onOpen,
 }: {
   row: RechargeBatchRow;
-  mine: boolean;
+  uid: string | null;
   finishing: boolean;
   nowMs: number;
   busy: boolean;
@@ -220,7 +239,7 @@ function BatchCard({
   onOpen: (kind: Dialog["kind"]) => void;
 }) {
   const actions = batchActions(row);
-  const note = activationNote(row, nowMs);
+  const note = activationNote(row, nowMs, uid);
   const stuck = row.status === "active" && row.cardsActivated === false;
   const buttons: Record<BatchAction, { label: string; className: string; onClick: () => void }> = {
     resume: { label: "استكمال", className: primaryButton, onClick: onResume },
@@ -247,8 +266,8 @@ function BatchCard({
       </p>
       {row.note && <p className="mt-1 break-words text-[13px] text-slate-600 dark:text-slate-300">{row.note}</p>}
       <p className="mt-1 text-[12px] leading-6 text-slate-600 dark:text-slate-400">
-        أُنشئت <bdi dir="ltr">{libyaMinute(row.createdAtMs)}</bdi>{mine && " بحسابك"}، صالحة حتى <bdi dir="ltr">{libyaDay(row.expiresAtMs)}</bdi>
-        {row.status === "generated" && `، نُزّل ${row.downloadedParts.length} من ${row.parts} من ملفات الظهر`}
+        أُنشئت <bdi dir="ltr">{libyaMinute(row.createdAtMs)}</bdi>{row.createdBy === uid && " بحسابك"}، صالحة حتى <bdi dir="ltr">{libyaDay(row.expiresAtMs)}</bdi>
+        {row.status === "generated" && `، سُجّل تنزيل ${row.downloadedParts.length} من ${row.parts} من ملفات الظهر`}
       </p>
       {row.status === "generated" && !actions.includes("confirm") && (
         <p className="mt-1 text-[12px] font-bold text-slate-700 dark:text-slate-200">نزّل كل ملفات الظهر ليظهر تأكيد الطباعة.</p>
@@ -272,9 +291,10 @@ function BatchCard({
 
 /** Erases the PINs for good, so the person says first that every back file is there and opens. */
 function ConfirmPrintedDialog({
-  title, finishing, busy, onConfirm, onClose,
+  title, failedParts, finishing, busy, onConfirm, onClose,
 }: {
   title: React.ReactNode;
+  failedParts: number[];
   /** The confirmation was made already, but the erasing stopped half way. */
   finishing: boolean;
   busy: boolean;
@@ -297,6 +317,12 @@ function ConfirmPrintedDialog({
       onClose={onClose}
     >
       <Note tone="rose">سيُحذف الرمز السري نهائياً ولا يمكن إعادة الطباعة.</Note>
+      {!resuming && (
+        <p className="text-[13px] leading-6 text-slate-700 dark:text-slate-200">ولن يمكن بعد التأكيد تنزيل ملفات الوجه وطبقة الكشط أيضاً.</p>
+      )}
+      {!resuming && failedParts.length > 0 && (
+        <Note>قد لا تكون ملفات الظهر وصلت إليك للأجزاء: {failedParts.join("، ")}. نزّلها من جديد قبل التأكيد.</Note>
+      )}
       {resuming ? (
         <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">تأكدت الطباعة من قبل، لكن الحذف انقطع. أكمله ليمكن تفعيل الدفعة.</p>
       ) : (

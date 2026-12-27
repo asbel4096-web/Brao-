@@ -100,10 +100,21 @@ export function filtersText({ denomination, status, batchId }: RechargeCardFilte
 
 // ============================ batches ============================
 
-/** Why a printed batch has no «تفعيل», or null. The server does not say which of the last reasons it is. */
+/**
+ * Why a batch has no «تفعيل», or no «استكمال التفعيل» after an interrupted activation, or null.
+ * The server does not say who downloaded: the last reason names both.
+ */
 export function activationNote(
-  row: Pick<RechargeBatchRow, "status" | "canActivate" | "pinsErased" | "expiresAtMs">, nowMs: number,
+  row: Pick<RechargeBatchRow, "status" | "canActivate" | "pinsErased" | "expiresAtMs" | "cardsActivated" | "createdBy">,
+  nowMs: number,
+  uid: string | null = null,
 ): string | null {
+  if (row.status === "active" && row.cardsActivated === false) {
+    if (nowMs > row.expiresAtMs) return "انتهت صلاحية هذه الدفعة، ولا يمكن استكمال تفعيلها.";
+    return row.createdBy === uid
+      ? "انقطع التفعيل قبل أن يشمل كل البطاقات. يجب أن يكمله مدير آخر لم ينشئ الدفعة ولم ينزّل ملفاتها."
+      : null;
+  }
   if (row.status !== "printed" || row.canActivate) return null;
   if (!row.pinsErased) return "لم يكتمل حذف الرموز، أكمله أولاً.";
   if (nowMs > row.expiresAtMs) return "انتهت صلاحية هذه الدفعة، ولا يمكن تفعيلها.";
@@ -114,6 +125,12 @@ export function activationNote(
 export const canFinishActivation = (
   row: Pick<RechargeBatchRow, "status" | "cardsActivated" | "createdBy" | "expiresAtMs">, uid: string | null, nowMs: number,
 ): boolean => row.status === "active" && row.cardsActivated === false && row.createdBy !== uid && nowMs <= row.expiresAtMs;
+
+/** What is known about a part's back file. The server records a download before it answers: the file may be lost after that. */
+export function backFileNote(recorded: boolean, failed: boolean): { state: "missing" | "recorded" | "failed"; text: string } {
+  if (failed) return { state: "failed", text: "قد لا يكون ملف الظهر وصل إليك. نزّله من جديد." };
+  return recorded ? { state: "recorded", text: "سُجّل تنزيل ملف الظهر" } : { state: "missing", text: "لم يُنزّل ملف الظهر" };
+}
 
 export interface BatchInput {
   denomination: number;
@@ -189,15 +206,22 @@ export interface PagedState<T> {
   items: T[];
   hasMore: boolean;
   loadingMore: boolean;
+  /** The loaded pages are being asked for again; `more` waits. */
+  refreshing: boolean;
 }
 
 type FetchPage<Q, T> = (query: Q, cursor: string | null) => Promise<{ items: T[]; nextCursor: string | null }>;
 
-/** A list that grows by cursor. Only the newest request counts: an answer for an earlier filter is ignored. */
-export function createPagedList<Q, T>(fetchPage: FetchPage<Q, T>, onError: (e: unknown) => void) {
-  let state: PagedState<T> = { status: "loading", items: [], hasMore: false, loadingMore: false };
+/**
+ * A list that grows by cursor. Only the newest request counts: an answer for an earlier filter is ignored.
+ * `keyOf` names a row: a refresh then goes on until the last row shown before is there again.
+ */
+export function createPagedList<Q, T>(fetchPage: FetchPage<Q, T>, onError: (e: unknown) => void, keyOf?: (item: T) => string | number) {
+  let state: PagedState<T> = { status: "loading", items: [], hasMore: false, loadingMore: false, refreshing: false };
   let query: Q;
   let cursor: string | null = null;
+  /** Pages on the screen. */
+  let pages = 0;
   let turn = 0;
   const listeners = new Set<() => void>();
   const set = (change: Partial<PagedState<T>>) => {
@@ -205,40 +229,62 @@ export function createPagedList<Q, T>(fetchPage: FetchPage<Q, T>, onError: (e: u
     listeners.forEach((listener) => listener());
   };
 
-  async function first() {
+  async function load(q: Q): Promise<void> {
+    query = q;
     const mine = ++turn;
+    set({ status: "loading", items: [], hasMore: false, loadingMore: false, refreshing: false });
     try {
       const page = await fetchPage(query, null);
       if (mine !== turn) return;
       cursor = page.nextCursor;
-      set({ status: "ok", items: page.items, hasMore: cursor !== null, loadingMore: false });
+      pages = 1;
+      set({ status: "ok", items: page.items, hasMore: cursor !== null });
     } catch (e) {
       if (mine !== turn) return;
-      set({ status: "failed", items: [], hasMore: false, loadingMore: false });
+      set({ status: "failed" });
       onError(e);
     }
   }
 
-  function load(q: Q): Promise<void> {
-    query = q;
-    set({ status: "loading", items: [], hasMore: false, loadingMore: false });
-    return first();
-  }
-
-  /** The first page again, keeping the rows on the screen until it arrives. */
-  function refresh(): Promise<void> {
-    set({ loadingMore: false });
-    return first();
+  /** Every loaded page again. The rows on the screen stay until all have arrived, and also if one fails. */
+  async function refresh(): Promise<void> {
+    if (state.status !== "ok") return load(query);
+    const mine = ++turn;
+    const wanted = pages + (state.loadingMore ? 1 : 0); // a page that was on its way is brought as well
+    const last = keyOf && state.items.length > 0 ? keyOf(state.items[state.items.length - 1]) : null;
+    set({ loadingMore: false, refreshing: true });
+    try {
+      const items: T[] = [];
+      let next: string | null = null;
+      let got = 0;
+      // One page beyond, if new rows at the top pushed the last one down: its dialog may be open.
+      const pushedDown = () => got === wanted && last !== null && !items.some((item) => keyOf?.(item) === last);
+      do {
+        const page = await fetchPage(query, next);
+        if (mine !== turn) return;
+        items.push(...page.items);
+        next = page.nextCursor;
+        got++;
+      } while (next !== null && (got < wanted || pushedDown()));
+      cursor = next;
+      pages = got;
+      set({ items, hasMore: cursor !== null, refreshing: false });
+    } catch (e) {
+      if (mine !== turn) return;
+      set({ refreshing: false });
+      onError(e);
+    }
   }
 
   async function more(): Promise<void> {
-    if (state.status !== "ok" || state.loadingMore || cursor === null) return;
+    if (state.status !== "ok" || state.loadingMore || state.refreshing || cursor === null) return;
     const mine = ++turn;
     set({ loadingMore: true });
     try {
       const page = await fetchPage(query, cursor);
       if (mine !== turn) return;
       cursor = page.nextCursor;
+      pages++;
       set({ items: [...state.items, ...page.items], hasMore: cursor !== null, loadingMore: false });
     } catch (e) {
       if (mine !== turn) return;
