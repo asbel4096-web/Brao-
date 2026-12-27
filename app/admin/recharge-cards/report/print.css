@@ -1,0 +1,54 @@
+/* Only the report is printed: no site header, admin menu, buttons or messages. */
+@page recharge-report {
+  size: A4 portrait;
+  margin: 12mm 10mm 14mm;
+}
+
+@media print {
+  body:has(.recharge-report) :not(:has(.recharge-report), .recharge-report, .recharge-report *) {
+    display: none !important;
+  }
+
+  /* What contains it must not clip it or keep it on one page. */
+  html:has(.recharge-report),
+  body:has(.recharge-report),
+  body :has(.recharge-report) {
+    display: block !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .recharge-report {
+    page: recharge-report;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .recharge-report .report-scroll {
+    overflow: visible !important;
+  }
+
+  .recharge-report table {
+    min-width: 0 !important;
+  }
+
+  .recharge-report thead {
+    display: table-header-group;
+  }
+
+  .recharge-report tr,
+  .recharge-report header {
+    break-inside: avoid;
+  }
+
+  .recharge-report h2 {
+    break-after: avoid;
+  }
+}

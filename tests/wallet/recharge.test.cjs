@@ -441,3 +441,38 @@ test("flow: the field is marked wrong only for an error about the card or its PI
   await toConfirm(x); // the same PIN is accepted now
   assert.equal(x.s().pinInvalid, false);
 });
+
+// ============================= staff dashboard =============================
+const batchRow = (over = {}) => ({
+  batchId: "2026-X842", denomination: 50, count: 600, createdCount: 600, value: 30000, status: "generated", note: "",
+  createdAtMs: 1, expiresAtMs: 4e12, parts: 3, downloadedParts: [], pinsErased: false, createdBy: "maker",
+  canActivate: false, cardsActivated: null, ...over,
+});
+
+test("batchActions: what each batch offers", () => {
+  const actions = (over) => r.batchActions(batchRow(over));
+  assert.deepEqual(actions({ status: "generating", createdCount: 200 }), ["resume", "disable"]);
+  assert.deepEqual(actions({}), ["print", "disable"]);
+  assert.deepEqual(actions({ downloadedParts: [1, 3] }), ["print", "disable"]);
+  assert.deepEqual(actions({ downloadedParts: [1, 1, 3] }), ["print", "disable"]);
+  assert.deepEqual(actions({ downloadedParts: [1, 2, 3] }), ["print", "confirm", "disable"]);
+  // an interrupted confirmation is confirmed again
+  assert.deepEqual(actions({ status: "printed", downloadedParts: [1, 2, 3] }), ["confirm", "disable"]);
+  assert.deepEqual(actions({ status: "printed", pinsErased: true }), ["disable"]);
+  assert.deepEqual(actions({ status: "printed", pinsErased: true, canActivate: true }), ["activate", "disable"]);
+  assert.deepEqual(actions({ status: "active", pinsErased: true, cardsActivated: true }), ["disable"]);
+  // an interrupted disable leaves cards shown as unused, so it can be repeated
+  assert.deepEqual(actions({ status: "disabled", canActivate: false }), ["disable"]);
+});
+
+test("statusLabel: the card states", () => {
+  assert.deepEqual(["inactive", "unused", "redeemed", "disabled", "expired"].map(r.statusLabel),
+    ["غير مفعّلة", "غير مستخدمة", "مستخدمة", "موقوفة", "منتهية"]);
+});
+
+test("base64ToBlob: the same bytes, with the type", async () => {
+  const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const blob = r.base64ToBlob(Buffer.from(bytes).toString("base64"), "application/pdf");
+  assert.equal(blob.type, "application/pdf");
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
+});

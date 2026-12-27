@@ -9,13 +9,14 @@
  * storage, a log, an analytics event or an error.
  */
 import { attemptKey, keyAfter, newIdempotencyKey, type KeptKey } from "./user-wallet";
+import type { RechargeBatchRow, RechargeCardStatus } from "./recharge-callables";
 
 // ============================ PIN ============================
 
 export const PIN_LENGTH = 16;
 
 /** Arabic-Indic (U+0660) and Persian (U+06F0) digits to 0-9. */
-const asciiDigits = (s: string): string =>
+export const asciiDigits = (s: string): string =>
   s.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) & 0xf));
 
 const digitsOf = (s: string): string => asciiDigits(s).replace(/[^0-9]/g, "");
@@ -98,8 +99,8 @@ export function rechargeErrorText(e: unknown): { reason: RechargeReason | "unkno
   return { reason: known, text: /[\u0600-\u06ff]/.test(sent) ? sent : REASON_TEXTS[known] };
 }
 
-/** True when the server answered with a refusal: this call charged nothing. It gives a reason only then. */
-function isRefusal(e: unknown): boolean {
+/** True when the server answered with a refusal: this call changed nothing. It gives a reason only then. */
+export function isRefusal(e: unknown): boolean {
   if (typeof reasonOf(e) === "string") return true;
   const code = isObj(e) && typeof e.code === "string" ? e.code.replace(/^functions\//, "") : "";
   return REFUSED.has(code);
@@ -271,4 +272,37 @@ export function createRechargeFlow({ preview, redeem, onBalanceChanged, mint = n
     confirm,
     backToPin,
   };
+}
+
+// ============================ staff dashboard ============================
+// Shared with lib/wallet/recharge-admin.ts, which holds the rest of its rules.
+
+const CARD_STATUS_LABELS: Record<RechargeCardStatus, string> = {
+  inactive: "غير مفعّلة",
+  unused: "غير مستخدمة",
+  redeemed: "مستخدمة",
+  disabled: "موقوفة",
+  expired: "منتهية",
+};
+
+export const statusLabel = (status: RechargeCardStatus): string => CARD_STATUS_LABELS[status];
+
+export type BatchAction = "resume" | "print" | "confirm" | "activate" | "disable";
+
+/** What can be done with a batch now. */
+export function batchActions(row: RechargeBatchRow): BatchAction[] {
+  const actions: BatchAction[] = [];
+  if (row.status === "generating") actions.push("resume");
+  if (row.status === "generated") actions.push("print");
+  // The server marks the parts whose back file was taken. A printed batch with PINs left is confirmed again.
+  const allDownloaded = new Set(row.downloadedParts).size === row.parts;
+  if ((row.status === "generated" && allDownloaded) || (row.status === "printed" && !row.pinsErased)) actions.push("confirm");
+  if (row.canActivate) actions.push("activate");
+  // Also for a disabled batch: an interrupted disable leaves cards shown as unused.
+  actions.push("disable");
+  return actions;
+}
+
+export function base64ToBlob(b64: string, mime: string): Blob {
+  return new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
 }

@@ -15,5 +15,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["./*"] }
   },
-  "include": ["lib/wallet/recharge.ts", "lib/wallet/recharge-callables.ts"]
+  "include": ["lib/wallet/recharge.ts", "lib/wallet/recharge-callables.ts", "lib/wallet/recharge-admin.ts"]
 }

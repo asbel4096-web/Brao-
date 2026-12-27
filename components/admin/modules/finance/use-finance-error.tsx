@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { useToast } from "@/contexts/ToastContext";
+import { AdminDialog } from "@/components/admin/ui/admin-dialog";
 import { RECENT_LOGIN_MESSAGE, financeErrorOf } from "@/lib/wallet/admin-finance";
 
 /**
@@ -31,50 +31,47 @@ export function useFinanceError() {
 }
 
 function RecentLoginDialog({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   const handleSignOut = async () => {
     setBusy(true);
+    const back = window.location.pathname + window.location.search;
     try {
       await signOut(auth);
     } finally {
-      router.replace("/login");
+      // Back to this page after signing in, to continue what was refused. A full load, not the router:
+      // GuestGate also sends a signed-out person to /login, but without the query (the report's filters).
+      window.location.replace(`/login?redirect=${encodeURIComponent(back)}`);
     }
   };
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        className="fixed inset-x-4 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2 rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-2xl dark:border-slate-800 dark:bg-slate-950"
-      >
-        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
-          <ShieldAlert size={22} />
-        </div>
-        <p className="text-sm font-black text-slate-900 dark:text-white">{RECENT_LOGIN_MESSAGE}</p>
-        <div className="mt-4 flex justify-center gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="h-10 rounded-2xl border border-slate-200 px-4 text-xs font-black text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            لاحقاً
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={busy}
-            className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-900"
-          >
-            <LogOut size={13} />
-            تسجيل الخروج
-          </button>
-        </div>
+    <AdminDialog title="تسجيل الدخول من جديد" onClose={onClose} busy={busy} alert>
+      <p className="flex items-center gap-3 text-sm font-bold leading-7 text-slate-800 dark:text-slate-100">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
+          <ShieldAlert size={20} aria-hidden />
+        </span>
+        {RECENT_LOGIN_MESSAGE}
+      </p>
+      <div className="mt-4 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className="h-10 rounded-2xl border border-slate-200 px-4 text-xs font-black text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          لاحقاً
+        </button>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={busy}
+          className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-900"
+        >
+          <LogOut size={13} aria-hidden />
+          تسجيل الخروج
+        </button>
       </div>
-    </>
+    </AdminDialog>
   );
 }

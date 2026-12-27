@@ -117,6 +117,9 @@ test("financeErrorOf: recent-login, Arabic server text, generic otherwise", () =
   assert.equal(f.financeErrorOf({ code: "functions/internal", message: "INTERNAL" }).message, f.GENERIC_ERROR);
   assert.equal(f.financeErrorOf({ code: "functions/unavailable", message: "unavailable" }).message, f.NETWORK_ERROR);
   assert.equal(f.financeErrorOf({ code: "functions/deadline-exceeded", message: "x" }).message, f.NETWORK_ERROR);
+  // the server's own Arabic text is kept
+  const busy = "الخدمة غير متاحة مؤقتاً، أعد المحاولة";
+  assert.equal(f.financeErrorOf({ code: "functions/unavailable", message: busy }).message, busy);
   assert.equal(f.financeErrorOf(new Error("boom")).message, f.GENERIC_ERROR);
   assert.equal(f.financeErrorOf(undefined).message, f.GENERIC_ERROR);
 });

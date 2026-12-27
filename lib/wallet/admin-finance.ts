@@ -121,7 +121,7 @@ export function financeErrorOf(e: unknown): FinanceError {
   if (code.endsWith("unauthenticated") && message.includes("أعد تسجيل الدخول")) {
     return { message: RECENT_LOGIN_MESSAGE, needsRecentLogin: true };
   }
-  if (/unavailable|deadline-exceeded/.test(code)) return { message: NETWORK_ERROR, needsRecentLogin: false };
+  if (/unavailable|deadline-exceeded/.test(code) && !ARABIC.test(message)) return { message: NETWORK_ERROR, needsRecentLogin: false };
   if (code.startsWith("functions/") && ARABIC.test(message)) return { message, needsRecentLogin: false };
   return { message: GENERIC_ERROR, needsRecentLogin: false };
 }

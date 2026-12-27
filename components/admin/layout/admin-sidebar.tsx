@@ -21,6 +21,7 @@ import {
   Settings,
   ShieldAlert,
   Wallet as WalletIcon,
+  WalletCards,
   Users as UsersGroup,
   Rocket,
   Radio,
@@ -287,6 +288,12 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/topup-requests",
         label: "طلبات الشحن",
         Icon: CreditCard,
+        permission: "finance.manage",
+      },
+      {
+        href: "/admin/recharge-cards",
+        label: "بطاقات الشحن",
+        Icon: WalletCards,
         permission: "finance.manage",
       },
       {
