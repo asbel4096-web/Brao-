@@ -6,15 +6,17 @@ import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { LiveTab } from "@/components/admin/bratsho-analytics/live-tab";
 import { ListingsTab } from "@/components/admin/bratsho-analytics/listings-tab";
 import { ServicesTab } from "@/components/admin/bratsho-analytics/services-tab";
+import { UserListTab } from "@/components/admin/bratsho-analytics/user-list-tab";
 import { UsersTab } from "@/components/admin/bratsho-analytics/users-tab";
 
 const tajawal = Tajawal({ subsets: ["arabic", "latin"], weight: ["400", "500", "700", "800"], display: "swap" });
 
-const TABS = [
+const TABS: { id: string; label: string; Tab: () => JSX.Element; needs?: string }[] = [
   { id: "live", label: "الآن", Tab: LiveTab },
+  { id: "user-list", label: "قائمة المستخدمين", Tab: UserListTab, needs: "users.view" },
   { id: "listings", label: "الإعلانات", Tab: ListingsTab },
   { id: "services", label: "الخدمات", Tab: ServicesTab },
-  { id: "users", label: "المستخدمون", Tab: UsersTab },
+  { id: "users", label: "أعداد المستخدمين", Tab: UsersTab },
 ];
 
 export default function BratshoAnalyticsPage() {
@@ -37,7 +39,7 @@ export default function BratshoAnalyticsPage() {
         <p className="text-sm text-slate-500">نشاط التطبيق والموقع</p>
       </header>
       <nav aria-label="أقسام التحليلات" className="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !t.needs || can(t.needs)).map((t) => (
           <button
             key={t.id}
             type="button"
