@@ -54,9 +54,9 @@ const loadUsers = cached(5 * 60_000, async () => {
 });
 
 const loadActors = cached(60_000, async () => {
-  // Index (kind, merged, lastActiveAt) — firestore.indexes.json in bratsho-app.
+  // One equality filter and no order: needs no composite index. userList sorts.
   const snap = await store().collection("analytics_actors")
-    .where("kind", "==", "user").where("merged", "==", false).orderBy("lastActiveAt", "desc")
+    .where("kind", "==", "user")
     .select("platform", "lastActiveAt", "platformSeenMs").limit(LIMIT).get();
   const actors = new Map<string, ActorInput>();
   for (const doc of snap.docs) {
