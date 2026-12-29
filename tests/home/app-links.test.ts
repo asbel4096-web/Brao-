@@ -20,7 +20,7 @@ test("iphone: the same pages as the android manifest", () => {
   assert.deepEqual(d.appIDs, ["F32MBHW677.com.bratshocar.app"]);
   assert.deepEqual(d.components.map((c: { "/": string }) => c["/"]), [
     "/listings/*", "/listing/*", "/traders/*", "/trader/*", "/friday-market/post/*", "/friday-market/product/*",
-    "/reels/watch/*", "/listings", "/traders", "/friday-market",
+    "/reels/watch/*", "/real-estate/*", "/listings", "/traders", "/friday-market", "/real-estate",
   ]);
 });
 

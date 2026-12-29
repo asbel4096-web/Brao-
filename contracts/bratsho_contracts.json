@@ -1058,6 +1058,36 @@
     },
     "reportTargetType": "real_estate",
     "chatSuffix": "re-{listingId}",
+    "chat": "One thread per property and pair: chats/{uidA_uidB}_re-{listingId}, with chats.listingId = re-{listingId}. Car listing ids never start with re-.",
+    "links": {
+      "listing": "/real-estate/{listingId}",
+      "advertiser": "/real-estate/advertiser/{uid}"
+    },
+    "agent": {
+      "note": "Advertiser card, written by saveRealEstateAgent. validateAgent(doc) returns {field: code} like validateProperty. phone and logo are optional and public.",
+      "limits": {
+        "nameMin": 2,
+        "nameMax": 60,
+        "bioMax": 500,
+        "cityMax": 60
+      },
+      "valid": {
+        "type": "office",
+        "name": "مكتب الأندلس العقاري",
+        "city": "طرابلس"
+      },
+      "cases": [
+        { "name": "smallest", "set": {}, "errors": {} },
+        { "name": "everything", "set": { "bio": "بيع وإيجار في طرابلس", "phone": "+218912345678", "logo": "https://example.com/logo.jpg" }, "errors": {} },
+        { "name": "empty optional fields", "set": { "bio": "", "phone": null, "logo": null }, "errors": {} },
+        { "name": "nothing", "set": { "type": null, "name": "  ", "city": null }, "errors": { "type": "required", "name": "required", "city": "required" } },
+        { "name": "unknown type", "set": { "type": "robot" }, "errors": { "type": "invalid" } },
+        { "name": "name too short", "set": { "name": "م" }, "errors": { "name": "too_short" } },
+        { "name": "phone with letters", "set": { "phone": "call me" }, "errors": { "phone": "invalid" } },
+        { "name": "logo not https", "set": { "logo": "http://example.com/a.jpg" }, "errors": { "logo": "invalid" } },
+        { "name": "name is not text", "set": { "name": 5 }, "errors": { "name": "invalid" } }
+      ]
+    },
     "propertyTypes": [
       {
         "id": "apartment",

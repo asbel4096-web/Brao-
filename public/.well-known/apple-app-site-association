@@ -28,6 +28,9 @@
             "/": "/reels/watch/*"
           },
           {
+            "/": "/real-estate/*"
+          },
+          {
             "/": "/listings"
           },
           {
@@ -35,6 +38,9 @@
           },
           {
             "/": "/friday-market"
+          },
+          {
+            "/": "/real-estate"
           }
         ]
       }
