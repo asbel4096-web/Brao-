@@ -64,6 +64,7 @@ export const FEATURE_FLAGS = {
   MULTI_COUNTRY: "multiCountry",
   VOICE_VIDEO_CALLS: "voiceVideoCalls",
   GLOBALVIN_REPORTS: "globalvin_reports",
+  REAL_ESTATE: "real_estate",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -209,6 +210,11 @@ export const FLAG_METADATA: Record<
   globalvin_reports: {
     label: "تقارير Carfax وAutoCheck",
     description: "طلب التقارير لكل المستخدمين؛ فريق الإدارة يراها دائماً",
+    defaultEnabled: false,
+  },
+  real_estate: {
+    label: "قسم العقارات",
+    description: "بيع وإيجار العقارات في التطبيق والموقع",
     defaultEnabled: false,
   },
 };

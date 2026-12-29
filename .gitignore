@@ -16,6 +16,7 @@
 .home-unit-build/
 .whatsapp-unit-build/
 .features-unit-build/
+.realestate-unit-build/
 .otp-unit-build/
 # local settings and secrets: never commit
 .env.local

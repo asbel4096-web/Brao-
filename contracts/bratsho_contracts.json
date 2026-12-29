@@ -1048,6 +1048,701 @@
       }
     ]
   },
+  "realEstate": {
+    "note": "Real estate section (flag real_estate). Kept apart from listings on purpose. real_estate_listings, real_estate_private and real_estate_agents are written only by Cloud Functions; status, promotion, counters and dates are server-only.",
+    "collections": {
+      "listings": "real_estate_listings/{id}",
+      "private": "real_estate_private/{id}",
+      "favorites": "real_estate_favorites/{uid}_{listingId}",
+      "agents": "real_estate_agents/{uid}"
+    },
+    "reportTargetType": "real_estate",
+    "chatSuffix": "re-{listingId}",
+    "propertyTypes": [
+      {
+        "id": "apartment",
+        "label": "شقة"
+      },
+      {
+        "id": "villa",
+        "label": "فيلا"
+      },
+      {
+        "id": "house",
+        "label": "منزل"
+      },
+      {
+        "id": "land",
+        "label": "أرض"
+      },
+      {
+        "id": "shop",
+        "label": "محل تجاري"
+      },
+      {
+        "id": "office",
+        "label": "مكتب"
+      },
+      {
+        "id": "warehouse",
+        "label": "مخزن"
+      },
+      {
+        "id": "tourist",
+        "label": "عقار سياحي"
+      },
+      {
+        "id": "investment",
+        "label": "عقار استثماري"
+      }
+    ],
+    "purposes": [
+      {
+        "id": "sale",
+        "label": "للبيع"
+      },
+      {
+        "id": "rent",
+        "label": "للإيجار"
+      }
+    ],
+    "rentPeriods": [
+      {
+        "id": "daily",
+        "label": "يومي"
+      },
+      {
+        "id": "monthly",
+        "label": "شهري"
+      },
+      {
+        "id": "yearly",
+        "label": "سنوي"
+      }
+    ],
+    "advertiserTypes": [
+      {
+        "id": "individual",
+        "label": "فرد"
+      },
+      {
+        "id": "office",
+        "label": "مكتب عقاري"
+      },
+      {
+        "id": "company",
+        "label": "شركة"
+      }
+    ],
+    "amenities": [
+      {
+        "id": "parking",
+        "label": "موقف سيارات"
+      },
+      {
+        "id": "elevator",
+        "label": "مصعد"
+      },
+      {
+        "id": "garden",
+        "label": "حديقة"
+      },
+      {
+        "id": "pool",
+        "label": "مسبح"
+      },
+      {
+        "id": "ac",
+        "label": "تكييف"
+      },
+      {
+        "id": "generator",
+        "label": "مولد كهرباء"
+      },
+      {
+        "id": "water_well",
+        "label": "بئر مياه"
+      },
+      {
+        "id": "security",
+        "label": "حراسة"
+      },
+      {
+        "id": "furnished",
+        "label": "مفروش"
+      }
+    ],
+    "statuses": [
+      "pending",
+      "approved",
+      "changesRequested",
+      "rejected",
+      "paused",
+      "expired",
+      "removed"
+    ],
+    "publiclyVisible": [
+      "approved"
+    ],
+    "quotaConsuming": [
+      "pending",
+      "approved",
+      "paused",
+      "changesRequested"
+    ],
+    "quotaDefault": 40,
+    "lifetimeDays": 60,
+    "reviewFields": [
+      "title",
+      "price",
+      "images",
+      "video",
+      "propertyType",
+      "purpose",
+      "rentPeriod"
+    ],
+    "locationPrecisions": [
+      "exact",
+      "approximate"
+    ],
+    "approximateDecimals": 2,
+    "limits": {
+      "titleMin": 5,
+      "titleMax": 100,
+      "descriptionMin": 20,
+      "descriptionMax": 3000,
+      "priceMax": 1000000000,
+      "areaMax": 10000000,
+      "cityMax": 60,
+      "districtMax": 60,
+      "roomsMax": 100,
+      "bathroomsMax": 100,
+      "floorMin": -5,
+      "floorMax": 100,
+      "maxImages": 20,
+      "videoMaxSeconds": 60,
+      "videoMaxBytes": 62914560
+    },
+    "fieldsByType": {
+      "rooms": {
+        "required": [
+          "apartment",
+          "villa",
+          "house"
+        ],
+        "optional": [
+          "office",
+          "tourist",
+          "investment"
+        ]
+      },
+      "bathrooms": {
+        "required": [
+          "apartment",
+          "villa",
+          "house"
+        ],
+        "optional": [
+          "shop",
+          "office",
+          "warehouse",
+          "tourist",
+          "investment"
+        ]
+      },
+      "floor": {
+        "required": [],
+        "optional": [
+          "apartment",
+          "shop",
+          "office",
+          "tourist",
+          "investment"
+        ]
+      }
+    },
+    "ownerActions": {
+      "pause": {
+        "from": [
+          "approved"
+        ],
+        "to": "paused"
+      },
+      "resume": {
+        "from": [
+          "paused"
+        ],
+        "to": "approved",
+        "note": "refused by the server once expiresAt has passed: renew instead"
+      },
+      "renew": {
+        "from": [
+          "approved",
+          "paused",
+          "expired"
+        ],
+        "to": "approved"
+      },
+      "delete": {
+        "from": [
+          "pending",
+          "approved",
+          "changesRequested",
+          "rejected",
+          "paused",
+          "expired"
+        ],
+        "to": "removed"
+      }
+    },
+    "validation": "validate(doc) returns {field: code}. Codes: required, invalid, too_short, too_long, out_of_range, too_many, not_applicable. Numbers must be real finite numbers, never text.",
+    "validDraft": {
+      "propertyType": "apartment",
+      "purpose": "sale",
+      "title": "شقة في حي الأندلس",
+      "description": "شقة مشطبة في الدور الثاني قريبة من الخدمات",
+      "price": 350000,
+      "area": 140,
+      "city": "طرابلس",
+      "rooms": 3,
+      "bathrooms": 2,
+      "advertiserType": "individual",
+      "images": [
+        "https://example.com/a.jpg"
+      ]
+    },
+    "validationCases": [
+      {
+        "name": "valid sale",
+        "set": {},
+        "errors": {}
+      },
+      {
+        "name": "valid monthly rent",
+        "set": {
+          "purpose": "rent",
+          "rentPeriod": "monthly",
+          "price": 1500
+        },
+        "errors": {}
+      },
+      {
+        "name": "valid land without rooms",
+        "set": {
+          "propertyType": "land"
+        },
+        "unset": [
+          "rooms",
+          "bathrooms"
+        ],
+        "errors": {}
+      },
+      {
+        "name": "valid with everything",
+        "set": {
+          "district": "حي الأندلس",
+          "floor": 2,
+          "amenities": [
+            "parking",
+            "elevator"
+          ],
+          "contactPhone": "0911234567",
+          "location": {
+            "lat": 32.8872,
+            "lng": 13.1913
+          },
+          "locationPrecision": "approximate",
+          "video": {
+            "url": "https://example.com/v.mp4",
+            "durationSec": 60,
+            "sizeBytes": 62914560
+          }
+        },
+        "errors": {}
+      },
+      {
+        "name": "studio: zero rooms",
+        "set": {
+          "rooms": 0
+        },
+        "errors": {}
+      },
+      {
+        "name": "rent without a period",
+        "set": {
+          "purpose": "rent"
+        },
+        "errors": {
+          "rentPeriod": "required"
+        }
+      },
+      {
+        "name": "sale with a period",
+        "set": {
+          "rentPeriod": "monthly"
+        },
+        "errors": {
+          "rentPeriod": "not_applicable"
+        }
+      },
+      {
+        "name": "unknown period",
+        "set": {
+          "purpose": "rent",
+          "rentPeriod": "weekly"
+        },
+        "errors": {
+          "rentPeriod": "invalid"
+        }
+      },
+      {
+        "name": "unknown type",
+        "set": {
+          "propertyType": "castle"
+        },
+        "errors": {
+          "propertyType": "invalid"
+        }
+      },
+      {
+        "name": "unknown purpose and advertiser",
+        "set": {
+          "purpose": "swap",
+          "advertiserType": "robot"
+        },
+        "errors": {
+          "purpose": "invalid",
+          "advertiserType": "invalid"
+        }
+      },
+      {
+        "name": "rooms on land",
+        "set": {
+          "propertyType": "land"
+        },
+        "errors": {
+          "rooms": "not_applicable",
+          "bathrooms": "not_applicable"
+        }
+      },
+      {
+        "name": "apartment without rooms",
+        "set": {},
+        "unset": [
+          "rooms",
+          "bathrooms"
+        ],
+        "errors": {
+          "rooms": "required",
+          "bathrooms": "required"
+        }
+      },
+      {
+        "name": "price as text",
+        "set": {
+          "price": "350000"
+        },
+        "errors": {
+          "price": "invalid"
+        }
+      },
+      {
+        "name": "price zero",
+        "set": {
+          "price": 0
+        },
+        "errors": {
+          "price": "out_of_range"
+        }
+      },
+      {
+        "name": "price too high",
+        "set": {
+          "price": 1000000001
+        },
+        "errors": {
+          "price": "out_of_range"
+        }
+      },
+      {
+        "name": "area negative",
+        "set": {
+          "area": -1
+        },
+        "errors": {
+          "area": "out_of_range"
+        }
+      },
+      {
+        "name": "rooms not whole",
+        "set": {
+          "rooms": 2.5
+        },
+        "errors": {
+          "rooms": "invalid"
+        }
+      },
+      {
+        "name": "title only spaces",
+        "set": {
+          "title": "      "
+        },
+        "errors": {
+          "title": "required"
+        }
+      },
+      {
+        "name": "title and description too short",
+        "set": {
+          "title": "شقة",
+          "description": "قصير"
+        },
+        "errors": {
+          "title": "too_short",
+          "description": "too_short"
+        }
+      },
+      {
+        "name": "no images",
+        "set": {
+          "images": []
+        },
+        "errors": {
+          "images": "required"
+        }
+      },
+      {
+        "name": "image not https",
+        "set": {
+          "images": [
+            "http://example.com/a.jpg"
+          ]
+        },
+        "errors": {
+          "images": "invalid"
+        }
+      },
+      {
+        "name": "too many images",
+        "set": {
+          "images": [
+            "https://example.com/0.jpg",
+            "https://example.com/1.jpg",
+            "https://example.com/2.jpg",
+            "https://example.com/3.jpg",
+            "https://example.com/4.jpg",
+            "https://example.com/5.jpg",
+            "https://example.com/6.jpg",
+            "https://example.com/7.jpg",
+            "https://example.com/8.jpg",
+            "https://example.com/9.jpg",
+            "https://example.com/10.jpg",
+            "https://example.com/11.jpg",
+            "https://example.com/12.jpg",
+            "https://example.com/13.jpg",
+            "https://example.com/14.jpg",
+            "https://example.com/15.jpg",
+            "https://example.com/16.jpg",
+            "https://example.com/17.jpg",
+            "https://example.com/18.jpg",
+            "https://example.com/19.jpg",
+            "https://example.com/20.jpg"
+          ]
+        },
+        "errors": {
+          "images": "too_many"
+        }
+      },
+      {
+        "name": "video too long",
+        "set": {
+          "video": {
+            "url": "https://example.com/v.mp4",
+            "durationSec": 61,
+            "sizeBytes": 1000
+          }
+        },
+        "errors": {
+          "video": "out_of_range"
+        }
+      },
+      {
+        "name": "video too big",
+        "set": {
+          "video": {
+            "url": "https://example.com/v.mp4",
+            "durationSec": 10,
+            "sizeBytes": 62914561
+          }
+        },
+        "errors": {
+          "video": "out_of_range"
+        }
+      },
+      {
+        "name": "location 0,0",
+        "set": {
+          "location": {
+            "lat": 0,
+            "lng": 0
+          }
+        },
+        "errors": {
+          "location": "invalid"
+        }
+      },
+      {
+        "name": "location out of the world",
+        "set": {
+          "location": {
+            "lat": 91,
+            "lng": 13
+          }
+        },
+        "errors": {
+          "location": "invalid"
+        }
+      },
+      {
+        "name": "unknown amenity",
+        "set": {
+          "amenities": [
+            "helipad"
+          ]
+        },
+        "errors": {
+          "amenities": "invalid"
+        }
+      },
+      {
+        "name": "bad phone",
+        "set": {
+          "contactPhone": "call me"
+        },
+        "errors": {
+          "contactPhone": "invalid"
+        }
+      },
+      {
+        "name": "missing basics",
+        "set": {},
+        "unset": [
+          "propertyType",
+          "purpose",
+          "title",
+          "description",
+          "price",
+          "area",
+          "city",
+          "advertiserType",
+          "images",
+          "rooms",
+          "bathrooms"
+        ],
+        "errors": {
+          "propertyType": "required",
+          "purpose": "required",
+          "title": "required",
+          "description": "required",
+          "price": "required",
+          "area": "required",
+          "city": "required",
+          "advertiserType": "required",
+          "images": "required"
+        }
+      }
+    ],
+    "editCases": [
+      {
+        "status": "approved",
+        "changed": [
+          "description"
+        ],
+        "expect": "approved"
+      },
+      {
+        "status": "approved",
+        "changed": [
+          "price"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "approved",
+        "changed": [
+          "description",
+          "images"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "paused",
+        "changed": [
+          "description"
+        ],
+        "expect": "paused"
+      },
+      {
+        "status": "paused",
+        "changed": [
+          "title"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "expired",
+        "changed": [
+          "description"
+        ],
+        "expect": "expired"
+      },
+      {
+        "status": "expired",
+        "changed": [
+          "price"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "pending",
+        "changed": [
+          "description"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "changesRequested",
+        "changed": [
+          "description"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "rejected",
+        "changed": [
+          "description"
+        ],
+        "expect": "pending"
+      },
+      {
+        "status": "approved",
+        "changed": [],
+        "expect": "approved"
+      },
+      {
+        "status": "rejected",
+        "changed": [],
+        "expect": "rejected"
+      },
+      {
+        "status": "removed",
+        "changed": [
+          "title"
+        ],
+        "expect": null
+      }
+    ]
+  },
   "featureFlags": {
     "rule": "Every featureFlags/{key} name used by the app, its Cloud Functions or the website. The value is the state when the document is missing. The admin switch (POST /api/admin/features/{key}) answers 'Unknown flag' for any other name, so add a new flag here, in lib/features/types.ts (website) and in the app's admin screen in the same change, and deploy the website before the app build.",
     "defaults": {
@@ -1076,7 +1771,8 @@
       "multiCountry": false,
       "vehicle_auction_history": false,
       "voiceVideoCalls": false,
-      "globalvin_reports": false
+      "globalvin_reports": false,
+      "real_estate": false
     }
   },
 

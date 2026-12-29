@@ -28,6 +28,7 @@ import {
   Globe,
   Phone,
   FileText,
+  Building2,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -67,6 +68,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   multiCountry: Globe,
   voiceVideoCalls: Phone,
   globalvin_reports: FileText,
+  real_estate: Building2,
 };
 
 export default function FeatureFlagsPage() {
