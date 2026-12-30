@@ -82,6 +82,8 @@ export function HomePage({ links }: { links?: ReactNode }) {
       {shown.map((key) => (
         <Fragment key={key}>{sections[key]}</Fragment>
       ))}
+      {/* يحجز شاشة واحدة حتى تصل الأقسام، فلا تقفز الثوابت السفلية أمام الزائر. */}
+      {!layout && <div aria-hidden="true" className="min-h-screen" />}
 
       {/* ===== الثوابت السفلية ===== */}
       {links}
