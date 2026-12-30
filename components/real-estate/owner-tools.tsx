@@ -27,7 +27,7 @@ const DOTS: Record<string, string> = {
 export function StatusStrip({ property: p, className }: { property: Property; className?: string }) {
   const now = Date.now(), status = propertyStatusNow(p, now);
   const over = p.expiresAt !== null && p.expiresAt <= now;
-  const deleted = status === "removed" && p.removedBy !== "staff";
+  const deleted = status === "removed" && p.removedBy === "owner";
   const note =
     deleted ? "حذفه صاحبه"
       : status === "pending" ? "نراجع إعلانك قبل نشره"
