@@ -103,6 +103,15 @@ describe("retries", () => {
     await account("ten1", "P1"); fakeInternet({ post: LISTING_POST, reply: () => Response.json({ error: { code: 190 } }, { status: 400 }) }); await deliver(fbEvent("P1", "P1_1", "بكم"));
     expect((await col("accounts").doc("facebook_P1").get()).data()?.status).toBe("needs_reconnect"); expect((await comment("facebook_P1_1"))?.errorClass).toBe("auth");
   });
+  it("one reply that Meta refuses does not stop the account; three in a row do", async () => {
+    await account("ten1", "P1"); let refuse = true; fakeInternet({ post: LISTING_POST, reply: () => refuse ? Response.json({ error: { code: 200 } }, { status: 403 }) : Response.json({ id: "R" }) });
+    const acc = async () => (await col("accounts").doc("facebook_P1").get()).data()!;
+    const send = (n: number) => deliver(fbEvent("P1", `P1_${n}`, "بكم", { from: { id: `c${n}`, name: "علي" } }));
+    await send(1); expect(await comment("facebook_P1_1")).toMatchObject({ processingStatus: "failed", errorClass: "permanent", errorCode: 200 }); expect((await acc()).status).toBe("active");
+    refuse = false; await send(2); expect((await comment("facebook_P1_2"))?.processingStatus).toBe("published"); expect((await acc()).refusals).toBe(0);
+    refuse = true; await send(3); await send(4); expect((await acc()).status).toBe("active");
+    await send(5); expect((await acc()).status).toBe("needs_reconnect"); expect((await comment("facebook_P1_5"))?.errorClass).toBe("auth");
+  });
   it("work lost by a crashed server is picked up by the sweep", async () => {
     await account("ten1", "P1"); fakeInternet({ post: LISTING_POST }); await deliver(fbEvent("P1", "P1_1", "بكم"), { wait: false }); (await import("../helpers/next-mock")).background.length = 0;
     await due("facebook_P1_1"); await sweep(); expect((await comment("facebook_P1_1"))?.processingStatus).toBe("published");

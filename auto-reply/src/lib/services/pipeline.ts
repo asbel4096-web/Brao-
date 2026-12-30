@@ -176,14 +176,18 @@ export async function publishComment(id: string) {
   try {
     replyId = await publishReply(account, c.externalCommentId, text, token);
   } catch (e) {
-    const cls = e instanceof GraphError ? e.cls : "unknown";
+    const code = e instanceof GraphError ? e.code : null;
+    let cls = e instanceof GraphError ? e.cls : "unknown";
     if (cls === "transient") {
       await ref.update({ processingStatus: "ready", updatedAt: new Date() });
       throw e;
     }
-    if (cls === "auth") await needsReconnect(account);
-    log.warn("publish_failed", { comment: id, cls, code: e instanceof GraphError ? e.code : null });
-    await ref.update({ processingStatus: "failed", errorClass: cls, updatedAt: new Date() });
+    if (cls === "auth") {
+      if (await connectionLost(account, code)) await needsReconnect(account);
+      else cls = "permanent";
+    }
+    log.warn("publish_failed", { comment: id, cls, code });
+    await ref.update({ processingStatus: "failed", errorClass: cls, errorCode: code, updatedAt: new Date() });
     if (cls !== "unknown") await freePlace(c);
     await addUsage(c.tenantId, { failed: 1 });
     if (cls !== "auth") await notify(c.tenantId, "failed", account.name);
@@ -191,6 +195,7 @@ export async function publishComment(id: string) {
   }
   const now = new Date();
   await ref.update({ processingStatus: "published", publishedReply: reply, replyExternalId: replyId, repliedAt: now, errorClass: null, updatedAt: now });
+  if (account.refusals) await col("accounts").doc(account.id).update({ refusals: 0 });
   await addUsage(c.tenantId, auto ? { autoReplies: 1 } : { approvedReplies: 1 });
 }
 
@@ -212,6 +217,18 @@ async function freePlace(c: StoredComment) {
     if (!cur.data()?.postCounted) return;
     tx.update(ref, { postCounted: false });
     if (own.exists && (own.data()!.replyCount ?? 0) > 0) tx.update(s, { replyCount: FieldValue.increment(-1) });
+  });
+}
+
+/** Meta answers "no permission" both for a lost connection and for one comment that takes no replies. Only a dead token, or several refusals in a row, stops the account. */
+const MAX_REFUSALS = 3;
+async function connectionLost(a: StoredAccount, code: number | null): Promise<boolean> {
+  if (code === 190 || code === 102) return true;
+  const ref = col("accounts").doc(a.id);
+  return db().runTransaction(async (tx) => {
+    const n = ((await tx.get(ref)).data()?.refusals ?? 0) + 1;
+    tx.update(ref, { refusals: n });
+    return n >= MAX_REFUSALS;
   });
 }
 
