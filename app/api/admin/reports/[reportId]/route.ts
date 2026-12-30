@@ -79,6 +79,11 @@ export async function POST(
     return jsonError("هذا البلاغ تمت معالجته مسبقاً", 400);
   }
 
+  // Real estate is removed from its own page, which keeps it restorable and tells the owner.
+  if (report.targetType === "real_estate" && resolution === "delete_target") {
+    return jsonError("افتح العقار من البلاغ لاتخاذ القرار", 400);
+  }
+
   // 2) تنفيذ الـresolution
   let actionLog = "";
   try {
@@ -204,6 +209,12 @@ async function getTargetOwner(fs: any, report: any): Promise<string | null> {
       .doc(report.targetId)
       .get();
     return snap.exists ? (snap.data()?.userId || snap.data()?.authorId || null) : null;
+  }
+  if (report.targetType === "real_estate") {
+    // The reporter wrote the report: with a listing, only the listing says who owns it.
+    if (!report.propertyId) return report.targetUserId || null;
+    const snap = await fs.collection("real_estate_listings").doc(report.propertyId).get();
+    return snap.exists ? (snap.data()?.ownerId || null) : null;
   }
   return null;
 }

@@ -52,9 +52,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // الإعلانات النشطة
   let listingPages: MetadataRoute.Sitemap = [];
+  let realEstatePages: MetadataRoute.Sitemap = [];
   try {
     const app = getAdminApp();
     const db = getAdminFirestore(app);
+    if ((await db.doc("featureFlags/real_estate").get()).data()?.enabled === true)
+      realEstatePages = [{ url: `${SITE_URL}/real-estate`, lastModified: now, changeFrequency: "daily", priority: 0.7 }];
     const snap = await db
       .collection("listings")
       .where("status", "==", "active")
@@ -77,5 +80,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // تجاهل - نرجع الثابتة فقط
   }
 
-  return [...staticPages, ...cityPages, ...listingPages];
+  return [...staticPages, ...cityPages, ...realEstatePages, ...listingPages];
 }

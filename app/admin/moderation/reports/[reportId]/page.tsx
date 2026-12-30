@@ -10,6 +10,7 @@ import {
   ListChecks,
   MessageCircle,
   User as UserIcon,
+  Building2,
   Trash2,
   Ban,
   CheckCircle2,
@@ -38,6 +39,7 @@ import {
   contentAdminHref,
   isContentType,
 } from "@/lib/moderation/content";
+import { reportedPropertyPath } from "@/lib/real-estate/core";
 
 /**
  * صفحة تفاصيل بلاغ + الإجراءات.
@@ -154,6 +156,10 @@ export default function ReportDetailPage() {
     // بلاغات «منشورات المجتمع» من التطبيق (posts/{id}).
     targetLink = `/friday-market/post/${report.targetId}`;
     targetLinkLabel = "فتح المنشور";
+  } else if (String(report.targetType) === "real_estate") {
+    // The decision is taken on the page itself; the report id goes along so that it closes the report.
+    targetLink = reportedPropertyPath(report as never, isPending ? report.id : null);
+    targetLinkLabel = "فتح العقار أو بطاقة المعلن للمراجعة";
   }
 
   // 2026-11-21: الإعلانات/المنشورات/القصص تُدار من «إدارة المحتوى» (حذف قابل للاستعادة/إيقاف مع السبب)،
@@ -240,6 +246,8 @@ export default function ReportDetailPage() {
       ? MessagesSquare
       : contentType === "story"
       ? Clapperboard
+      : contentType === "real_estate"
+      ? Building2
       : UserIcon;
 
   return (
@@ -444,7 +452,7 @@ export default function ReportDetailPage() {
           <div className="flex justify-between gap-2">
             <dt>معرّف الـtarget</dt>
             <dd className="truncate font-mono text-[10px]" dir="ltr">
-              {report.targetId}
+              {report.targetId || (report as { propertyId?: string }).propertyId || (report as { targetUserId?: string }).targetUserId}
             </dd>
           </div>
         </dl>

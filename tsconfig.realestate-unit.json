@@ -18,6 +18,10 @@
   },
   "include": [
     "lib/real-estate/core.ts",
-    "tests/real-estate/real-estate.test.ts"
+    "lib/real-estate/query.ts",
+    "lib/real-estate/map.ts",
+    "lib/real-estate/form.ts",
+    "tests/real-estate/real-estate.test.ts",
+    "tests/real-estate/web.test.ts"
   ]
 }

@@ -49,6 +49,9 @@ export const QUOTA_STATUSES = ["pending", "approved", "paused", "changesRequeste
 export const REVIEW_FIELDS = ["title", "price", "images", "video", "propertyType", "purpose", "rentPeriod"];
 export const QUOTA_DEFAULT = 40;
 export const LIFETIME_DAYS = 60;
+/** One paid service: a featured listing. The price is config/app.promoPricing.featured, the same as cars. */
+export const FEATURE_DAYS = 3;
+export const FEATURE_GRANT_MAX_DAYS = 365;
 /** `targetType` in the shared `reports` collection. */
 export const REPORT_TARGET = "real_estate";
 
@@ -69,6 +72,9 @@ export const LIMITS = {
   videoMaxSeconds: 60,
   videoMaxBytes: 62914560,
 };
+
+/** Limits of an advertiser card. */
+export const AGENT_LIMITS = { nameMin: 2, nameMax: 60, bioMax: 500, cityMax: 60 };
 
 /** Fields that depend on the property type. A type in neither list does not take the field. */
 export const FIELDS_BY_TYPE: Record<"rooms" | "bathrooms" | "floor", { required: string[]; optional: string[] }> = {
@@ -99,6 +105,7 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
 const isHttps = (v: unknown) => typeof v === "string" && /^https:\/\/[^\s/]+\/\S+$/.test(v) && v.length <= 2000;
 const missing = (v: unknown) => v === undefined || v === null;
+const isPhone = (v: unknown) => typeof v === "string" && /^\+?[0-9]{6,15}$/.test(v);
 
 /** Problems of a listing form or payload: field → code. Empty = valid. Codes are listed in the contract. */
 export function validateProperty(d: Doc): Record<string, string> {
@@ -180,8 +187,29 @@ export function validateProperty(d: Doc): Record<string, string> {
   if (!missing(d.location) && !parseLocation(d.location)) errors.location = "invalid";
   if (!missing(d.locationPrecision) && !LOCATION_PRECISIONS.includes(d.locationPrecision as string))
     errors.locationPrecision = "invalid";
-  if (!missing(d.contactPhone) && !(typeof d.contactPhone === "string" && /^\+?[0-9]{6,15}$/.test(d.contactPhone)))
-    errors.contactPhone = "invalid";
+  if (!missing(d.contactPhone) && !isPhone(d.contactPhone)) errors.contactPhone = "invalid";
+  return errors;
+}
+
+/** Problems of an advertiser card: field → code. The server checks again. */
+export function validateAgent(d: Doc): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const text = (field: string, min: number, max: number, required = false) => {
+    const v = d[field];
+    if (!missing(v) && typeof v !== "string") return void (errors[field] = "invalid");
+    const n = ((v as string | null | undefined) ?? "").trim().length;
+    if (n === 0) {
+      if (required) errors[field] = "required";
+    } else if (n < min) errors[field] = "too_short";
+    else if (n > max) errors[field] = "too_long";
+  };
+  if (missing(d.type) || d.type === "") errors.type = "required";
+  else if (!has(ADVERTISER_TYPES, d.type)) errors.type = "invalid";
+  text("name", AGENT_LIMITS.nameMin, AGENT_LIMITS.nameMax, true);
+  text("city", 1, AGENT_LIMITS.cityMax, true);
+  text("bio", 1, AGENT_LIMITS.bioMax);
+  if (!missing(d.phone) && !isPhone(d.phone)) errors.phone = "invalid";
+  if (!missing(d.logo) && !isHttps(d.logo)) errors.logo = "invalid";
   return errors;
 }
 
@@ -212,6 +240,50 @@ export function isPropertyVisible(status: string, expiresAtMs: number | null, no
   return PUBLIC_STATUSES.includes(status) && expiresAtMs !== null && expiresAtMs > nowMs;
 }
 
+/** The status to show: the expiry job runs hourly, so a listing can be over and still marked approved. */
+export function propertyStatusNow(p: Property, nowMs: number): string {
+  return p.status === "approved" && !isPropertyVisible(p.status, p.expiresAt, nowMs) ? "expired" : p.status;
+}
+
+/** What its owner can do now, "edit" first. The server decides again. */
+export function ownerActionsNow(p: Property, nowMs: number): string[] {
+  const status = propertyStatusNow(p, nowMs);
+  const over = p.expiresAt === null || p.expiresAt <= nowMs;
+  const actions = Object.keys(OWNER_ACTIONS).filter(
+    (a) => ownerActionResult(a, status) !== null && !(a === "resume" && over),
+  );
+  return statusAfterEdit(status, []) !== null ? ["edit", ...actions] : actions;
+}
+
+export type ReviewDecision = "approve" | "requestChanges" | "reject" | "remove" | "restore";
+
+/** What a reviewer can decide about a listing now. The server decides again. */
+export function reviewDecisions(p: Property): ReviewDecision[] {
+  switch (p.status) {
+    case "pending": return ["approve", "requestChanges", "reject", "remove"];
+    case "changesRequested":
+    case "rejected": return ["approve", "remove"];
+    case "approved":
+    case "paused":
+    case "expired": return ["remove"];
+    case "removed": return p.removedBy === "staff" ? ["restore"] : [];
+    default: return [];
+  }
+}
+
+/** What is missing before a decision can be sent, in words for the reviewer; null when complete. */
+export function reviewProblem(decision: ReviewDecision, reasonCode: string, note: string): string | null {
+  if (decision === "requestChanges") return note.trim() ? null : "اكتب التعديل المطلوب";
+  if (decision !== "reject" && decision !== "remove") return null;
+  if (!reasonCode) return "اختر السبب";
+  return reasonCode === "other" && note.trim().length < 3 ? "اكتب السبب" : null;
+}
+
+/** Belongs in "my listings": everything but what the owner deleted. */
+export const isListedForOwner = (p: Property) => p.status !== "removed" || p.removedBy === "staff";
+
+export const isFeatured = (p: Property, nowMs: number) => p.featuredUntil !== null && p.featuredUntil > nowMs;
+
 /** The public point when the owner hides the exact one: two decimals, about 1 km. */
 export function approximateLocation(lat: number, lng: number): { lat: number; lng: number } {
   const r = (v: number) => Math.round(v * 100) / 100;
@@ -222,6 +294,36 @@ export function approximateLocation(lat: number, lng: number): { lat: number; ln
 export const propertyChatSuffix = (listingId: string) => `re-${listingId}`;
 export function propertyIdOfChatSuffix(suffix: string): string | null {
   return suffix.startsWith("re-") && suffix.length > 3 ? suffix.slice(3) : null;
+}
+
+/** The same thread the app opens: sorted uids, then the property. The rules accept no other id. */
+export const propertyChatId = (a: string, b: string, listingId: string) => `${[a, b].sort().join("_")}_${propertyChatSuffix(listingId)}`;
+
+/** Where staff handle a report about a property or an advertiser card; null for other reports. */
+export function reportedPropertyPath(r: { targetType?: unknown; propertyId?: unknown; targetUserId?: unknown }, reportId?: string | null): string | null {
+  if (r.targetType !== REPORT_TARGET) return null;
+  const path = str(r.propertyId) ? propertyPath(str(r.propertyId)) : str(r.targetUserId) ? agentPath(str(r.targetUserId)) : null;
+  return path && (reportId ? `${path}?report=${encodeURIComponent(reportId)}` : path);
+}
+
+/** A chat's listing: a property, or a car. */
+export function chatListingPath(listingId: string): string {
+  const id = propertyIdOfChatSuffix(listingId);
+  return id === null ? `/listings/${listingId}` : propertyPath(id);
+}
+
+export const propertyPath = (id: string) => `/real-estate/${encodeURIComponent(id)}`;
+export const agentPath = (uid: string) => `/real-estate/advertiser/${encodeURIComponent(uid)}`;
+/** Kept out of /real-estate/: Android opens those addresses in the app, which must not sell anything. */
+export const promotePath = (id: string) => `/promote-property/${encodeURIComponent(id)}`;
+
+/** A phone number as wa.me wants it: country code first, digits only. */
+export function whatsappDigits(raw: string | null, dialCode = "218"): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/[^0-9]/g, "");
+  if (raw.startsWith("+") || digits.startsWith(dialCode)) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
+  return dialCode + (digits.startsWith("0") ? digits.slice(1) : digits);
 }
 
 export interface Property {
@@ -248,19 +350,36 @@ export interface Property {
   advertiserType: string;
   amenities: string[];
   images: string[];
-  videoUrl: string | null;
+  video: { url: string; durationSec: number; sizeBytes: number } | null;
   location: { lat: number; lng: number } | null;
   locationApproximate: boolean;
   contactPhone: string | null;
   /** Milliseconds. */
   expiresAt: number | null;
   createdAt: number | null;
+  publishedAt: number | null;
+  /** Why a reviewer sent it back, refused it or removed it. */
+  reviewReason: string | null;
+  /** "owner", "staff" or "account", once removed. */
+  removedBy: string | null;
+  /** Grows with every edit. A reviewer sends back the one they read. */
+  revision: number;
+  /** Set only while the listing is public; featuredWaiting when days are left for when it is public again. */
+  featuredUntil: number | null;
+  featuredWaiting: boolean;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const int = (v: unknown) => (Number.isInteger(v) ? (v as number) : null);
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const label = (o: Record<string, string>, k: unknown) => (has(o, k) ? o[k as string] : null);
+const reviewText = (review: unknown) =>
+  isObj(review) ? [str(review.reason), str(review.note)].filter(Boolean).join("\n") || null : null;
+function parseVideo(v: unknown): Property["video"] {
+  return isObj(v) && str(v.url) && isNum(v.durationSec) && isNum(v.sizeBytes)
+    ? { url: str(v.url), durationSec: v.durationSec, sizeBytes: v.sizeBytes }
+    : null;
+}
 function millis(v: unknown): number | null {
   if (isNum(v)) return v;
   if (!isObj(v)) return null;
@@ -294,11 +413,46 @@ export function parseProperty(id: string, d: Doc): Property {
     advertiserType: str(d.advertiserType),
     amenities: strings(d.amenities),
     images: strings(d.images),
-    videoUrl: isObj(d.video) ? str(d.video.url) || null : null,
+    video: parseVideo(d.video),
     location: parseLocation(d.location),
     locationApproximate: d.locationPrecision === "approximate",
     contactPhone: str(d.contactPhone) || null,
     expiresAt: millis(d.expiresAt),
     createdAt: millis(d.createdAt),
+    publishedAt: millis(d.publishedAt),
+    reviewReason: reviewText(d.review),
+    removedBy: str(d.removedBy) || null,
+    revision: int(d.revision) ?? 0,
+    featuredUntil: millis(d.featuredUntil),
+    featuredWaiting: isNum(d.featuredLeftMs) && d.featuredLeftMs > 0,
+  };
+}
+
+/** What an advertiser says about themselves. A card hidden by staff may have no name. */
+export interface PropertyAgent {
+  uid: string;
+  type: string;
+  typeLabel: string | null;
+  name: string;
+  city: string;
+  bio: string | null;
+  phone: string | null;
+  logo: string | null;
+  staffHidden: boolean;
+  hiddenReason: string | null;
+}
+
+export function parseAgent(uid: string, d: Doc): PropertyAgent {
+  return {
+    uid,
+    type: str(d.type),
+    typeLabel: label(ADVERTISER_TYPES, d.type),
+    name: str(d.name).trim(),
+    city: str(d.city),
+    bio: str(d.bio).trim() || null,
+    phone: str(d.phone) || null,
+    logo: isHttps(d.logo) ? str(d.logo) : null,
+    staffHidden: d.staffHidden === true,
+    hiddenReason: reviewText(d.review),
   };
 }

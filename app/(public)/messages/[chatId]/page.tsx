@@ -51,6 +51,7 @@ import type {
   ChatThread,
   UserProfile,
 } from "@/lib/types";
+import { chatListingPath } from "@/lib/real-estate/core";
 import { onlineShortLabel } from "@/lib/online";
 import { ChatTipsBanner } from "@/components/chat/chat-tips-banner";
 import { AudioRecorder } from "@/components/chat/audio-recorder";
@@ -695,7 +696,7 @@ export default function ChatRoomPage() {
             {/* الإعلان المرتبط */}
             {thread.listingId && (
               <Link
-                href={`/listings/${thread.listingId}`}
+                href={chatListingPath(thread.listingId)}
                 aria-label="عرض الإعلان"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-2xl text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
               >
@@ -1207,7 +1208,7 @@ function ProfilePreviewCard({
         </Link>
         {listingId && (
           <Link
-            href={`/listings/${listingId}`}
+            href={chatListingPath(listingId)}
             className="
               inline-flex h-9 flex-1 items-center justify-center gap-1.5
               rounded-xl bg-brand-700 px-3 text-xs font-black text-white
@@ -1222,7 +1223,7 @@ function ProfilePreviewCard({
       {/* بطاقة الإعلان المرتبط - مصغّرة */}
       {listingId && listingTitle && (
         <Link
-          href={`/listings/${listingId}`}
+          href={chatListingPath(listingId)}
           className="mt-3 flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-right transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
         >
           {listingImage && (

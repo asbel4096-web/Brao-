@@ -32,6 +32,7 @@ const EXTRA_TARGET_LABELS: Record<string, string> = {
   app: "تواصل / مشكلة في التطبيق",
   post: "منشور مجتمع",
   story: "قصة",
+  real_estate: "عقار",
 };
 
 /** تسمية نوع البلاغ لأي قيمة (المعروفة وغير المعروفة). */

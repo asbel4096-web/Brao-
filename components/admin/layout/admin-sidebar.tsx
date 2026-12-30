@@ -40,6 +40,7 @@ import {
   Gavel,
   BadgeCheck,
   Bell,
+  Building2,
   type LucideIcon,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
@@ -136,6 +137,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "الإعلانات",
         Icon: ListChecks,
         permission: "listings.view",
+      },
+      {
+        href: "/admin/real-estate",
+        label: "العقارات",
+        Icon: Building2,
+        permission: "listings.approve",
       },
       {
         href: "/admin/featured-requests",

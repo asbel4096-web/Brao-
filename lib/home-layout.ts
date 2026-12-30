@@ -6,6 +6,7 @@ export const WEB_SECTIONS = [
   { key: "friday", label: "منشورات المجتمع" },
   { key: "sponsored", label: "الإعلان الممول" },
   { key: "categories", label: "استكشف الأقسام" },
+  { key: "realEstate", label: "العقارات" },
   { key: "stories", label: "القصص" },
   { key: "recent", label: "شاهدت مؤخراً" },
   { key: "brands", label: "تصفّح حسب الماركة" },

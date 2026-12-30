@@ -9,6 +9,7 @@ import {
   MessageCircle,
   ShoppingCart,
   User as UserIcon,
+  Building2,
   ArrowLeft,
   Clock,
   CheckCircle2,
@@ -51,6 +52,7 @@ const TYPE_FILTERS: { key: TypeFilter; label: string }[] = [
   { key: "listing", label: "إعلانات" },
   { key: "comment", label: "تعليقات" },
   { key: "user", label: "مستخدمون" },
+  { key: "real_estate", label: "عقارات" },
 ];
 
 function formatDate(ts: any): string {
@@ -242,6 +244,8 @@ function ReportRow({ report }: { report: ReportDoc }) {
       ? MessageCircle
       : report.targetType === "fridayMarket"
       ? ShoppingCart
+      : String(report.targetType) === "real_estate"
+      ? Building2
       : UserIcon;
 
   return (

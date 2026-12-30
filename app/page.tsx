@@ -12,6 +12,7 @@ import { DynamicCategorySections, LatestCarsSection, prefetchCategoryRows } from
 import { MostSavedSection } from "@/components/most-saved-section";
 import { MostViewedSection } from "@/components/most-viewed-section";
 import { PlatformStats } from "@/components/platform-stats";
+import { RealEstateCTA } from "@/components/real-estate/home-cta";
 import { RecentlyViewedSection } from "@/components/recently-viewed-section";
 import { SearchHero } from "@/components/search-hero";
 import { SiteFooter } from "@/components/site-footer";
@@ -50,6 +51,7 @@ export default function HomePage() {
   // مفاتيح التحكّم من لوحة الأدمن (Feature Flags) — تشغيل/إيقاف فوري.
   const storiesOn = useFeatureFlag("stories");
   const towOn = useFeatureFlag("tow_service");
+  const realEstateOn = useFeatureFlag("real_estate");
   const bannersOn = useFeatureFlag("banners");
 
   const sections: Record<WebSectionKey, ReactNode> = {
@@ -59,6 +61,7 @@ export default function HomePage() {
     friday: <FridayMarketBanner />,
     sponsored: <SponsoredSpotlight />,
     categories: <ExploreCategories />,
+    realEstate: realEstateOn && <RealEstateCTA />,
     stories: storiesOn && <StoriesRow />,
     recent: <RecentlyViewedSection />,
     brands: <BrowseByBrand />,

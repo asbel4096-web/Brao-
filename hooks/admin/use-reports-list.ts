@@ -36,7 +36,7 @@ import type {
 const PAGE_SIZE = 30;
 
 export type StatusFilter = "all" | ReportStatus;
-export type TypeFilter = "all" | ReportTargetType;
+export type TypeFilter = "all" | ReportTargetType | "real_estate";
 
 interface State {
   items: ReportDoc[];
