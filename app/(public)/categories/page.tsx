@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import * as Icons from "lucide-react";
-import { ChevronLeft } from "lucide-react";
+import {
+  Accessibility, Bike, Bus, Car, Caravan, CircleDot, Cog, Construction, Disc, Droplet, FileText, Lightbulb,
+  PaintBucket, Plug, RectangleHorizontal, Recycle, Settings, ShieldAlert, Ship, Sparkles, Tractor, Truck, Wrench, Zap,
+  ChevronLeft, Tag, type LucideIcon,
+} from "lucide-react";
 import { marketplaceSections } from "@/lib/categories";
 import { isCategoryVisible } from "@/lib/category-settings";
 import { useCategorySettings } from "@/hooks/useCategorySettings";
 
-function getIcon(name: string) {
-  const Icon = (Icons as any)[name];
-  return Icon || Icons.Tag;
-}
+/** The icons lib/categories.ts names (tests/seo checks the list); importing the whole library cost 160 kB. */
+const ICONS: Record<string, LucideIcon> = {
+  Accessibility, Bike, Bus, Car, Caravan, CircleDot, Cog, Construction, Disc, Droplet, FileText, Lightbulb,
+  PaintBucket, Plug, RectangleHorizontal, Recycle, Settings, ShieldAlert, Ship, Sparkles, Tractor, Truck, Wrench, Zap,
+};
+const getIcon = (name: string) => ICONS[name] ?? Tag;
 
 export default function CategoriesPage() {
   // الأقسام التي أخفاها الأدمن لا تظهر هنا (والمجموعة الفارغة تختفي).

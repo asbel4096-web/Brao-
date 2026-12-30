@@ -1,3 +1,15 @@
+/**
+ * Pages that need a sign-in (or are the sign-in): search engines may open them but must not list them.
+ * Everything a guest cannot open according to lib/guest-access.ts is here; tests/seo checks it.
+ */
+const NOINDEX_SECTIONS = [
+  "add-listing", "admin", "ads-manager", "alerts", "dealer-verification", "favorites", "friday-market", "login",
+  "messages", "moderation", "my-listings", "my-store", "notifications", "ownership-proof", "p", "part-requests",
+  "parts-finder", "pricing", "profile", "promote-property", "real-estate", "settings", "tow-trucks", "vehicle-report",
+  "verification", "verify-phone", "wallet",
+];
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex" }];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -82,6 +94,8 @@ const nextConfig = {
           },
         ],
       },
+      { source: `/:section(${NOINDEX_SECTIONS.join("|")})/:path*`, headers: NOINDEX },
+      { source: "/service-providers/edit", headers: NOINDEX },
       // روابط الآيفون (Universal Links): الملف بلا امتداد، وApple تطلبه JSON.
       {
         source: "/.well-known/apple-app-site-association",

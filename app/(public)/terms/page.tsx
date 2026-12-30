@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "اتفاقية الاستخدام | براتشو كار",
+  title: "اتفاقية الاستخدام",
   description:
     "اتفاقية وشروط استخدام منصة براتشو كار لإعلانات السيارات والمعارض وخدمات السيارات.",
 };
