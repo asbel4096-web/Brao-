@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Columns } from "@/components/charts";
 import { type CommentRow, ConnectLink, Review, Thread } from "@/components/comments";
 import { useSession } from "@/components/session";
+import { limitState } from "@/components/shell";
 import { btn, Empty, Load, Notice, PageHead, PlatformIcon, Section, Tag } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { accountStatusL, modeL } from "@/lib/i18n/labels";
@@ -14,11 +15,14 @@ export default function OverviewPage() {
   const q = useApi<{ comments: CommentRow[] }>(`${base}/comments?processingStatus=awaiting_review`, 60000);
   if (!o) return <Load q={{ data: null, error: null, loading: true, reload: refresh }}>{() => null}</Load>;
   const m = o.month, active = o.accounts.filter((a) => a.status === "active"), broken = o.accounts.filter((a) => a.status === "needs_reconnect");
+  const limit = limitState(o), max = n(o.plan.maxCommentsPerMonth), see = <Link className={btn("plain", true)} href="/dashboard/usage">{t("عرض الاستخدام", "See usage")}</Link>;
   const figure = (label: string, value: string, href?: string) => <div className="border-s-2 border-royal-200 ps-4"><dt className="text-sm text-ink-soft">{label}</dt><dd className="num text-2xl font-semibold leading-9">{href ? <Link href={href} className="underline decoration-royal-200 underline-offset-4 hover:decoration-royal-600">{value}</Link> : value}</dd></div>;
   return <>
     <PageHead title={o.pending ? t(`${o.pending === 1 ? "تعليق واحد ينتظر" : o.pending === 2 ? "تعليقان ينتظران" : o.pending < 11 ? `${n(o.pending)} تعليقات تنتظر` : `${n(o.pending)} تعليقاً ينتظر`} موافقتك`, `${n(o.pending)} ${o.pending === 1 ? "comment is" : "comments are"} waiting for you`) : t("لا شيء ينتظرك الآن", "Nothing is waiting for you")} />
     {(o.emergencyStop || o.platformStopped) && <Notice tone="bad">{t("النشر موقوف: لن يُنشر أي رد حتى تستأنفه. التعليقات تستمر في الوصول.", "Publishing is stopped: no reply goes out until it is resumed. Comments keep arriving.")}</Notice>}
     {!o.publishing && <Notice tone="wait">{t("وضع التجربة يعمل على الخادم: نقرأ التعليقات ونجهز الردود، لكن لا يُنشر شيء على فيسبوك أو انستغرام.", "The server is in test mode: comments are read and replies are prepared, but nothing is published to Facebook or Instagram.")}</Notice>}
+    {limit === "full" && <Notice tone="bad" action={see}>{t(`انتهى حد الباقة لهذا الشهر (${max} تعليق)، لذلك لا يُرد على التعليقات الجديدة. يلزم رفع الحد.`, `This month's limit of ${max} comments is used up, so new comments get no reply. The limit must be raised.`)}</Notice>}
+    {limit === "near" && <Notice tone="wait" action={see}>{t(`وصلت ${n(m.comments)} تعليق من حد ${max} لهذا الشهر. عند اكتماله يتوقف الرد.`, `${n(m.comments)} of this month's ${max} comments are used. Replies stop when the limit is reached.`)}</Notice>}
     {broken.length > 0 && <Notice tone="bad" action={<Link className={btn("plain", true)} href="/dashboard/accounts">{t("إعادة الربط", "Reconnect")}</Link>}>{t("توقف الرد لأن الربط انتهى: ", "Replies stopped because the connection expired: ")}{broken.map((a) => a.name).join(t("، ", ", "))}</Notice>}
     {!o.accounts.length ? <Empty title={t("ابدأ بربط صفحة أو حساب", "Start by connecting a Page or account")} action={<ConnectLink />}>{t("بعد الربط تصل التعليقات الجديدة هنا مباشرة. كل حساب جديد يبدأ على الوضع اليدوي، فلا يُنشر رد قبل موافقتك.", "New comments then arrive here directly. Every new account starts in manual mode, so nothing is published before you approve it.")}</Empty>
     : o.pending > 0 && <div className="mb-9">{q.data?.comments.slice(0, 3).map((c) => <Thread key={c.id} c={c}><Review key={c.commentText} c={c} onDone={() => { void q.reload(true); refresh(); }} /></Thread>)}{o.pending > 3 && <Link href="/dashboard/pending" className={btn("plain")}>{t("عرض كل التعليقات المنتظرة", "Show all waiting comments")}</Link>}</div>}

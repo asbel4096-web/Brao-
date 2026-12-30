@@ -140,11 +140,14 @@ function Frame({ me, tenant, choose, children }: { me: Me; tenant: Me["tenants"]
   );
 }
 
+/** How near the month's comment limit is. At the limit, new comments get no reply at all. */
+export const limitState = (o: Overview): "full" | "near" | null => { const used = (o.month.comments ?? 0) / o.plan.maxCommentsPerMonth; return used >= 1 ? "full" : used >= 0.8 ? "near" : null; };
+
 /** Says, at every moment, whether replies really go out. */
 function PublishState({ o }: { o: Overview | null }) {
   const { t } = useI18n();
   if (!o) return <span className="flex-1" />;
   const s = o.platformStopped ? ["bad", t("النشر موقوف من إدارة المنصة", "Stopped by the platform")] : o.emergencyStop ? ["bad", t("النشر موقوف", "Publishing stopped")]
-    : !o.publishing ? ["wait", t("وضع التجربة: لا يُنشر شيء", "Test mode: nothing is published")] : !o.plan.usable ? ["wait", t("الاشتراك غير ساري", "Subscription not active")] : ["ok", t("النشر يعمل", "Publishing is on")];
+    : !o.publishing ? ["wait", t("وضع التجربة: لا يُنشر شيء", "Test mode: nothing is published")] : !o.plan.usable ? ["wait", t("الاشتراك غير ساري", "Subscription not active")] : limitState(o) === "full" ? ["bad", t("توقف الرد: انتهى حد الشهر", "Replies stopped: monthly limit reached")] : ["ok", t("النشر يعمل", "Publishing is on")];
   return <p className="flex min-w-0 items-center gap-2 text-sm font-medium lg:flex-1"><span className={clsx("size-2.5 shrink-0 rounded-full", { bad: "bg-bad-mark", wait: "bg-wait-mark", ok: "bg-[#1f8a4c]" }[s[0] as "ok"])} aria-hidden /><span className="truncate max-sm:sr-only">{s[1]}</span></p>;
 }

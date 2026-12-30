@@ -138,6 +138,17 @@ describe("limits and stops", () => {
     for (let i = 1; i <= 4; i++) { await due(`facebook_P1_${i}`).catch(() => {}); await runJob(`facebook_P1_${i}`); }
     const s = (await Promise.all([1, 2, 3, 4].map((i) => comment(`facebook_P1_${i}`)))).map((c) => c?.processingStatus).sort(); expect(s).toEqual(["published", "published", "skipped", "skipped"]);
   });
+  it("a comment missed at the limit is answered once after the limit is raised; other skipped comments stay skipped", async () => {
+    await member("ten1", "mod", "moderator"); await signIn("mod"); await account("ten1", "P1"); const net = fakeInternet({ post: LISTING_POST });
+    await col("plans").doc("tiny").set({ name: { ar: "x", en: "x" }, maxAccounts: 1, maxCommentsPerMonth: 1, maxMembers: 1, aiEnabled: false, aiMonthlyLimitUsd: 0, advancedAnalytics: false, order: 9 }); await col("subscriptions").doc("ten1").update({ planId: "tiny" });
+    for (const i of [1, 2]) await deliver(fbEvent("P1", `P1_${i}`, "بكم", { from: { id: `u${i}` } }));
+    expect(await comment("facebook_P1_2")).toMatchObject({ processingStatus: "skipped", reasons: ["plan_limit"] });
+    const retry = (id: string) => call(commentRoute.POST, "POST", { tenantId: "ten1", id }, { action: "retry" });
+    await col("plans").doc("tiny").update({ maxCommentsPerMonth: 100 });
+    const both = await Promise.all([retry("facebook_P1_2"), retry("facebook_P1_2")]); await runBackground();
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]); expect(await comment("facebook_P1_2")).toMatchObject({ processingStatus: "published" }); expect(net.replies()).toHaveLength(2);
+    await col("comments").doc("facebook_P1_2").update({ processingStatus: "skipped", reasons: ["category_ignored"] }); expect((await retry("facebook_P1_2")).status).toBe(409);
+  });
   it("an ended subscription stops processing", async () => { await col("subscriptions").doc("ten1").update({ renewsAt: new Date(Date.now() - 5 * 864e5) }); await account("ten1", "P1"); fakeInternet(); await deliver(fbEvent("P1", "P1_1", "بكم")); expect((await comment("facebook_P1_1"))?.reasons).toEqual(["subscription_inactive"]); });
 });
 

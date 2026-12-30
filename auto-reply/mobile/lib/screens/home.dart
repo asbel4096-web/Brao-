@@ -25,12 +25,19 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// The used part of the month's comment limit. At 1, new comments get no reply at all.
+double limitUsed(J o) {
+  final max = o.m('plan').d('maxCommentsPerMonth');
+  return max > 0 ? o.m('month').d('comments') / max : 0;
+}
+
 /// Says, at every moment, whether replies really go out.
 (Tone, String) publishState(J o) {
   if (o.b('platformStopped')) return (Tone.bad, t('النشر موقوف من إدارة المنصة', 'Stopped by the platform'));
   if (o.b('emergencyStop')) return (Tone.bad, t('النشر موقوف', 'Publishing stopped'));
   if (!o.b('publishing')) return (Tone.wait, t('وضع التجربة: لا يُنشر شيء', 'Test mode: nothing is published'));
   if (!o.m('plan').b('usable')) return (Tone.wait, t('الاشتراك غير ساري', 'Subscription not active'));
+  if (limitUsed(o) >= 1) return (Tone.bad, t('توقف الرد: انتهى حد الشهر', 'Replies stopped: monthly limit reached'));
   return (Tone.ok, t('الرد التلقائي يعمل', 'Automatic replies are on'));
 }
 
@@ -95,6 +102,8 @@ class _Body extends ConsumerWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (o.b('emergencyStop') || o.b('platformStopped')) Notice(t('لن يُنشر أي رد حتى تستأنف النشر. التعليقات تستمر في الوصول.', 'No reply goes out until publishing is resumed. Comments keep arriving.'), tone: Tone.bad),
       if (!o.b('publishing')) Notice(t('الخادم في وضع التجربة: نقرأ التعليقات ونجهز الردود، لكن لا يُنشر شيء على فيسبوك أو انستغرام.', 'The server is in test mode: comments are read and replies are prepared, but nothing is published to Facebook or Instagram.'), tone: Tone.wait),
+      if (limitUsed(o) >= 1) Notice(t('انتهى حد الباقة لهذا الشهر، لذلك لا يُرد على التعليقات الجديدة. يلزم رفع الحد.', 'This month\'s comment limit is used up, so new comments get no reply. The limit must be raised.'), tone: Tone.bad)
+      else if (limitUsed(o) >= 0.8) Notice(t('اقترب حد تعليقات هذا الشهر من الاكتمال. عند اكتماله يتوقف الرد.', 'This month\'s comment limit is almost used up. Replies stop when it is reached.'), tone: Tone.wait),
       if (broken.isNotEmpty) Notice(t('توقف الرد لأن الربط انتهى: $broken', 'Replies stopped because the connection expired: $broken'), tone: Tone.bad, action: OutlinedButton(onPressed: () => context.go('/accounts'), child: Text(t('إعادة الربط', 'Reconnect')))),
       if (accounts.isEmpty) Section(children: [Empty(t('ابدأ بربط صفحة أو حساب', 'Start by connecting a Page or account'), t('بعد الربط تصل التعليقات الجديدة هنا مباشرة.', 'New comments then arrive here directly.'), icon: LucideIcons.link2, action: FilledButton(onPressed: () => context.go('/accounts'), child: Text(t('ربط حساب', 'Connect an account'))))]),
       if (pending > 0) ...[
