@@ -5,9 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
 import {
-  readAccount, setFavorite, watchAgent, watchFavorites, watchProperty, type Cursor, type PropertyPage, type PublicAccount,
+  readAccount, setFavorite, watchAgent, watchBusiness, watchFavorites, watchProperty, type Cursor, type PropertyPage, type PublicAccount,
 } from "@/lib/real-estate/client";
-import { isPropertyVisible, type Property, type PropertyAgent } from "@/lib/real-estate/core";
+import { isPropertyVisible, type Property, type PropertyAgent, type PropertyBusiness } from "@/lib/real-estate/core";
 
 /** May this account use the section? null while the flags are loading. Staff may test it while it is closed. */
 export function useRealEstateOpen(): boolean | null {
@@ -95,6 +95,19 @@ export function useProperty(id: string): Loaded<Property> {
     if (!user || !id) return;
     return watchProperty(id, (value) => set({ value, loading: false, failed: false }), () => set((x) => ({ ...x, loading: false, failed: true })));
   }, [id, user]);
+  return s;
+}
+
+/** The proof of business of this account; value null: none was sent. */
+export function useMyBusiness(): Loaded<PropertyBusiness> {
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [s, set] = useState<Loaded<PropertyBusiness>>({ value: null, loading: true, failed: false });
+  useEffect(() => {
+    set({ value: null, loading: true, failed: false });
+    if (!uid) return;
+    return watchBusiness(uid, (value) => set({ value, loading: false, failed: false }), () => set({ value: null, loading: false, failed: true }));
+  }, [uid]);
   return s;
 }
 

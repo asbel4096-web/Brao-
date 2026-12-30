@@ -7,11 +7,12 @@ import { Building2, Loader2, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import { useAdvertiser } from "@/hooks/real-estate/use-real-estate";
+import { useAdvertiser, useMyBusiness } from "@/hooks/real-estate/use-real-estate";
 import { libyaCities } from "@/lib/categories";
 import { errorMessage, PropertyCallError, saveAgentCard } from "@/lib/real-estate/client";
-import { ADVERTISER_TYPES, AGENT_LIMITS, agentPath, validateAgent, type PropertyAgent } from "@/lib/real-estate/core";
+import { ADVERTISER_TYPES, AGENT_LIMITS, agentPath, businessBlocks, validateAgent, type PropertyAgent } from "@/lib/real-estate/core";
 import { cleanPhone, errorText } from "@/lib/real-estate/form";
+import { BusinessNotice } from "./business";
 import { Avatar } from "./contact";
 import { Chip, Loading, Message, Retry, SectionHead } from "./ui";
 
@@ -32,6 +33,7 @@ const FIELDS = ["type", "name", "city", "bio", "phone"] as const;
 
 function AgentForm({ uid, card }: { uid: string; card: PropertyAgent | null }) {
   const { profile } = useAuth();
+  const proof = useMyBusiness();
   const router = useRouter(), toast = useToast(), confirm = useConfirm();
   // From the card as it was opened; what is typed is not replaced while it is being edited.
   const [d, setD] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS.map((k) => [k, card?.[k] ?? ""])));
@@ -73,6 +75,9 @@ function AgentForm({ uid, card }: { uid: string; card: PropertyAgent | null }) {
   const save = () => {
     setTried(true);
     if (Object.keys(problems).length) return toast.warning("أكمل البيانات المطلوبة");
+    // The card is public at once, so it needs accepted documents. The server checks this again.
+    if (!proof.loading && !proof.failed && businessBlocks(d.type, proof.value?.status, true))
+      return toast.warning("تُحفظ بطاقة المكتب أو الشركة بعد قبول مستندات النشاط التجاري");
     void run(() => saveAgentCard(uid, data, file), "حُفظت بطاقتك");
   };
   const remove = async () => {
@@ -113,6 +118,7 @@ function AgentForm({ uid, card }: { uid: string; card: PropertyAgent | null }) {
           </div>
           {problem("type")}
         </div>
+        <BusinessNotice type={d.type} proof={proof} />
         <label className="block">
           <span className="label">الاسم الظاهر</span>
           <input className="input" maxLength={AGENT_LIMITS.nameMax} placeholder="اسمك أو اسم المكتب أو الشركة" value={d.name} onChange={(e) => set("name", e.target.value)} />

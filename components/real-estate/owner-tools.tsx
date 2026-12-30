@@ -3,10 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2, Pencil, RefreshCw, Star, Trash2, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/contexts/ToastContext";
-import { errorMessage, ownerAction } from "@/lib/real-estate/client";
-import { isFeatured, isPropertyVisible, LIFETIME_DAYS, ownerActionsNow, promotePath, propertyStatusNow, type Property } from "@/lib/real-estate/core";
+import { errorMessage, ownerAction, PropertyCallError } from "@/lib/real-estate/client";
+import { BUSINESS_ERROR, BUSINESS_PATH, isFeatured, isPropertyVisible, LIFETIME_DAYS, ownerActionsNow, promotePath, propertyStatusNow, type Property } from "@/lib/real-estate/core";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,7 @@ const button =
 
 /** What the owner can do now. `onChanged` reads the listing again; awaited, so the bar stays busy until then. */
 export function OwnerBar({ property: p, onChanged }: { property: Property; onChanged?: () => Promise<void> }) {
+  const router = useRouter();
   const toast = useToast(), confirm = useConfirm();
   const walletOn = useFeatureFlag("wallet");
   const [busy, setBusy] = useState(false);
@@ -82,6 +84,7 @@ export function OwnerBar({ property: p, onChanged }: { property: Property; onCha
       toast.success(ACTIONS[action].done);
     } catch (e) {
       toast.error(errorMessage(e));
+      if (e instanceof PropertyCallError && e.code === BUSINESS_ERROR) return router.push(BUSINESS_PATH);
     }
     // After a failure too: the answer may be lost, or the listing changed elsewhere.
     await onChanged?.().catch(() => {});

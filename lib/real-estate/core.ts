@@ -46,7 +46,7 @@ export const STATUSES = ["pending", "approved", "changesRequested", "rejected", 
 export const PUBLIC_STATUSES = ["approved"];
 export const QUOTA_STATUSES = ["pending", "approved", "paused", "changesRequested"];
 /** Changing one of these sends the listing back to review. */
-export const REVIEW_FIELDS = ["title", "price", "images", "video", "propertyType", "purpose", "rentPeriod"];
+export const REVIEW_FIELDS = ["title", "price", "images", "video", "propertyType", "purpose", "rentPeriod", "advertiserType"];
 export const QUOTA_DEFAULT = 40;
 export const LIFETIME_DAYS = 60;
 /** One paid service: a featured listing. The price is config/app.promoPricing.featured, the same as cars. */
@@ -212,6 +212,51 @@ export function validateAgent(d: Doc): Record<string, string> {
   if (!missing(d.logo) && !isHttps(d.logo)) errors.logo = "invalid";
   return errors;
 }
+
+/* Proof of business: an office or a company sends its commercial registry once (contract → realEstate.business). */
+/** The server's error code when the proof is missing or not accepted yet. */
+export const BUSINESS_ERROR = "business-docs";
+export const BUSINESS_PATH = "/real-estate/business";
+export const BUSINESS_TYPES = ["office", "company"];
+export const BUSINESS_STATUSES: Record<string, string> = { pending: "قيد المراجعة", verified: "مقبولة", rejected: "مرفوضة", suspended: "موقوفة" };
+export const BUSINESS_LIMITS = { nameMin: 2, nameMax: 100, registryMax: 40, cityMax: 60, reasonMin: 5, reasonMax: 500 };
+export const BUSINESS_ACTIONS: Record<string, { from: string[]; to: string }> = {
+  submit: { from: ["none", "rejected"], to: "pending" },
+  approve: { from: ["pending"], to: "verified" },
+  reject: { from: ["pending"], to: "rejected" },
+  suspend: { from: ["verified"], to: "suspended" },
+  reinstate: { from: ["suspended"], to: "verified" },
+};
+const REGISTRY = /^[A-Za-z0-9\u0600-\u06FF][A-Za-z0-9\u0600-\u06FF\s/-]*$/;
+const BUSINESS_DOC = /^private-docs\/[A-Za-z0-9_-]{1,128}\/real-estate-business\/[A-Za-z0-9_-]{8,64}[.](jpg|jpeg|png|webp)$/;
+
+/** Problems of a proof: field → code. The server checks again. */
+export function validateBusiness(d: Doc): Record<string, string> {
+  const pattern = (v: unknown, re: RegExp) => (missing(v) || v === "" ? "required" : typeof v === "string" && re.test(v) ? null : "invalid");
+  const text = (v: unknown, min: number, max: number) => {
+    if (!missing(v) && typeof v !== "string") return "invalid";
+    const n = ((v as string | null | undefined) ?? "").trim().length;
+    return n === 0 ? "required" : n < min ? "too_short" : n > max ? "too_long" : null;
+  };
+  const L = BUSINESS_LIMITS, registry = d.registryNumber;
+  const problems: Record<string, string | null> = {
+    type: missing(d.type) || d.type === "" ? "required" : BUSINESS_TYPES.includes(d.type as string) ? null : "invalid",
+    businessName: text(d.businessName, L.nameMin, L.nameMax),
+    registryNumber: text(registry, 1, L.registryMax) ?? pattern(typeof registry === "string" ? registry.trim() : registry, REGISTRY),
+    phone: missing(d.phone) || d.phone === "" ? "required" : isPhone(d.phone) ? null : "invalid",
+    city: text(d.city, 1, L.cityMax),
+    registryDoc: pattern(d.registryDoc, BUSINESS_DOC),
+    licenseDoc: missing(d.licenseDoc) ? null : pattern(d.licenseDoc, BUSINESS_DOC),
+  };
+  return Object.fromEntries(Object.entries(problems).filter((e): e is [string, string] => e[1] !== null));
+}
+
+/**
+ * Does an advertiser of this type still have to send a proof, or wait for it? No status: none was sent.
+ * [verified]: publishing needs an accepted one; sending a listing needs only a sent one.
+ */
+export const businessBlocks = (type: unknown, status: string | null | undefined, verified = false): boolean =>
+  BUSINESS_TYPES.includes(type as string) && status !== "verified" && (verified || status !== "pending");
 
 /** A usable point, or null. (0,0) is what a failed GPS read looks like, never a property. */
 export function parseLocation(v: unknown): { lat: number; lng: number } | null {
@@ -440,6 +485,42 @@ export interface PropertyAgent {
   logo: string | null;
   staffHidden: boolean;
   hiddenReason: string | null;
+}
+
+/** One document of real_estate_business: read by its owner and by reviewers, written only by the server. */
+export interface PropertyBusiness {
+  uid: string;
+  type: string;
+  typeLabel: string;
+  name: string;
+  registryNumber: string;
+  phone: string;
+  city: string;
+  status: string;
+  /** Goes up with every send: a decision is about the version that was read. */
+  revision: number;
+  registryDoc: string | null;
+  licenseDoc: string | null;
+  reason: string | null;
+  submittedAt: number | null;
+}
+export function parseBusiness(uid: string, d: Doc): PropertyBusiness {
+  const at = d.submittedAt as { toMillis?: () => number } | null | undefined;
+  return {
+    uid,
+    type: str(d.type),
+    typeLabel: label(ADVERTISER_TYPES, d.type) ?? "",
+    name: str(d.businessName),
+    registryNumber: str(d.registryNumber),
+    phone: str(d.phone),
+    city: str(d.city),
+    status: str(d.status) || "pending",
+    revision: isNum(d.revision) ? d.revision : 0,
+    registryDoc: str(d.registryDoc) || null,
+    licenseDoc: str(d.licenseDoc) || null,
+    reason: str(d.reason) || null,
+    submittedAt: typeof at?.toMillis === "function" ? at.toMillis() : null,
+  };
 }
 
 export function parseAgent(uid: string, d: Doc): PropertyAgent {

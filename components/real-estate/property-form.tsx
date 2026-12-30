@@ -16,13 +16,15 @@ import {
   COUNTRY, errorMessage, prepareVideo, PropertyCallError, readExactPoint, readProperty, submitProperty, type SendProgress,
 } from "@/lib/real-estate/client";
 import {
-  ADVERTISER_TYPES, AMENITIES, LIFETIME_DAYS, LIMITS, ownerActionsNow, parseLocation, PROPERTY_TYPES, propertyPath, PURPOSES, RENT_PERIODS,
+  ADVERTISER_TYPES, AMENITIES, BUSINESS_ERROR, businessBlocks, LIFETIME_DAYS, LIMITS, ownerActionsNow, parseLocation, PROPERTY_TYPES, propertyPath, PURPOSES, RENT_PERIODS,
 } from "@/lib/real-estate/core";
 import {
   changedFields, cleanPhone, emptyForm, errorText, FORM_STEPS, formOf, parseNumber, requiresField, setField, stepErrors, stepOf, takesField,
   type PropertyForm,
 } from "@/lib/real-estate/form";
 import { cn, formatNumber, formatPrice } from "@/lib/utils";
+import { useMyBusiness } from "@/hooks/real-estate/use-real-estate";
+import { BusinessNotice } from "./business";
 import { CURRENCY } from "./filters";
 import { Chip, Loading, Message, Retry, SectionHead } from "./ui";
 
@@ -105,6 +107,7 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
   onRestart?: () => void;
 }) {
   const { profile } = useAuth();
+  const proof = useMyBusiness();
   const router = useRouter();
   const toast = useToast(), confirm = useConfirm();
   const [form, setForm] = useState(initial);
@@ -156,6 +159,10 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
   const next = () => {
     setTried([...tried, step]);
     if (Object.keys(problems(step)).length) return toast.warning("أكمل البيانات المطلوبة");
+    // A new listing of an office or a company waits for its documents; the server asks for them again. An edit is held up
+    // only by the server: old listings may have none.
+    if (step === 0 && !edit && !proof.loading && !proof.failed && businessBlocks(f.advertiserType, proof.value?.status))
+      return toast.warning("أرسل مستندات نشاطك التجاري أولاً");
     if (step === 3 && preparing !== null) return toast.info("انتظر حتى ينتهي تجهيز الفيديو");
     go(step + 1);
   };
@@ -175,7 +182,7 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
       if (Object.keys(fields).length) {
         setRefused(fields);
         go(Math.min(...Object.keys(fields).map(stepOf)));
-      }
+      } else if (e instanceof PropertyCallError && e.code === BUSINESS_ERROR) go(0); // where the documents are sent from
       toast.error(errorMessage(e));
     }
     setSending(null);
@@ -304,6 +311,7 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
         {choice("purpose", "الغرض", PURPOSES)}
         {f.purpose === "rent" && choice("rentPeriod", "مدة الإيجار", RENT_PERIODS)}
         {choice("advertiserType", "من المعلن؟", ADVERTISER_TYPES)}
+        <BusinessNotice type={f.advertiserType} proof={proof} />
       </>
     ),
     () => (

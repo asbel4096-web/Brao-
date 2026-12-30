@@ -25,6 +25,20 @@ test("advertiser card limits and promotion match the contract", () => {
 for (const k of c.agent.cases) {
   test(`validateAgent: ${k.name}`, () => assert.deepEqual(re.validateAgent({ ...c.agent.valid, ...k.set }), k.errors));
 }
+for (const k of c.business.cases) {
+  test(`validateBusiness: ${k.name}`, () => assert.deepEqual(re.validateBusiness({ ...c.business.valid, ...k.set }), k.errors));
+}
+test("proof of business equals the contract, and who has to wait", () => {
+  const b = c.business;
+  assert.deepEqual([re.BUSINESS_TYPES, Object.keys(re.BUSINESS_STATUSES), re.BUSINESS_LIMITS, re.BUSINESS_ACTIONS], [b.types, b.statuses, b.limits, b.actions]);
+  assert.deepEqual([re.BUSINESS_ERROR, re.BUSINESS_PATH], [b.errorCode, c.links.business]);
+  for (const s of [undefined, null, ...b.statuses]) {
+    assert.equal(re.businessBlocks("individual", s, true), false);
+    assert.equal(re.businessBlocks("office", s), !["pending", "verified"].includes(s), s);
+    assert.equal(re.businessBlocks("company", s, true), s !== "verified", s);
+  }
+  assert.deepEqual([re.parseBusiness("u", { type: 5, revision: "x" }).revision, re.parseBusiness("u", {}).status], [0, "pending"]);
+});
 test("a hidden card without a name is still read", () => {
   const a = re.parseAgent("u", { staffHidden: true, review: { reason: "بيانات مضللة", note: "رقم غير صحيح" } });
   assert.equal(a.staffHidden, true);

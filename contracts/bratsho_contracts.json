@@ -1054,7 +1054,8 @@
       "listings": "real_estate_listings/{id}",
       "private": "real_estate_private/{id}",
       "favorites": "real_estate_favorites/{uid}_{listingId}",
-      "agents": "real_estate_agents/{uid}"
+      "agents": "real_estate_agents/{uid}",
+      "business": "real_estate_business/{uid}"
     },
     "reportTargetType": "real_estate",
     "chatSuffix": "re-{listingId}",
@@ -1069,7 +1070,8 @@
     "report": "reports/{id} with targetType real_estate: propertyId for a listing; targetUserId without propertyId for an advertiser card.",
     "links": {
       "listing": "/real-estate/{listingId}",
-      "advertiser": "/real-estate/advertiser/{uid}"
+      "advertiser": "/real-estate/advertiser/{uid}",
+      "business": "/real-estate/business"
     },
     "agent": {
       "note": "Advertiser card, written by saveRealEstateAgent. validateAgent(doc) returns {field: code} like validateProperty. phone and logo are optional and public.",
@@ -1094,6 +1096,48 @@
         { "name": "phone with letters", "set": { "phone": "call me" }, "errors": { "phone": "invalid" } },
         { "name": "logo not https", "set": { "logo": "http://example.com/a.jpg" }, "errors": { "logo": "invalid" } },
         { "name": "name is not text", "set": { "name": 5 }, "errors": { "name": "invalid" } }
+      ]
+    },
+    "business": {
+      "note": "Proof of business for advertiserType office and company: real_estate_business/{uid}, written only by functions/src/realEstate/business.ts. sent = pending or verified: needed to submit a listing; verified: needed to publish or renew one and to save an advertiser card of these types. Photos: private-docs/{uid}/real-estate-business/. Staff open them through getRealEstateBusinessDocUrl (10-minute link, logged). validateBusiness(doc) returns {field: code} like validateProperty.",
+      "types": ["office", "company"],
+      "statuses": ["pending", "verified", "rejected", "suspended"],
+      "actions": {
+        "submit": { "from": ["none", "rejected"], "to": "pending" },
+        "approve": { "from": ["pending"], "to": "verified" },
+        "reject": { "from": ["pending"], "to": "rejected" },
+        "suspend": { "from": ["verified"], "to": "suspended" },
+        "reinstate": { "from": ["suspended"], "to": "verified" }
+      },
+      "limits": {
+        "nameMin": 2,
+        "nameMax": 100,
+        "registryMax": 40,
+        "cityMax": 60,
+        "reasonMin": 5,
+        "reasonMax": 500
+      },
+      "errorCode": "business-docs",
+      "valid": {
+        "type": "office",
+        "businessName": "مكتب الأندلس العقاري",
+        "registryNumber": "12345",
+        "phone": "0912345678",
+        "city": "طرابلس",
+        "registryDoc": "private-docs/u1/real-estate-business/registry_0001.jpg"
+      },
+      "cases": [
+        { "name": "smallest", "set": {}, "errors": {} },
+        { "name": "with a license", "set": { "type": "company", "registryNumber": "س ت 12/345-ب", "licenseDoc": "private-docs/u1/real-estate-business/license_0001.png" }, "errors": {} },
+        { "name": "nothing", "set": { "type": null, "businessName": " ", "registryNumber": "", "phone": null, "city": null, "registryDoc": null }, "errors": { "type": "required", "businessName": "required", "registryNumber": "required", "phone": "required", "city": "required", "registryDoc": "required" } },
+        { "name": "a person needs no proof", "set": { "type": "individual" }, "errors": { "type": "invalid" } },
+        { "name": "name too short", "set": { "businessName": "م" }, "errors": { "businessName": "too_short" } },
+        { "name": "registry with symbols", "set": { "registryNumber": "<12>" }, "errors": { "registryNumber": "invalid" } },
+        { "name": "registry is a number", "set": { "registryNumber": 12345 }, "errors": { "registryNumber": "invalid" } },
+        { "name": "phone with letters", "set": { "phone": "call me" }, "errors": { "phone": "invalid" } },
+        { "name": "photo from another folder", "set": { "registryDoc": "private-docs/u1/verification/registry_0001.jpg" }, "errors": { "registryDoc": "invalid" } },
+        { "name": "photo path that climbs", "set": { "licenseDoc": "private-docs/u1/real-estate-business/../plates/a_000001.jpg" }, "errors": { "licenseDoc": "invalid" } },
+        { "name": "not a photo", "set": { "registryDoc": "private-docs/u1/real-estate-business/registry_0001.pdf" }, "errors": { "registryDoc": "invalid" } }
       ]
     },
     "propertyTypes": [
@@ -1237,7 +1281,8 @@
       "video",
       "propertyType",
       "purpose",
-      "rentPeriod"
+      "rentPeriod",
+      "advertiserType"
     ],
     "locationPrecisions": [
       "exact",

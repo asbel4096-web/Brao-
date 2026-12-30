@@ -13,8 +13,8 @@ import { NO_EDIT } from "@/lib/listing-image/core";
 import { renderPhoto } from "@/lib/listing-image/process";
 import { compressVideo } from "@/lib/video-compress";
 import {
-  LIMITS, REPORT_TARGET, isFeatured, isPropertyVisible, parseAgent, parseLocation, parseProperty, propertyChatId, propertyChatSuffix,
-  type Property, type PropertyAgent, type ReviewDecision,
+  LIMITS, REPORT_TARGET, isFeatured, isPropertyVisible, parseAgent, parseBusiness, parseLocation, parseProperty, propertyChatId, propertyChatSuffix,
+  type Property, type PropertyAgent, type PropertyBusiness, type ReviewDecision,
 } from "./core";
 import { formPayload, type PropertyForm } from "./form";
 import { MAP_CELL_LIMIT } from "./map";
@@ -121,6 +121,16 @@ export function watchAgent(uid: string, cb: (a: PropertyAgent | null) => void, o
   );
 }
 
+/* ------------------------------ proof of business ------------------------------ */
+export function watchBusiness(uid: string, cb: (b: PropertyBusiness | null) => void, onErr: () => void): Unsubscribe {
+  return onSnapshot(doc(db, "real_estate_business", uid), (d) => cb(d.exists() ? parseBusiness(uid, d.data()) : null), onErr);
+}
+/** For reviewers, oldest first. Sorted here, so the query needs no index of its own. */
+export function watchBusinessQueue(status: string, cb: (list: PropertyBusiness[]) => void, onErr: () => void): Unsubscribe {
+  const q = query(collection(db, "real_estate_business"), where("status", "==", status), limit(200));
+  return onSnapshot(q, (s) => cb(s.docs.map((d) => parseBusiness(d.id, d.data())).sort((a, b) => (a.submittedAt ?? Infinity) - (b.submittedAt ?? Infinity))), onErr);
+}
+
 export interface PublicAccount { name: string; photo: string; allowMessages: boolean }
 export async function readAccount(uid: string): Promise<PublicAccount> {
   const d = (await getDoc(doc(db, "publicProfiles", uid))).data() ?? {};
@@ -196,13 +206,19 @@ export const reviewListing = (
 });
 export const reviewAgent = (uid: string, hidden: boolean, reasonCode = "", note = "", reportId?: string | null) =>
   call("reviewRealEstateAgent", { uid, hidden, reasonCode, note, ...(reportId ? { reportId } : {}) });
+/** approve, reject, suspend or reinstate, on the proof as the reviewer read it. */
+export const reviewBusiness = (b: PropertyBusiness, action: string, reason = "") =>
+  call("reviewRealEstateBusiness", { uid: b.uid, action, revision: b.revision, reason });
+/** For reviewers: a link that works for 10 minutes. The server logs every opening. */
+export const businessDocUrl = async (uid: string, doc: string) =>
+  String((await call<{ url: string }>("getRealEstateBusinessDocUrl", { uid, doc })).url);
 export const grantFeature = (listingId: string, days: number, reason = "") => call("grantRealEstateFeature", { listingId, days, reason });
 
 /* ------------------------------ uploads ------------------------------ */
 const CACHE = "public, max-age=31536000, immutable";
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
-export async function uploadImage(uid: string, file: File): Promise<string> {
+async function readyPhoto(file: File): Promise<{ file: File; ext: string }> {
   let ready = file, ext = "jpg";
   try {
     ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false });
@@ -212,6 +228,11 @@ export async function uploadImage(uid: string, file: File): Promise<string> {
     ext = file.type.split("/")[1].replace("jpeg", "jpg");
   }
   if (ready.size >= MAX_IMAGE_BYTES) throw new PropertyCallError("إحدى الصور أكبر من 15 ميغابايت.");
+  return { file: ready, ext };
+}
+
+export async function uploadImage(uid: string, file: File): Promise<string> {
+  const { file: ready, ext } = await readyPhoto(file);
   // Storage accepts a name once, so every attempt takes a new one.
   const target = storageRef(storage, `real-estate-images/${uid}/${crypto.randomUUID()}.${ext}`);
   await uploadBytes(target, ready, { contentType: ready.type, cacheControl: CACHE });
@@ -299,6 +320,28 @@ export async function saveAgentCard(uid: string, card: Record<string, unknown> |
     }
   }
   await call("saveRealEstateAgent", { agent });
+}
+
+/** Sends the proof of business. `files` (field → photo) are uploaded first and kept in `uploaded` for a retry. */
+export async function submitBusiness(
+  uid: string, proof: Record<string, unknown>, files: Record<string, File | null>, uploaded: Map<File, string>,
+): Promise<void> {
+  const docs: Record<string, string> = {};
+  try {
+    for (const [field, picked] of Object.entries(files)) {
+      if (!picked) continue;
+      if (!uploaded.has(picked)) {
+        const { file, ext } = await readyPhoto(picked);
+        const path = `private-docs/${uid}/real-estate-business/${crypto.randomUUID()}.${ext}`;
+        await uploadBytes(storageRef(storage, path), file, { contentType: file.type });
+        uploaded.set(picked, path);
+      }
+      docs[field] = uploaded.get(picked)!;
+    }
+  } catch (e) {
+    throw e instanceof PropertyCallError ? e : new PropertyCallError("تعذّر رفع الصور. تحقّق من اتصالك ثم حاول مجدداً.");
+  }
+  await call("submitRealEstateBusiness", { business: { ...proof, ...docs } });
 }
 
 export const errorMessage = (e: unknown) =>

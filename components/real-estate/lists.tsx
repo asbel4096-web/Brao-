@@ -10,6 +10,7 @@ import { useAdvertiser, useFavorites, useFeed } from "@/hooks/real-estate/use-re
 import { fetchByAdvertiser, fetchByStatus, fetchMine, readProperty } from "@/lib/real-estate/client";
 import { agentPath, isListedForOwner, isPropertyVisible, type Property } from "@/lib/real-estate/core";
 import { SITE_URL } from "@/lib/seo";
+import { BusinessQueue } from "./business-review";
 import { AdvertiserTile, Avatar, ContactBar, ReportLink } from "./contact";
 import { OwnerBar, STATUS_LABELS, StatusStrip } from "./owner-tools";
 import { FavoriteButton, PropertyCard } from "./property-card";
@@ -151,11 +152,14 @@ export function AdvertiserPage({ uid }: { uid: string }) {
   );
 }
 
+const BUSINESS_TAB = "business";
+const REVIEW_TABS = { ...STATUS_LABELS, [BUSINESS_TAB]: "مستندات المكاتب والشركات" };
 /** The review queue, oldest first. The decision is taken on the card or on the listing's page. */
-export function ReviewQueue() {
+export function ReviewQueue({ business = false }: { business?: boolean }) {
   const { user } = useAuth();
-  const [status, setStatus] = useState("pending");
-  const feed = useFeed(`review:${status}`, user ? (c) => fetchByStatus(status, c) : null,
+  const [status, setStatus] = useState(business ? BUSINESS_TAB : "pending");
+  const documents = status === BUSINESS_TAB;
+  const feed = useFeed(`review:${status}`, user && !documents ? (c) => fetchByStatus(status, c) : null,
     (p) => p.status === status && (status !== "removed" || p.removedBy === "staff"));
   return (
     <div className="space-y-5" dir="rtl">
@@ -164,10 +168,10 @@ export function ReviewQueue() {
           <h1 className="text-xl font-black text-slate-900 dark:text-white">مراجعة العقارات</h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">الأقدم أولاً. افتح الإعلان لترى التفاصيل قبل القرار.</p>
         </div>
-        <Retry onClick={feed.refresh} label="تحديث" />
+        {!documents && <Retry onClick={feed.refresh} label="تحديث" />}
       </div>
-      <Chips options={STATUS_LABELS} value={status} onChange={(v) => v && setStatus(v)} />
-      <FeedGrid feed={feed} empty={<Message icon={Building2} text={status === "pending" ? "لا توجد عقارات تنتظر المراجعة" : "لا توجد عقارات هنا"} />}
+      <Chips options={REVIEW_TABS} value={status} onChange={(v) => v && setStatus(v)} />
+      {documents ? <BusinessQueue /> : <FeedGrid feed={feed} empty={<Message icon={Building2} text={status === "pending" ? "لا توجد عقارات تنتظر المراجعة" : "لا توجد عقارات هنا"} />}
         card={(p) => (
           <PropertyCard key={p.id} property={p} footer={(
             <>
@@ -175,7 +179,7 @@ export function ReviewQueue() {
               <PropertyStaffPanel property={p} onDone={feed.refresh} />
             </>
           )} />
-        )} />
+        )} />}
     </div>
   );
 }
