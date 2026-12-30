@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Listing } from "@/lib/types";
 import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
 import { trackEvent } from "@/lib/track-event";
+import { loginHref, useContactLocked } from "@/hooks/use-contact-locked";
 
 /**
  * SponsoredSpotlight — بانر "ممول 📢" موحّد على مستوى المنصة.
@@ -132,6 +133,7 @@ export function SponsoredSpotlight({
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const { user } = useAuth();
+  const locked = useContactLocked();
   const seen = useRef<Set<string>>(new Set());
   const touchX = useRef<number | null>(null);
 
@@ -278,8 +280,10 @@ export function SponsoredSpotlight({
         {/* أزرار CTA */}
         <div className="flex items-stretch gap-2 p-3">
           <a
-            href={ad.phone ? `tel:${ad.phone}` : "#"}
+            href={locked ? loginHref(`/listings/${ad.id}`) : ad.phone ? `tel:${ad.phone}` : "#"}
+            rel="nofollow"
             onClick={(e) => {
+              if (locked) return;
               if (!ad.phone) {
                 e.preventDefault();
                 return;
@@ -293,7 +297,7 @@ export function SponsoredSpotlight({
             <Phone size={16} />
             اتصال
           </a>
-          {wa && (
+          {wa && !locked && (
             <a
               href={`https://wa.me/${wa}`}
               target="_blank"

@@ -36,6 +36,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { isReserved } from "@/lib/waitlist/availability";
+import { loginHref, useContactLocked } from "@/hooks/use-contact-locked";
 
 const FALLBACK = "/icons/car-card.svg";
 
@@ -77,12 +78,16 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
   const router = useRouter();
   const toast = useToast();
 
-  const wa = normalizeLibyanPhone(listing.whatsapp || listing.phone || "");
+  const locked = useContactLocked();
+  const wa = locked ? "" : normalizeLibyanPhone(listing.whatsapp || listing.phone || "");
+  const phone = locked ? "" : listing.phone;
   const img = listing.images?.[0] || FALLBACK;
   const isFallback = !listing.images?.length;
   const imageCount = listing.images?.length || 0;
   const sellerName = getTraderDisplayName({ name: listing.sellerName });
   const detailsHref = `/listings/${listing.id}`;
+  // بلا رقم: الزائر إلى الدخول، والمسجَّل إلى صفحة الإعلان (بطاقات صفحات السوق لا تحمل الرقم).
+  const noContactHref = locked ? loginHref(detailsHref) : detailsHref;
 
   // إنشاء/فتح محادثة مع صاحب الإعلان (نفس منطق صفحة التفاصيل).
   // نستخدم setDoc(merge) دون قراءة مسبقة لتفادي رفض قراءة مستند غير موجود.
@@ -157,7 +162,7 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
   const sellerAvatar =
     (listing as any).ownerAvatar || (listing as any).sellerAvatar || "";
 
-  const posted = timeAgo((listing as any).createdAt);
+  const posted = timeAgo((listing as any).createdAt ?? (listing as any).createdAtMs);
 
   // شارة علوية واحدة بالأولوية: VIP > ممول > مميز > جديد
   // الألوان: VIP ذهبي · ممول أخضر · مميز أزرق
@@ -174,7 +179,8 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
   return (
     <motion.article
       ref={cardRef}
-      initial={{ opacity: 0, y: 12 }}
+      // أول البطاقات تظهر مع الصفحة فوراً (LCP)، والبقية بالحركة نفسها.
+      initial={priority ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       className={`
@@ -206,7 +212,7 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           onLoad={() => setImgLoaded(true)}
           className={`transition-all duration-500 group-hover:scale-105
             ${isFallback ? "p-8 opacity-60" : ""}
-            ${imgLoaded || isFallback ? "opacity-100" : "opacity-0"}
+            ${imgLoaded || isFallback || priority ? "opacity-100" : "opacity-0"}
           `}
         />
 
@@ -319,7 +325,7 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           {posted && (
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-slate-400">
               <Clock3 size={12} />
-              {posted}
+              <span suppressHydrationWarning>{posted}</span>
             </span>
           )}
         </div>
@@ -342,14 +348,11 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
         {/* أزرار الإجراءات - مع تتبّع آمن */}
         <div className="mt-3 grid grid-cols-3 gap-1.5">
           <a
-            href={wa ? `https://wa.me/${wa}` : "#"}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              if (!wa) {
-                e.preventDefault();
-                return;
-              }
+            href={wa ? `https://wa.me/${wa}` : noContactHref}
+            target={wa ? "_blank" : undefined}
+            rel="noopener noreferrer nofollow"
+            onClick={() => {
+              if (!wa) return;
               trackEvent(listing.id, "whatsapp");
               trackContact("listing_whatsapp_click", listing.id, listing.category);
             }}
@@ -361,12 +364,10 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           </a>
 
           <a
-            href={listing.phone ? `tel:${listing.phone}` : "#"}
-            onClick={(e) => {
-              if (!listing.phone) {
-                e.preventDefault();
-                return;
-              }
+            href={phone ? `tel:${phone}` : noContactHref}
+            rel="nofollow"
+            onClick={() => {
+              if (!phone) return;
               trackEvent(listing.id, "phone");
               trackContact("listing_contact_click", listing.id, listing.category);
             }}

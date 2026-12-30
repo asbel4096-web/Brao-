@@ -1,9 +1,12 @@
-"use client";
+import { DealerPage, dealerMetadata } from "@/components/seo/dealer-page";
 
-import { useParams } from "next/navigation";
-import { TraderStorefront } from "@/components/trader/trader-storefront";
+export const dynamic = "force-dynamic";
 
-export default function TraderPage() {
-  const params = useParams<{ uid: string }>();
-  return <TraderStorefront uid={params.uid} />;
+interface Props {
+  params: { uid: string };
+}
+export const generateMetadata = ({ params }: Props) => dealerMetadata(params.uid);
+
+export default function TraderPage({ params }: Props) {
+  return <DealerPage uid={params.uid} />;
 }
