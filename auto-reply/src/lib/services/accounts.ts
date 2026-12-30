@@ -74,7 +74,7 @@ export async function activate(a: StoredAccount, maxAccounts: number): Promise<"
   const within = await db().runTransaction(async (tx) => {
     const live = await tx.get(col("accounts").where("tenantId", "==", a.tenantId).where("status", "in", ["active", "needs_reconnect"]));
     if (live.docs.filter((d) => d.id !== a.id).length >= maxAccounts) return false;
-    tx.update(ref, { status: "active", refusals: 0, updatedAt: new Date() });
+    tx.update(ref, { status: "active", refusedPosts: [], updatedAt: new Date() });
     return true;
   });
   if (!within) return "limit";

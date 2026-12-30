@@ -183,7 +183,7 @@ export async function publishComment(id: string) {
       throw e;
     }
     if (cls === "auth") {
-      if (await connectionLost(account, code)) await needsReconnect(account);
+      if (await connectionLost(account, code, c.postId ?? id)) await needsReconnect(account);
       else cls = "permanent";
     }
     log.warn("publish_failed", { comment: id, cls, code });
@@ -195,7 +195,7 @@ export async function publishComment(id: string) {
   }
   const now = new Date();
   await ref.update({ processingStatus: "published", publishedReply: reply, replyExternalId: replyId, repliedAt: now, errorClass: null, updatedAt: now });
-  if (account.refusals) await col("accounts").doc(account.id).update({ refusals: 0 });
+  if (account.refusedPosts?.length) await col("accounts").doc(account.id).update({ refusedPosts: [] });
   await addUsage(c.tenantId, auto ? { autoReplies: 1 } : { approvedReplies: 1 });
 }
 
@@ -220,15 +220,15 @@ async function freePlace(c: StoredComment) {
   });
 }
 
-/** Meta answers "no permission" both for a lost connection and for one comment that takes no replies. Only a dead token, or several refusals in a row, stops the account. */
-const MAX_REFUSALS = 3;
-async function connectionLost(a: StoredAccount, code: number | null): Promise<boolean> {
+/** Meta answers "no permission" both for a lost connection and for a post it does not let the Page answer on. Only a dead token, or refusals on several posts with nothing published in between, stops the account. */
+const MAX_REFUSED_POSTS = 3;
+async function connectionLost(a: StoredAccount, code: number | null, post: string): Promise<boolean> {
   if (code === 190 || code === 102) return true;
   const ref = col("accounts").doc(a.id);
   return db().runTransaction(async (tx) => {
-    const n = ((await tx.get(ref)).data()?.refusals ?? 0) + 1;
-    tx.update(ref, { refusals: n });
-    return n >= MAX_REFUSALS;
+    const posts = new Set<string>((await tx.get(ref)).data()?.refusedPosts ?? []).add(post);
+    tx.update(ref, { refusedPosts: [...posts] });
+    return posts.size >= MAX_REFUSED_POSTS;
   });
 }
 

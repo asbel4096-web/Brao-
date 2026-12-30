@@ -62,8 +62,8 @@ export interface Account {
   replyTemplate?: string;
   /** Meta let this app send private messages for the account when it was last connected */
   canMessage?: boolean;
-  /** replies in a row that Meta refused for lack of permission; back to 0 when one is published */
-  refusals?: number;
+  /** posts where Meta refused a reply for lack of permission since the last published reply */
+  refusedPosts?: string[];
   postsSyncedAt?: Date;
   /** Instagram only: when comments were last asked for, and up to when they are stored */
   commentsReadAt?: Date;
