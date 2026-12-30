@@ -1059,6 +1059,14 @@
     "reportTargetType": "real_estate",
     "chatSuffix": "re-{listingId}",
     "chat": "One thread per property and pair: chats/{uidA_uidB}_re-{listingId}, with chats.listingId = re-{listingId}. Car listing ids never start with re-.",
+    "promotion": {
+      "note": "One service: a featured listing. featuredUntil is set only while the listing is public; otherwise the rest waits in featuredLeftMs. Price: config/app.promoPricing.featured, the same as cars. Sold on the website only (purchaseRealEstateFeature); staff give free days with grantRealEstateFeature.",
+      "field": "featuredUntil",
+      "priceKey": "featured",
+      "days": 3,
+      "grantMaxDays": 365
+    },
+    "report": "reports/{id} with targetType real_estate: propertyId for a listing; targetUserId without propertyId for an advertiser card.",
     "links": {
       "listing": "/real-estate/{listingId}",
       "advertiser": "/real-estate/advertiser/{uid}"
