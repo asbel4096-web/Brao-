@@ -17,7 +17,7 @@ import { Chip } from "./ui";
 const DECISIONS: Record<ReviewDecision, { label: string; done: string; className: string }> = {
   approve: { label: "قبول ونشر", done: "نُشر الإعلان", className: "btn-success" },
   requestChanges: { label: "طلب تعديل", done: "أُرسل طلب التعديل إلى المالك", className: "btn-secondary" },
-  reject: { label: "رفض", done: "رُفض الإعلان", className: "btn-secondary" },
+  reject: { label: "رفض", done: "رُفض الإعلان", className: "btn-secondary text-rose-600 dark:text-rose-400" },
   remove: { label: "حذف الإعلان بسبب", done: "حُذف الإعلان وأُبلغ المالك", className: "btn-secondary text-rose-600 dark:text-rose-400" },
   restore: { label: "إعادة الإعلان", done: "عاد الإعلان إلى حالته السابقة", className: "btn-secondary" },
 };
@@ -66,14 +66,15 @@ const Head = () => (
   <p className="mb-3 flex items-center gap-2 text-sm font-black text-brand-800 dark:text-brand-200"><ShieldCheck size={17} /> إجراءات الإدارة</p>
 );
 
-export function PropertyStaffPanel({ property: p, reportId }: { property: Property; reportId?: string | null }) {
+/** On a card of the review queue pass [onDone]: only the decisions show there, and it runs after one is taken. */
+export function PropertyStaffPanel({ property: p, reportId, onDone }: { property: Property; reportId?: string | null; onDone?: () => void }) {
   const { user } = useAuth();
   const { can } = useAdminRole();
   const toast = useToast(), confirm = useConfirm();
   const [asking, setAsking] = useState<ReviewDecision | null>(null);
   const [busy, setBusy] = useState(false);
   const decisions = useCanReview(p.ownerId) ? reviewDecisions(p) : [];
-  const feature = can("listings.feature") && user?.uid !== p.ownerId && isPropertyVisible(p.status, p.expiresAt, Date.now());
+  const feature = !onDone && can("listings.feature") && user?.uid !== p.ownerId && isPropertyVisible(p.status, p.expiresAt, Date.now());
   if (!decisions.length && !feature) return null;
 
   const send = async (decision: ReviewDecision, why: Partial<Why> = {}) => {
@@ -92,6 +93,7 @@ export function PropertyStaffPanel({ property: p, reportId }: { property: Proper
       }
       toast.success(DECISIONS[decision].done);
       setAsking(null);
+      onDone?.();
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -115,8 +117,8 @@ export function PropertyStaffPanel({ property: p, reportId }: { property: Proper
   };
 
   return (
-    <section className={box}>
-      <Head />
+    <section className={onDone ? "border-t border-slate-100 p-3 dark:border-slate-800" : box}>
+      {!onDone && <Head />}
       <div className="flex flex-wrap gap-2">
         {decisions.map((d) => (
           <button key={d} type="button" disabled={busy} onClick={() => decide(d)} className={cn(DECISIONS[d].className, "px-4 py-2.5")}>

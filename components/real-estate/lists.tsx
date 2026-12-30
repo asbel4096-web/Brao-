@@ -13,7 +13,7 @@ import { SITE_URL } from "@/lib/seo";
 import { AdvertiserTile, Avatar, ContactBar, ReportLink } from "./contact";
 import { OwnerBar, STATUS_LABELS, StatusStrip } from "./owner-tools";
 import { FavoriteButton, PropertyCard } from "./property-card";
-import { AgentStaffPanel } from "./staff-tools";
+import { AgentStaffPanel, PropertyStaffPanel } from "./staff-tools";
 import { CardsSkeleton, Chips, FeedGrid, GRID, Message, Retry, SectionHead } from "./ui";
 
 export function MyProperties() {
@@ -151,7 +151,7 @@ export function AdvertiserPage({ uid }: { uid: string }) {
   );
 }
 
-/** The review queue, oldest first. A listing opens on its page, where the decision is taken. */
+/** The review queue, oldest first. The decision is taken on the card or on the listing's page. */
 export function ReviewQueue() {
   const { user } = useAuth();
   const [status, setStatus] = useState("pending");
@@ -162,16 +162,19 @@ export function ReviewQueue() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-white">مراجعة العقارات</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">الأقدم أولاً. افتح الإعلان لاتخاذ القرار.</p>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">الأقدم أولاً. افتح الإعلان لترى التفاصيل قبل القرار.</p>
         </div>
         <Retry onClick={feed.refresh} label="تحديث" />
       </div>
       <Chips options={STATUS_LABELS} value={status} onChange={(v) => v && setStatus(v)} />
       <FeedGrid feed={feed} empty={<Message icon={Building2} text={status === "pending" ? "لا توجد عقارات تنتظر المراجعة" : "لا توجد عقارات هنا"} />}
         card={(p) => (
-          <PropertyCard key={p.id} property={p} footer={p.reviewReason ? (
-            <p className="whitespace-pre-line border-t border-slate-100 p-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">{p.reviewReason}</p>
-          ) : undefined} />
+          <PropertyCard key={p.id} property={p} footer={(
+            <>
+              {p.reviewReason && <p className="whitespace-pre-line border-t border-slate-100 p-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">{p.reviewReason}</p>}
+              <PropertyStaffPanel property={p} onDone={feed.refresh} />
+            </>
+          )} />
         )} />
     </div>
   );
