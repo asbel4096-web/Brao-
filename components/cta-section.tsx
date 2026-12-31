@@ -11,7 +11,7 @@ export function CTASection() {
               ابدأ بيع سيارتك أو خدمتك اليوم
             </h3>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
-              نشر مجاني وسهل، ووصول لآلاف المستخدمين في كل ليبيا.
+              نشر مجاني وسهل، ويصل إعلانك إلى المهتمين في كل ليبيا.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

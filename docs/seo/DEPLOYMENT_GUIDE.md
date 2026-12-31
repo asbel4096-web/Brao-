@@ -24,7 +24,7 @@ Then follow [GOOGLE_SEARCH_CONSOLE_GUIDE.md](GOOGLE_SEARCH_CONSOLE_GUIDE.md).
 
 ## Rollback
 
-**Fastest:** Vercel → project `brao` → Deployments → the previous production deployment (commit `1ab1cb8`) → **Instant Rollback**.
+**Fastest:** Vercel → project `brao` → Deployments → the previous production deployment (commit `23d41ca`) → **Instant Rollback**.
 
 **In Git:** revert the merge commit through a Pull Request:
 

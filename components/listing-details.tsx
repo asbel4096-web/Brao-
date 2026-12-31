@@ -16,9 +16,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  Star,
-  Clock,
-  BadgeCheck,
+  Star,  BadgeCheck,
   ChevronDown,
   Car,
   Zap,
@@ -33,6 +31,7 @@ import {
   getTraderDisplayName,
 } from "@/lib/utils";
 import dynamic from "next/dynamic";
+import { VerificationBadge } from "@/components/verification/verification-badge";
 import ListingComments from "@/components/listing-comments";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { SponsoredSpotlight } from "@/components/sponsored-spotlight";
@@ -331,16 +330,13 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
               <div className="text-2xl font-black text-[#2563EB]">
                 {formatPrice(listing.price)}
               </div>
-              <div className="text-[11px] font-bold text-slate-400">قابل للتفاوض</div>
+              {(listing as any).negotiable === true && (
+                <div className="text-[11px] font-bold text-slate-400">قابل للتفاوض</div>
+              )}
             </div>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            {isApproved && (
-              <span data-nosnippet="" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                <BadgeCheck size={13} /> إعلان موثّق
-              </span>
-            )}
             {isApproved && (
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
                 <BadgeCheck size={13} /> معتمد
@@ -451,32 +447,23 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
                 <span className="truncate text-base font-black text-slate-900">
                   {sellerName}
                 </span>
-                {(seller as any)?.isVerifiedDealer && (
-                  <BadgeCheck size={16} className="shrink-0 text-[#2563EB]" />
-                )}
               </div>
-              <div data-nosnippet="" className="mt-0.5 flex items-center gap-1 text-xs text-emerald-600">
-                <BadgeCheck size={12} /> تاجر موثّق
-              </div>
+              {/* لا تظهر إلا لحساب وثّقته الإدارة فعلاً. */}
+              <VerificationBadge user={seller as any} size="sm" className="mt-1" />
             </div>
           </Link>
 
           {/* صف معلومات */}
-          <div data-nosnippet="" className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-center">
             <MiniStat
               icon={MapPin}
               label="الموقع"
               value={seller?.city || listing.city || "-"}
             />
             <MiniStat
-              icon={Clock}
-              label="متوسط الرد"
-              value="خلال ساعة"
-            />
-            <MiniStat
               icon={Star}
               label="التقييم"
-              value={`${Number(seller?.averageRating || 0).toFixed(1)} ★`}
+              value={Number(seller?.averageRating) > 0 ? `${Number(seller?.averageRating).toFixed(1)} ★` : "لا يوجد بعد"}
             />
           </div>
         </Section>
