@@ -2065,12 +2065,14 @@
     "storeDocumentFolder": "private-docs/{uid}/electronics-store/{name}",
     "reportTargetTypes": {
       "listing": "electronics",
-      "store": "electronics_store"
+      "store": "electronics_store",
+      "wanted": "electronics_wanted"
     },
     "links": {
       "listing": "/electronics/{listingId}",
       "store": "/electronics/store/{uid}",
-      "storeSlug": "/electronics/s/{slug}"
+      "storeSlug": "/electronics/s/{slug}",
+      "wanted": "/electronics/wanted/{wantedId}"
     },
     "conditions": [
       "new", "used"
@@ -2459,6 +2461,66 @@
       { "status": "removed", "changed": [ "price" ], "expect": null },
       { "status": "archived", "changed": [ "price" ], "expect": null }
     ],
+    "wanted": {
+      "note": "«مطلوب»: what a buyer looks for. electronicsWanted/{id} never names the buyer: electronicsWantedOwners/{id} does, and only the buyer and staff read it. electronicsWantedOffers/{wantedId}_{listingId} holds the products suggested, by the server (match) or a seller (seller). Written only by functions/src/electronics/wanted.ts.",
+      "collections": {"requests": "electronicsWanted/{id}", "owners": "electronicsWantedOwners/{id}", "offers": "electronicsWantedOffers/{wantedId}_{listingId}"},
+      "statuses": ["open", "closed", "expired", "removed"],
+      "conditions": ["any", "new", "used"],
+      "limits": {"days": 30, "maxOpen": 3, "perDay": 5, "noticesPerDay": 5, "perSeller": 3, "answersPerDay": 30, "titleMin": 2, "titleMax": 80, "noteMax": 500},
+      "valid": {"title": "iPhone 14 Pro", "categoryId": "phones", "condition": "used", "priceMax": 3000},
+      "validationNote": "set is merged into valid. Category phones and brand apple; noCategory and noBrand pass null; brandCategories replaces the categories of the brand.",
+      "validationCases": [
+        {"name":"smallest","set":{},"errors":{}},
+        {"name":"everything","set":{"subcategoryId":"smartphones","brandId":"apple","condition":"any","city":"طرابلس","note":"256 جيجا، بطارية جيدة"},"errors":{}},
+        {"name":"empty optional fields","set":{"subcategoryId":"","brandId":null,"city":"","note":"  "},"errors":{}},
+        {"name":"nothing","set":{"title":" ","categoryId":"","condition":null,"priceMax":null},"errors":{"title":"required","categoryId":"required","condition":"required","priceMax":"required"}},
+        {"name":"title too short","set":{"title":"a"},"errors":{"title":"too_short"}},
+        {"name":"title too long","set":{"title":"ااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااا"},"errors":{"title":"too_long"}},
+        {"name":"title is not a text","set":{"title":5},"errors":{"title":"invalid"}},
+        {"name":"note too long","set":{"note":"ااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااا"},"errors":{"note":"too_long"}},
+        {"name":"unknown category","set":{},"errors":{"categoryId":"invalid"},"noCategory":true},
+        {"name":"unknown kind","set":{"subcategoryId":"cars"},"errors":{"subcategoryId":"invalid"}},
+        {"name":"unknown brand","set":{"brandId":"nobody"},"errors":{"brandId":"invalid"},"noBrand":true},
+        {"name":"brand of other categories","set":{"brandId":"apple"},"errors":{"brandId":"invalid"},"brandCategories":["computers"]},
+        {"name":"unknown condition","set":{"condition":"broken"},"errors":{"condition":"invalid"}},
+        {"name":"price of zero","set":{"priceMax":0},"errors":{"priceMax":"out_of_range"}},
+        {"name":"price too large","set":{"priceMax":1000001},"errors":{"priceMax":"out_of_range"}},
+        {"name":"price is a text","set":{"priceMax":"3000"},"errors":{"priceMax":"invalid"}},
+        {"name":"price with dirhams","set":{"priceMax":99.5},"errors":{"priceMax":"invalid"}},
+        {"name":"unknown city","set":{"city":"تونس"},"errors":{"city":"invalid"}},
+        {"name":"phone number in the note","set":{"note":"اتصل 091 234 5678"},"errors":{"note":"contains_phone"}},
+        {"name":"phone number in Arabic digits in the title","set":{"title":"آيفون ٠٩٢١٢٣٤٥٦٧"},"errors":{"title":"contains_phone"}},
+        {"name":"phone number with the country code","set":{"note":"+218 91-2345678"},"errors":{"note":"contains_phone"}},
+        {"name":"IMEI in the note","set":{"note":"490154203237518"},"errors":{"note":"contains_imei"}}
+      ],
+      "matchNote": "A listing (published, 60 days left, LY, title 'آيفون 14 برو نظيف', model 'iPhone 14 Pro', brand apple, phones/smartphones, used, 3000 LYD, طرابلس) against a request (valid, LY, open). listing and request are merged into them; brand true gives the request brand apple. Times are relative to now, in hours.",
+      "matchCases": [
+        {"name":"fits","expect":true},
+        {"name":"one dinar over","request":{"priceMax":2999},"expect":false},
+        {"name":"a flash price brings it under","request":{"priceMax":2500},"listing":{"flashPrice":2400},"flashHours":5,"expect":true},
+        {"name":"a flash price that is over does not","request":{"priceMax":2500},"listing":{"flashPrice":2400},"flashHours":-1,"expect":false},
+        {"name":"same city","request":{"city":"طرابلس"},"expect":true},
+        {"name":"other city","request":{"city":"بنغازي"},"expect":false},
+        {"name":"any condition","request":{"condition":"any"},"expect":true},
+        {"name":"other condition","request":{"condition":"new"},"expect":false},
+        {"name":"same kind","request":{"subcategoryId":"smartphones"},"expect":true},
+        {"name":"other kind","request":{"subcategoryId":"tablets"},"expect":false},
+        {"name":"other category","listing":{"categoryId":"computers"},"expect":false},
+        {"name":"other country","listing":{"countryCode":"TN"},"expect":false},
+        {"name":"a word that is not there","request":{"title":"iPhone 14 Pro Max"},"expect":false},
+        {"name":"one letter counts","request":{"title":"iPhone X"},"expect":false},
+        {"name":"Arabic name","request":{"title":"ايفون ١٤ برو"},"expect":true},
+        {"name":"brand asked for","brand":true,"expect":true},
+        {"name":"another brand than asked for","brand":true,"listing":{"brandId":"samsung"},"expect":false},
+        {"name":"the brand's own name is not looked up","brand":true,"request":{"title":"آبل Apple iphone 14"},"expect":true},
+        {"name":"only the brand","brand":true,"request":{"title":"Apple"},"expect":true},
+        {"name":"nothing to compare","request":{"title":"!!"},"expect":false},
+        {"name":"paused","listing":{"status":"paused"},"expect":false},
+        {"name":"its time is over","listingHours":-1,"expect":false},
+        {"name":"the request is over","requestHours":-1,"expect":false},
+        {"name":"the request is closed","request":{"status":"closed"},"expect":false}
+      ]
+    },
     "store": {
       "note": "validateStore(doc) returns {field: code}. phone, whatsapp, bio, address, hours, logo and cover are optional and public. The server adds slug, status, needsRecheck, visible, verified, review, counters and dates.",
       "statuses": [ "pending", "approved", "rejected", "suspended" ],
@@ -3513,6 +3575,78 @@
       {"name":"another country","hours":{"fri":{"open":"09:00","close":"21:00"}},"country":"TN","at":"2027-01-01T10:00:00Z","expect":{"state":"unknown","until":null,"opensDay":null,"opensAt":null}}
     ]
   },
+  "merchantDashboard": {
+    "note": "2027-01-01. «متجري» of an account with a merchant: what waits for it, its figures and all its listings in one answer of getMerchantDashboard (read only, the caller's own). The server decides the state and the actions of a listing (cases); the website and the app only name and run them, on the paths each section already has. Nothing here is stored on a listing.",
+    "flag": "merchant_dashboard",
+    "cap": 500,
+    "warnDays": 7,
+    "statsDays": 30,
+    "realEstateEvents": {"view":"views","phone":"phones","whatsapp":"whatsapps","chat":"chats"},
+    "states": [
+      {"id":"active","label":"نشط"},
+      {"id":"review","label":"قيد المراجعة"},
+      {"id":"fix","label":"يحتاج تعديلاً"},
+      {"id":"paused","label":"متوقف"},
+      {"id":"quota","label":"أوقفته الحصة"},
+      {"id":"expired","label":"منتهٍ"},
+      {"id":"sold","label":"مباع"},
+      {"id":"blocked","label":"أوقفته الإدارة"},
+      {"id":"hidden","label":"غير ظاهر"}
+    ],
+    "actions": [
+      {"id":"edit","label":"تعديل"},
+      {"id":"pause","label":"إيقاف"},
+      {"id":"republish","label":"إعادة نشر"},
+      {"id":"renew","label":"تجديد"},
+      {"id":"sold","label":"تم البيع"},
+      {"id":"unsold","label":"إعادة للبيع"}
+    ],
+    "attention": [
+      {"id":"store_suspended","label":"أوقفت الإدارة متجرك"},
+      {"id":"store_rejected","label":"لم يُقبل متجرك"},
+      {"id":"store_change_rejected","label":"لم يُقبل تعديل متجرك"},
+      {"id":"appointments","label":"مواعيد جديدة"},
+      {"id":"offers","label":"عروض أسعار تنتظر ردك"},
+      {"id":"chats","label":"محادثات غير مقروءة"},
+      {"id":"fix","label":"إعلانات تحتاج تعديلاً"},
+      {"id":"quota","label":"إعلانات أوقفتها الحصة"},
+      {"id":"expiring","label":"إعلانات انتهت أو قاربت"},
+      {"id":"subscription","label":"اشتراك ينتهي قريباً"}
+    ],
+    "cases": [
+      {"name":"live car","source":"listings","doc":{"status":"approved"},"expiresInHours":500,"state":"active","actions":["edit","pause","sold"]},
+      {"name":"live car without an end date","source":"listings","doc":{"status":"approved"},"state":"active","actions":["edit","pause","sold"]},
+      {"name":"car ending within a week","source":"listings","doc":{"status":"approved"},"expiresInHours":100,"state":"active","actions":["edit","pause","renew","sold"]},
+      {"name":"car over, not swept yet","source":"listings","doc":{"status":"approved"},"expiresInHours":-1,"state":"expired","actions":["edit","renew"]},
+      {"name":"car over, being reserved","source":"listings","doc":{"status":"approved","reservation":{"state":"active"}},"expiresInHours":-1,"state":"active","actions":["edit"]},
+      {"name":"reserved car","source":"listings","doc":{"status":"approved","reservation":{"state":"awaiting_confirmation"}},"expiresInHours":500,"state":"active","actions":["edit"]},
+      {"name":"expired car","source":"listings","doc":{"status":"expired"},"expiresInHours":-50,"state":"expired","actions":["edit","renew"]},
+      {"name":"waiting car","source":"listings","doc":{"status":"pending"},"state":"review","actions":["edit"]},
+      {"name":"refused car","source":"listings","doc":{"status":"rejected"},"state":"fix","actions":["edit"]},
+      {"name":"car to change","source":"listings","doc":{"status":"changesRequested"},"state":"fix","actions":["edit"]},
+      {"name":"paused car","source":"listings","doc":{"status":"paused"},"expiresInHours":500,"state":"paused","actions":["edit","republish"]},
+      {"name":"car held by the quota","source":"listings","doc":{"status":"quota_hold"},"state":"quota","actions":["republish"]},
+      {"name":"sold car","source":"listings","doc":{"status":"approved","sold":true},"expiresInHours":500,"state":"sold","actions":["unsold"]},
+      {"name":"car sold in the old way","source":"listings","doc":{"status":"sold"},"state":"sold","actions":[]},
+      {"name":"car staff stopped","source":"listings","doc":{"status":"paused","sold":true,"moderation":{"state":"paused"}},"state":"blocked","actions":[]},
+      {"name":"unknown status","source":"listings","doc":{"status":"archived_v2"},"state":"hidden","actions":[]},
+      {"name":"live product","source":"electronics","doc":{"status":"approved"},"expiresInHours":500,"state":"active","actions":["edit","pause","sold"]},
+      {"name":"product ending within a week","source":"electronics","doc":{"status":"approved"},"expiresInHours":100,"state":"active","actions":["edit","pause","renew","sold"]},
+      {"name":"product without an end date","source":"electronics","doc":{"status":"approved"},"state":"expired","actions":["edit","renew"]},
+      {"name":"product in an auction","source":"electronics","doc":{"status":"approved","auctionId":"x"},"expiresInHours":500,"state":"active","actions":["renew"]},
+      {"name":"paused product","source":"electronics","doc":{"status":"paused"},"expiresInHours":500,"state":"paused","actions":["edit","republish","renew","sold"]},
+      {"name":"paused product whose time ran out","source":"electronics","doc":{"status":"paused"},"expiresInHours":-1,"state":"paused","actions":["edit","renew","sold"]},
+      {"name":"product to change","source":"electronics","doc":{"status":"changesRequested"},"state":"fix","actions":["edit"]},
+      {"name":"sold product","source":"electronics","doc":{"status":"sold"},"state":"sold","actions":[]},
+      {"name":"product staff removed","source":"electronics","doc":{"status":"removed","removedBy":"staff"},"state":"blocked","actions":[]},
+      {"name":"live property","source":"real_estate","doc":{"status":"approved"},"expiresInHours":500,"state":"active","actions":["edit","pause"]},
+      {"name":"property over","source":"real_estate","doc":{"status":"approved"},"expiresInHours":-1,"state":"expired","actions":["edit","renew"]},
+      {"name":"paused property","source":"real_estate","doc":{"status":"paused"},"expiresInHours":500,"state":"paused","actions":["edit","republish","renew"]},
+      {"name":"paused property whose time ran out","source":"real_estate","doc":{"status":"paused"},"expiresInHours":-1,"state":"paused","actions":["edit","renew"]},
+      {"name":"waiting property","source":"real_estate","doc":{"status":"pending"},"state":"review","actions":["edit"]},
+      {"name":"property staff removed","source":"real_estate","doc":{"status":"removed","removedBy":"staff"},"state":"blocked","actions":[]}
+    ]
+  },
   "featureFlags": {
     "rule": "Every featureFlags/{key} name used by the app, its Cloud Functions or the website. The value is the state when the document is missing. The admin switch (POST /api/admin/features/{key}) answers 'Unknown flag' for any other name, so add a new flag here, in lib/features/types.ts (website) and in the app's admin screen in the same change, and deploy the website before the app build.",
     "defaults": {
@@ -3544,7 +3678,8 @@
       "globalvin_reports": false,
       "real_estate": false,
       "electronics": false,
-      "unified_merchant": false
+      "unified_merchant": false,
+      "merchant_dashboard": false
     }
   },
 
