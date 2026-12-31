@@ -15,6 +15,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
+import { AddListingLink } from "@/components/add-listing-link";
 
 /* ============================================================
  * useHideOnScroll — منطق إخفاء الشريط (مدمج هنا، بلا ملف خارجي)
@@ -240,9 +241,7 @@ function BottomNavImpl() {
         style={{ pointerEvents: hidden ? "none" : "auto" }}
       >
         {/* زر الإضافة العائم (FAB) - يخرج فوق الشريط */}
-        <Link
-          href="/add-listing"
-          prefetch={false}
+        <AddListingLink
           aria-label="إضافة إعلان"
           className="pointer-events-auto absolute left-1/2 z-10 -translate-x-1/2"
           style={{ top: "-14px" }}
@@ -259,7 +258,7 @@ function BottomNavImpl() {
           >
             <Plus size={24} strokeWidth={2.6} />
           </motion.span>
-        </Link>
+        </AddListingLink>
 
         {/* الشريط الزجاجي العائم */}
         <nav

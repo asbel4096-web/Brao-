@@ -9,6 +9,7 @@ import { Bell, Plus, Search, Shield, User as UserIcon } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { ThemeToggle } from "./theme-toggle";
 import { useAuth } from "@/contexts/AuthContext";
+import { AddListingLink } from "@/components/add-listing-link";
 import { db } from "@/lib/firebase";
 
 /**
@@ -199,9 +200,7 @@ function SiteHeaderImpl() {
 
             <ThemeToggle className="!h-9 !w-9 shrink-0 !border-white/15 !bg-white/10 !text-white hover:!bg-white/20 sm:!h-10 sm:!w-10" />
 
-            <Link
-              href="/add-listing"
-              prefetch={false}
+            <AddListingLink
               className="
                 hidden shrink-0 items-center gap-1.5 rounded-2xl bg-action-500 px-3 py-2
                 text-xs font-black text-white shadow-action transition
@@ -211,7 +210,7 @@ function SiteHeaderImpl() {
             >
               <Plus size={16} />
               <span>إعلان جديد</span>
-            </Link>
+            </AddListingLink>
 
             {user ? (
               <Link
