@@ -538,8 +538,7 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
 
       {/* ============ 8. شريط التواصل الثابت ============ */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/70 bg-white/90 backdrop-blur-lg"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="above-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/70 bg-white/90 backdrop-blur-lg"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2.5 px-3 py-3">
           {!user ? (

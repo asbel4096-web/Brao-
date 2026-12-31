@@ -123,6 +123,14 @@ function BottomNavImpl() {
   const [unreadChats, setUnreadChats] = useState(0);
   const [favCount, setFavCount] = useState(0);
 
+  // تقرؤها .above-bottom-nav في globals.css: الأشرطة الثابتة تنزل عندما يختفي هذا الشريط.
+  useEffect(() => {
+    document.documentElement.dataset.bottomNav = hidden ? "hidden" : "shown";
+    return () => {
+      delete document.documentElement.dataset.bottomNav;
+    };
+  }, [hidden]);
+
   // اشتراك بالمحادثات (مؤجَّل لتحسين الأداء)
   useEffect(() => {
     if (!user) {
