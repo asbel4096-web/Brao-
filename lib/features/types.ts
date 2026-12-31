@@ -66,6 +66,7 @@ export const FEATURE_FLAGS = {
   GLOBALVIN_REPORTS: "globalvin_reports",
   REAL_ESTATE: "real_estate",
   ELECTRONICS: "electronics",
+  UNIFIED_MERCHANT: "unified_merchant",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -221,6 +222,11 @@ export const FLAG_METADATA: Record<
   electronics: {
     label: "قسم الإلكترونيات",
     description: "بيع وشراء الإلكترونيات في التطبيق والموقع",
+    defaultEnabled: false,
+  },
+  unified_merchant: {
+    label: "المتجر الموحّد",
+    description: "صفحة واحدة لكل أقسام التاجر في التطبيق والموقع",
     defaultEnabled: false,
   },
 };

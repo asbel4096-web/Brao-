@@ -71,6 +71,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   globalvin_reports: FileText,
   real_estate: Building2,
   electronics: MonitorSmartphone,
+  unified_merchant: Store,
 };
 
 export default function FeatureFlagsPage() {
