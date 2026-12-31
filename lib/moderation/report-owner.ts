@@ -1,3 +1,5 @@
+import { REPORT_TARGETS } from "../electronics/core";
+
 /** Where the content of a report lives. The document's `ownerId` is its owner. */
 const OWNED: Record<string, string> = { listing: "listings", fridayMarket: "fridayMarket" };
 
@@ -13,6 +15,11 @@ export async function getTargetOwner(fs: any, report: any): Promise<string | nul
     if (!report.propertyId) return report.targetUserId || null;
     const snap = await fs.collection("real_estate_listings").doc(report.propertyId).get();
     return snap.data()?.ownerId || null;
+  }
+  if (targetType === REPORT_TARGETS.store) return report.targetUserId || null; // a store's page is its owner's account
+  if (targetType === REPORT_TARGETS.listing) {
+    if (!report.electronicsId) return null;
+    return (await fs.collection("electronics").doc(report.electronicsId).get()).data()?.ownerId || null;
   }
   if (!targetId) return null;
   if (targetType === "comment") {

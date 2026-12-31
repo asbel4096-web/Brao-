@@ -1,3 +1,4 @@
+import { electronicsPages } from "@/lib/electronics/server";
 import { GUIDES } from "@/lib/guides";
 import { indexableLandingPaths, parseSitemapName, urlsetXml, type GroupKey, type SitemapUrl } from "@/lib/seo-market";
 import { dealerState, groupListings, providerCount, sitemapListings, verifiedDealers } from "@/lib/seo-server";
@@ -24,6 +25,8 @@ async function urls(group: string, page: number): Promise<SitemapUrl[]> {
       const open = dealers.flatMap((d) => (d.state === "public" && d.listings.length ? [{ path: d.path }] : []));
       return dealers.length ? [{ path: "/traders" }, ...open] : [];
     }
+    case "electronics":
+      return electronicsPages(Date.now());
     default:
       return sitemapListings(group as GroupKey, page);
   }

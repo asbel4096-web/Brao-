@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 
 import { BrowseByBrand } from "@/components/browse-by-brand";
 import { CTASection } from "@/components/cta-section";
@@ -22,7 +23,14 @@ import { TowTrucksCTA } from "@/components/tow-trucks-cta";
 import { VerifiedDealersRow } from "@/components/verified-dealers-row";
 import { usePublicHomepageConfig } from "@/hooks/use-public-homepage-config";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
+import { useAuth } from "@/contexts/AuthContext";
 import { webLayout, type WebLayout, type WebSectionKey } from "@/lib/home-layout";
+
+/** يُحمَّل كوده فقط حين يكون القسم مفتوحاً (أو للأدمن)، فلا يثقل الصفحة على البقية. */
+const ElectronicsHomeSection = dynamic(
+  () => import("@/components/electronics/home-section").then((m) => m.ElectronicsHomeSection),
+  { ssr: false }
+);
 
 /** أقصى انتظار لترتيب الأدمن قبل عرض الترتيب الافتراضي. */
 const LAYOUT_WAIT_MS = 1500;
@@ -52,6 +60,8 @@ export function HomePage({ links }: { links?: ReactNode }) {
   const storiesOn = useFeatureFlag("stories");
   const towOn = useFeatureFlag("tow_service");
   const realEstateOn = useFeatureFlag("real_estate");
+  const electronicsFlag = useFeatureFlag("electronics");
+  const electronicsOn = useAuth().isAdmin || electronicsFlag; // الأدمن يراه قبل فتحه
   const bannersOn = useFeatureFlag("banners");
 
   const sections: Record<WebSectionKey, ReactNode> = {
@@ -62,6 +72,7 @@ export function HomePage({ links }: { links?: ReactNode }) {
     sponsored: <SponsoredSpotlight />,
     categories: <ExploreCategories />,
     realEstate: realEstateOn && <RealEstateCTA />,
+    electronics: electronicsOn && <ElectronicsHomeSection />,
     stories: storiesOn && <StoriesRow />,
     recent: <RecentlyViewedSection />,
     brands: <BrowseByBrand />,

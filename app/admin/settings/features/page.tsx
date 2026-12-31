@@ -29,6 +29,7 @@ import {
   Phone,
   FileText,
   Building2,
+  MonitorSmartphone,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -69,6 +70,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   voiceVideoCalls: Phone,
   globalvin_reports: FileText,
   real_estate: Building2,
+  electronics: MonitorSmartphone,
 };
 
 export default function FeatureFlagsPage() {

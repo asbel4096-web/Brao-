@@ -16,9 +16,10 @@ import { MapPin, Phone, MessageCircle, ChevronLeft } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Listing } from "@/lib/types";
-import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
 import { trackEvent } from "@/lib/track-event";
-import { loginHref, useContactLocked } from "@/hooks/use-contact-locked";
+import { useContactLocked } from "@/hooks/use-contact-locked";
+import { ContactButton } from "@/components/contact-button";
 
 /**
  * SponsoredSpotlight — بانر "ممول 📢" موحّد على مستوى المنصة.
@@ -191,7 +192,6 @@ export function SponsoredSpotlight({
   if (ads.length === 0) return null;
 
   const ad = ads[idx];
-  const wa = normalizeLibyanPhone((ad as any).whatsapp || ad.phone || "");
   const img = ad.images?.[0] || "/icons/car-card.svg";
   const href = `/listings/${ad.id}`;
 
@@ -279,15 +279,14 @@ export function SponsoredSpotlight({
 
         {/* أزرار CTA */}
         <div className="flex items-stretch gap-2 p-3">
-          <a
-            href={locked ? loginHref(`/listings/${ad.id}`) : ad.phone ? `tel:${ad.phone}` : "#"}
-            rel="nofollow"
-            onClick={(e) => {
-              if (locked) return;
-              if (!ad.phone) {
-                e.preventDefault();
-                return;
-              }
+          <ContactButton
+            key={`call-${ad.id}`}
+            kind="listing"
+            id={ad.id}
+            numbers={ad}
+            channel="phone"
+            path={href}
+            onOpen={() => {
               void trackEvent(ad.id, "sponsoredClick");
               void trackEvent(ad.id, "phone");
               trackContact("listing_contact_click", ad.id, ad.category);
@@ -296,13 +295,16 @@ export function SponsoredSpotlight({
           >
             <Phone size={16} />
             اتصال
-          </a>
-          {wa && !locked && (
-            <a
-              href={`https://wa.me/${wa}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
+          </ContactButton>
+          {!locked && (
+            <ContactButton
+              key={`wa-${ad.id}`}
+              kind="listing"
+              id={ad.id}
+              numbers={ad}
+              channel="whatsapp"
+              path={href}
+              onOpen={() => {
                 void trackEvent(ad.id, "sponsoredClick");
                 void trackEvent(ad.id, "whatsapp");
                 trackContact("listing_whatsapp_click", ad.id, ad.category);
@@ -311,7 +313,7 @@ export function SponsoredSpotlight({
             >
               <MessageCircle size={16} />
               واتساب
-            </a>
+            </ContactButton>
           )}
         </div>
 

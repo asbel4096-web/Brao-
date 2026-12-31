@@ -8,6 +8,7 @@ const DOCS: Record<string, Record<string, unknown>> = {
   "listings/l1": { ownerId: "owner" },
   "listings/l1/comments/c1": { userId: "writer" },
   "fridayMarket/f1": { ownerId: "owner" },
+  "electronics/e1": { ownerId: "owner" },
 };
 const fs = { collection: (name: string) => ({ doc: (id: string) => node(`${name}/${id}`) }) };
 function node(path: string): any {
@@ -40,6 +41,13 @@ test("a car listing or a comment that still exists names its owner", async () =>
 });
 test("a community post names its owner", async () => {
   assert.equal(await owner({ targetType: "fridayMarket", targetId: "f1", targetMeta: forged }), "owner");
+});
+test("electronics: the listing names its owner, a store is its owner's account, a listing that is gone names nobody", async () => {
+  const r = { targetType: "electronics", targetUserId: "victim", targetMeta: forged };
+  assert.equal(await owner({ ...r, electronicsId: "e1" }), "owner");
+  assert.equal(await owner({ ...r, electronicsId: "gone" }), null);
+  assert.equal(await owner(r), null);
+  assert.equal(await owner({ targetType: "electronics_store", targetUserId: "seller", targetMeta: forged }), "seller");
 });
 test("nobody is named when the content is gone or the kind of report is unknown", async () => {
   const targetMeta = { ...forged, parentListingId: "l1" };

@@ -16,7 +16,7 @@ test("private and unknown pages are not", () => {
   for (const p of ["/messages", "/messages/a_b_c", "/login?redirect=/x", "/verify-phone", "/wallet", "/wallet/recharge", "/profile",
     "/profile/edit", "/settings", "/verification", "/ownership-proof/1", "/admin", "/admin/users/1", "/notifications", "/favorites",
     "/delete-account", "/my-listings", "/real-estate/business", "/real-estate/edit/1", "/service-providers/edit",
-    "/electronics/mine", "/electronics/my-store/edit", "/electronics/edit/1", "/electronics/favorites", "/electronics/stats",
+    "/electronics/mine", "/electronics/my-store/edit", "/electronics/edit/1", "/electronics/favorites", "/electronics/stats", "/electronics/deals", "/electronics-plans", "/electronics-promote/1",
     "/brand-new-page", "/listingsX", "/privacyx"]) {
     assert.equal(isRecordable(u(p)), false, p);
   }

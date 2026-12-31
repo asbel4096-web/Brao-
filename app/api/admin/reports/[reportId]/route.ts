@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { isElectronicsReport } from "@/lib/electronics/staff";
 import { getTargetOwner } from "@/lib/moderation/report-owner";
 
 export const dynamic = "force-dynamic";
@@ -83,6 +84,10 @@ export async function POST(
   // Real estate is removed from its own page, which keeps it restorable and tells the owner.
   if (report.targetType === "real_estate" && resolution === "delete_target") {
     return jsonError("افتح العقار من البلاغ لاتخاذ القرار", 400);
+  }
+
+  if (isElectronicsReport(report.targetType) && resolution === "delete_target") {
+    return jsonError("افتح المنتج أو المتجر من البلاغ لاتخاذ القرار", 400);
   }
 
   // 2) تنفيذ الـresolution

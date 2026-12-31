@@ -1,4 +1,5 @@
 import type { FieldValue, Timestamp } from "firebase/firestore";
+import type { PublicNumbers } from "../contact-core";
 
 export type StoryType = "car" | "service" | "offer";
 export type StoryMediaKind = "image" | "video";
@@ -69,6 +70,8 @@ export interface StoryDocument {
   coverUrl: string;
   media: StoryMediaItem[];
   payload: StoryPayload;
+  phone?: string;
+  whatsapp?: string;
   createdAt: Timestamp | FieldValue | null;
   expiresAt: Timestamp | FieldValue | null;
   viewsCount?: number;
@@ -84,6 +87,8 @@ export interface StoryDisplayItem {
   coverUrl: string;
   media: StoryMediaItem[];
   payload: StoryPayload;
+  /** The public numbers, wherever this story keeps them (lib/contact-core.ts). */
+  numbers: PublicNumbers;
   createdAtMs: number;
   expiresAtMs: number;
   viewsCount?: number;

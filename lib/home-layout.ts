@@ -7,6 +7,7 @@ export const WEB_SECTIONS = [
   { key: "sponsored", label: "الإعلان الممول" },
   { key: "categories", label: "استكشف الأقسام" },
   { key: "realEstate", label: "العقارات" },
+  { key: "electronics", label: "الإلكترونيات" },
   { key: "stories", label: "القصص" },
   { key: "recent", label: "شاهدت مؤخراً" },
   { key: "brands", label: "تصفّح حسب الماركة" },

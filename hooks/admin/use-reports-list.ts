@@ -13,6 +13,7 @@ import {
   type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { isElectronicsReport } from "@/lib/electronics/staff";
 import type {
   ReportDoc,
   ReportStatus,
@@ -36,7 +37,7 @@ import type {
 const PAGE_SIZE = 30;
 
 export type StatusFilter = "all" | ReportStatus;
-export type TypeFilter = "all" | ReportTargetType | "real_estate";
+export type TypeFilter = "all" | ReportTargetType | "real_estate" | "electronics";
 
 interface State {
   items: ReportDoc[];
@@ -175,6 +176,8 @@ export function useReportsList(statusFilter: StatusFilter, typeFilter: TypeFilte
   // فلتر client-side على typeFilter
   const filtered = state.items.filter((r) => {
     if (typeFilter === "all") return true;
+    // Listings and stores of electronics are one kind here.
+    if (typeFilter === "electronics") return isElectronicsReport(r.targetType);
     return r.targetType === typeFilter;
   });
 

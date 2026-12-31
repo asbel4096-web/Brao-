@@ -1,3 +1,4 @@
+import { CONTACT_COLLECTIONS, loadedOnly } from "@/lib/contact-core";
 import {
   collection,
   doc,
@@ -278,6 +279,15 @@ export function looksLikePhone(q: string): boolean {
   return /^[+\d\s()\-]+$/.test(t) && t.replace(/\D/g, "").length >= 7;
 }
 
+/** الأرقام في listingContacts (للإدارة فقط)، ثم الإعلانات نفسها. */
+async function listingsByPhone(variants: string[]): Promise<ContentItem[]> {
+  const found = await getDocs(
+    query(collection(db, CONTACT_COLLECTIONS.listing), where("phone", "in", variants), limit(OWNER_LIMIT)),
+  );
+  const items = await loadedOnly(found.docs.map((d) => fetchContentItem("listing", d.id)));
+  return items.filter((it): it is ContentItem => it !== null);
+}
+
 export interface SearchOwner {
   uid: string;
   name: string;
@@ -322,14 +332,13 @@ export async function searchContent(raw: string): Promise<SearchResult> {
     if (variants.length) {
       const [u, l] = await Promise.allSettled([
         getDocs(query(collection(db, "users"), where("phone", "in", variants), limit(10))),
-        getDocs(query(collection(db, "listings"), where("phone", "in", variants), limit(OWNER_LIMIT))),
+        listingsByPhone(variants),
       ]);
       if (u.status === "fulfilled") {
         u.value.docs.forEach((d) => addOwner(d.id, str(d.data().name), "رقم الهاتف"));
       }
       if (l.status === "fulfilled") {
-        l.value.docs.forEach((d) => {
-          const it = toContentItem("listing", d.id, d.data());
+        l.value.forEach((it) => {
           add(it);
           addOwner(it.ownerId, it.ownerName, "هاتف الإعلان");
         });

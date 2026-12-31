@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import type { Listing } from "@/lib/types";
-import { calculateDistanceKm, normalizeLibyanPhone } from "@/lib/utils";
+import { calculateDistanceKm } from "@/lib/utils";
 import { libyaCities } from "@/lib/categories";
 import { TowTruckCard } from "@/components/tow-trucks/tow-truck-card";
 import { useMyLocation } from "@/components/tow-trucks/use-my-location";
@@ -214,8 +214,7 @@ export default function TowTrucksPage() {
           name: it.title || "ساحبة سيارات",
           city: it.city,
           available: it.availableNow === true,
-          phone: it.phone || undefined,
-          whatsapp: normalizeLibyanPhone(it.whatsapp || it.phone || "") || undefined,
+          numbers: { phone: it.phone, whatsapp: it.whatsapp },
         })),
     [filtered]
   );

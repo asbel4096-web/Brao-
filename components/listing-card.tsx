@@ -24,7 +24,6 @@ import {
   formatPrice,
   getTraderDisplayName,
   isListingFeatured,
-  normalizeLibyanPhone,
   timeAgo,
   buildChatId,
 } from "@/lib/utils";
@@ -36,7 +35,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { isReserved } from "@/lib/waitlist/availability";
-import { loginHref, useContactLocked } from "@/hooks/use-contact-locked";
+import { ContactButton } from "@/components/contact-button";
 
 const FALLBACK = "/icons/car-card.svg";
 
@@ -78,16 +77,11 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
   const router = useRouter();
   const toast = useToast();
 
-  const locked = useContactLocked();
-  const wa = locked ? "" : normalizeLibyanPhone(listing.whatsapp || listing.phone || "");
-  const phone = locked ? "" : listing.phone;
   const img = listing.images?.[0] || FALLBACK;
   const isFallback = !listing.images?.length;
   const imageCount = listing.images?.length || 0;
   const sellerName = getTraderDisplayName({ name: listing.sellerName });
   const detailsHref = `/listings/${listing.id}`;
-  // بلا رقم: الزائر إلى الدخول، والمسجَّل إلى صفحة الإعلان (بطاقات صفحات السوق لا تحمل الرقم).
-  const noContactHref = locked ? loginHref(detailsHref) : detailsHref;
 
   // إنشاء/فتح محادثة مع صاحب الإعلان (نفس منطق صفحة التفاصيل).
   // نستخدم setDoc(merge) دون قراءة مسبقة لتفادي رفض قراءة مستند غير موجود.
@@ -347,12 +341,13 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
 
         {/* أزرار الإجراءات - مع تتبّع آمن */}
         <div className="mt-3 grid grid-cols-3 gap-1.5">
-          <a
-            href={wa ? `https://wa.me/${wa}` : noContactHref}
-            target={wa ? "_blank" : undefined}
-            rel="noopener noreferrer nofollow"
-            onClick={() => {
-              if (!wa) return;
+          <ContactButton
+            kind="listing"
+            id={listing.id}
+            numbers={listing}
+            channel="whatsapp"
+            path={detailsHref}
+            onOpen={() => {
               trackEvent(listing.id, "whatsapp");
               trackContact("listing_whatsapp_click", listing.id, listing.category);
             }}
@@ -361,13 +356,15 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           >
             <MessageCircle size={14} />
             واتساب
-          </a>
+          </ContactButton>
 
-          <a
-            href={phone ? `tel:${phone}` : noContactHref}
-            rel="nofollow"
-            onClick={() => {
-              if (!phone) return;
+          <ContactButton
+            kind="listing"
+            id={listing.id}
+            numbers={listing}
+            channel="phone"
+            path={detailsHref}
+            onOpen={() => {
               trackEvent(listing.id, "phone");
               trackContact("listing_contact_click", listing.id, listing.category);
             }}
@@ -376,7 +373,7 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           >
             <Phone size={14} />
             اتصال
-          </a>
+          </ContactButton>
 
           <button
             type="button"

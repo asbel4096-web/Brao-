@@ -1,15 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 
-/**
- * True when phone and WhatsApp must wait for a sign-in. The pages that opened to guests for reading keep
- * contact behind the login they always had; the home page, open to guests before, is unchanged.
- */
+/** True when phone and WhatsApp must wait for a sign-in: guests never get a seller's number, on any page. */
 export function useContactLocked(): boolean {
-  const { user } = useAuth();
-  return usePathname() !== "/" && !user;
+  return !useAuth().user;
 }
 
 export const loginHref = (path: string) => `/login?redirect=${encodeURIComponent(path)}`;

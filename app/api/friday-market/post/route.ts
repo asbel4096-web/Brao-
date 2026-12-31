@@ -1,3 +1,4 @@
+import { CONTACT_COLLECTIONS } from "@/lib/contact-core";
 import { NextResponse } from "next/server";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import {
@@ -179,6 +180,9 @@ export async function POST(request: Request) {
       createdAt: now,
       updatedAt: now,
     });
+
+    // الرقم في مكانه الخاص من أول لحظة (نفس ما تكتبه دالة syncFridayContact).
+    batch.set(fs.collection(CONTACT_COLLECTIONS.friday).doc(docRef.id), { ownerId: uid, phone, whatsapp, updatedAt: now });
 
     // ملخّص الجلسة (للأرشيف + العدّاد)
     const weekRef = fs.collection("fridayMarketWeeks").doc(state.weekKey);

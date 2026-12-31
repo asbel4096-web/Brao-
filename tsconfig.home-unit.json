@@ -17,6 +17,8 @@
   },
   "include": [
     "lib/home-layout.ts",
+    "lib/add-sections.ts",
+    "lib/features/types.ts",
     "tests/home/*.ts"
   ]
 }

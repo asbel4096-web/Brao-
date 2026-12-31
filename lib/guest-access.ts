@@ -1,3 +1,5 @@
+import { isGuestElectronicsPath } from "./electronics/access";
+
 /**
  * What a visitor may open without signing in. Used by GuestGate; next.config.mjs keeps everything
  * else out of search engines (tests/seo checks that the two lists agree). Pure code.
@@ -24,5 +26,6 @@ export function isGuestAllowed(pathname: string): boolean {
   if (pathname === "/service-providers/edit") return false;
   if (EXACT.has(pathname) || PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (pathname.startsWith("/service-providers/")) return true;
+  if (isGuestElectronicsPath(pathname)) return true;
   return SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`));
 }

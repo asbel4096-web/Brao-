@@ -18,6 +18,7 @@
 .whatsapp-unit-build/
 .features-unit-build/
 .realestate-unit-build/
+.electronics-unit-build/
 .otp-unit-build/
 # local settings and secrets: never commit
 .env.local
@@ -27,4 +28,5 @@
 /node_modules
 /.next/
 .seo-unit-build/
+.contact-unit-build/
 *.tsbuildinfo

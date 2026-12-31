@@ -333,6 +333,8 @@ export interface ChatMessage {
   reactions?: { [uid: string]: "❤️" };
   senderId: string;
   senderName: string;
+  /** عرض سعر على منتج إلكترونيات. حالته تُقرأ من العرض نفسه لا من الرسالة. */
+  electronicsOfferId?: string;
   createdAt?: Timestamp | null;
   read?: boolean;
 }

@@ -15,8 +15,10 @@ import {
   CheckCircle2,
   XCircle,
   EyeOff,
+  Smartphone,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
+import { isElectronicsReport } from "@/lib/electronics/staff";
 import {
   useReportsList,
   type StatusFilter,
@@ -53,6 +55,7 @@ const TYPE_FILTERS: { key: TypeFilter; label: string }[] = [
   { key: "comment", label: "تعليقات" },
   { key: "user", label: "مستخدمون" },
   { key: "real_estate", label: "عقارات" },
+  { key: "electronics", label: "إلكترونيات" },
 ];
 
 function formatDate(ts: any): string {
@@ -71,6 +74,10 @@ export default function ReportsListPage() {
   const { can } = useAdminRole();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  // From the electronics pages of the staff.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("type") === "electronics") setTypeFilter("electronics");
+  }, []);
 
   const {
     items,
@@ -246,6 +253,8 @@ function ReportRow({ report }: { report: ReportDoc }) {
       ? ShoppingCart
       : String(report.targetType) === "real_estate"
       ? Building2
+      : isElectronicsReport(report.targetType)
+      ? Smartphone
       : UserIcon;
 
   return (

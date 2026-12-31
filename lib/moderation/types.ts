@@ -33,6 +33,8 @@ const EXTRA_TARGET_LABELS: Record<string, string> = {
   post: "منشور مجتمع",
   story: "قصة",
   real_estate: "عقار",
+  electronics: "منتج إلكتروني",
+  electronics_store: "متجر إلكترونيات",
 };
 
 /** تسمية نوع البلاغ لأي قيمة (المعروفة وغير المعروفة). */

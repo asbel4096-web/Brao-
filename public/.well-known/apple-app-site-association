@@ -31,6 +31,9 @@
             "/": "/real-estate/*"
           },
           {
+            "/": "/electronics/*"
+          },
+          {
             "/": "/listings"
           },
           {
@@ -41,6 +44,9 @@
           },
           {
             "/": "/real-estate"
+          },
+          {
+            "/": "/electronics"
           }
         ]
       }
