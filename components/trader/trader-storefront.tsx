@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { doc, setDoc } from "firebase/firestore";
@@ -15,12 +15,13 @@ import { StoryViewer } from "@/components/trader/story-viewer";
 import { useStoriesByCategory } from "@/hooks/dealer/use-dealer-stories";
 import type { StoryCategory } from "@/lib/dealer/stories";
 import { ownedHandle, trackStoreEvent } from "@/lib/storefront/client";
+import { maskPhones } from "@/lib/public-listing";
 
 /**
  * F06 — the showroom store page, shared by /traders/{uid} and /@{handle} (rewritten to /store/{handle}).
  * Counts one visit per page open (the server de-duplicates per viewer and day and ignores the owner).
  */
-export function TraderStorefront({ uid, handle }: { uid: string; handle?: string | null }) {
+export function TraderStorefront({ uid, handle, fallback }: { uid: string; handle?: string | null; fallback?: ReactNode }) {
   const params = { uid };
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -29,7 +30,7 @@ export function TraderStorefront({ uid, handle }: { uid: string; handle?: string
   const [chatBusy, setChatBusy] = useState(false);
 
   const {
-    profile: trader,
+    profile: traderDoc,
     listings,
     services,
     reviews,
@@ -38,6 +39,15 @@ export function TraderStorefront({ uid, handle }: { uid: string; handle?: string
     loading,
     missing,
   } = useTraderProfile(params.uid);
+
+  // Guests read the store; phone and WhatsApp wait for a sign-in, like on a listing.
+  const trader = useMemo(() => {
+    if (user || !traderDoc) return traderDoc;
+    return {
+      ...traderDoc, phone: "", whatsapp: "", bio: maskPhones(traderDoc.bio), dealerBio: maskPhones(traderDoc.dealerBio),
+      contactHidden: !!(traderDoc.phone || traderDoc.whatsapp),
+    };
+  }, [user, traderDoc]);
 
   // F06: the account's own @handle (verified against usernames/) for the share link.
   const [storeHandle, setStoreHandle] = useState<string | null>(handle ?? null);
@@ -125,6 +135,8 @@ export function TraderStorefront({ uid, handle }: { uid: string; handle?: string
   };
 
   if (loading) {
+    // What the server already knows about the store, instead of an empty skeleton.
+    if (fallback) return <>{fallback}</>;
     return (
       <section className="container py-6 sm:py-8">
         <div className="space-y-6">

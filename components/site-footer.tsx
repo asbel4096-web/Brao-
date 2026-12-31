@@ -30,10 +30,12 @@ export function SiteFooter() {
         <div>
           <h4 className="mb-3 text-base font-black">خدماتنا</h4>
           <ul className="space-y-2 text-sm text-white/70">
-            <li>بيع وشراء سيارات</li>
-            <li>قطع غيار وكماليات</li>
-            <li>ورش ومتنقل</li>
-            <li>تقارير المركبات</li>
+            <li><Link href="/cars" className="hover:text-white">بيع وشراء سيارات</Link></li>
+            <li><Link href="/spare-parts" className="hover:text-white">قطع غيار وكماليات</Link></li>
+            <li><Link href="/car-services" className="hover:text-white">ورش ومتنقل</Link></li>
+            <li><Link href="/traders" className="hover:text-white">معارض موثّقة</Link></li>
+            <li><Link href="/guides" className="hover:text-white">أدلة السيارات</Link></li>
+            <li><Link href="/vehicle-report" className="hover:text-white">تقارير المركبات</Link></li>
           </ul>
         </div>
       </div>

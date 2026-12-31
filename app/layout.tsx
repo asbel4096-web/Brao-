@@ -10,15 +10,17 @@ import { SiteHeader } from "@/components/site-header";
 import { GuestGate } from "@/components/guest-gate";
 import { MaintenanceGate } from "@/components/maintenance-gate";
 import BottomNav from "@/components/bottom-nav";
-import { SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE } from "@/lib/seo";
+import { SITE_URL, SITE_NAME, DEFAULT_TITLE, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "براتشو كار | سوق السيارات وقطع الغيار في ليبيا",
+    default: DEFAULT_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
   description: DEFAULT_DESCRIPTION,
+  // كل صفحة تشير إلى نفسها على النطاق الأساسي، بلا معاملات الرابط.
+  alternates: { canonical: "./" },
   manifest: "/manifest.json",
   applicationName: SITE_NAME,
   appleWebApp: {
@@ -42,15 +44,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: "براتشو كار | سوق السيارات وقطع الغيار في ليبيا",
+    title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    url: SITE_URL,
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
     locale: "ar_LY",
   },
   twitter: {
     card: "summary_large_image",
-    title: "براتشو كار | سوق السيارات في ليبيا",
+    title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },

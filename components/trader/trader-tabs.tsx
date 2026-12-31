@@ -716,7 +716,7 @@ function AboutTrader({
         <h3 className="text-base font-black text-slate-950 dark:text-white">بيانات عامة</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <AboutItem label="المدينة" value={profile.city || "غير مذكور"} />
-          <AboutItem label="رقم الهاتف" value={profile.phone || "غير مذكور"} />
+          <AboutItem label="رقم الهاتف" value={profile.phone || ((profile as any).contactHidden ? "بعد تسجيل الدخول" : "غير مذكور")} />
           <AboutItem label="عدد الإعلانات" value={formatNumber(listingsCount)} />
           <AboutItem label="عدد الخدمات" value={formatNumber(servicesCount)} />
           <AboutItem label="عدد التقييمات" value={formatNumber(reviewsCount)} />
@@ -853,7 +853,7 @@ function DealerAbout({
             ) : null}
             {!profile.phone && !wa && !profile.locationUrl ? (
               <p className="text-sm leading-7 text-slate-500 dark:text-slate-400">
-                لم يتم إضافة بيانات تواصل بعد.
+                {(profile as any).contactHidden ? "سجّل الدخول لعرض بيانات التواصل." : "لم يتم إضافة بيانات تواصل بعد."}
               </p>
             ) : null}
           </div>
