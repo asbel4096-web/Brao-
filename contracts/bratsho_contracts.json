@@ -1071,7 +1071,8 @@
     "links": {
       "listing": "/real-estate/{listingId}",
       "advertiser": "/real-estate/advertiser/{uid}",
-      "business": "/real-estate/business"
+      "business": "/real-estate/business",
+      "office": "/real-estate/office/{handle}"
     },
     "agent": {
       "note": "Advertiser card, written by saveRealEstateAgent. validateAgent(doc) returns {field: code} like validateProperty. phone and logo are optional and public.",
@@ -1140,6 +1141,72 @@
         { "name": "not a photo", "set": { "registryDoc": "private-docs/u1/real-estate-business/registry_0001.pdf" }, "errors": { "registryDoc": "invalid" } }
       ]
     },
+    "requests": {
+      "note": "«طلب عقار»: real_estate_requests/{id} and real_estate_request_replies/{requestId}_{officeId}, written only by functions/src/realEstate/requests.ts. Offices and companies with an accepted proof of business see open requests and answer them; the person who asked opens the chat. No phone number is stored. budget is the most they pay, in the currency of the country. validateRequest(doc) returns {field: code} like validateProperty.",
+      "link": "/real-estate/requests",
+      "statuses": ["open","closed","expired","removed"],
+      "limits": {"days":30,"maxOpen":3,"perDay":5,"noteMax":500,"messageMin":5,"messageMax":500,"repliesPerDay":30,"notify":40,"reasonMin":5,"reasonMax":500},
+      "valid": {"purpose":"sale","propertyType":"apartment","city":"طرابلس","budget":300000},
+      "cases": [
+        {"name":"smallest","set":{},"errors":{}},
+        {"name":"everything","set":{"purpose":"rent","rentPeriod":"monthly","district":"حي الأندلس","rooms":3,"budget":1500,"note":"قريبة من مدرسة"},"errors":{}},
+        {"name":"empty optional fields","set":{"district":"","rooms":null,"note":null,"rentPeriod":null},"errors":{}},
+        {"name":"nothing","set":{"purpose":null,"propertyType":"","city":" ","budget":null},"errors":{"purpose":"required","propertyType":"required","city":"required","budget":"required"}},
+        {"name":"rent without a period","set":{"purpose":"rent"},"errors":{"rentPeriod":"required"}},
+        {"name":"sale with a period","set":{"rentPeriod":"daily"},"errors":{"rentPeriod":"not_applicable"}},
+        {"name":"land has no rooms","set":{"propertyType":"land","rooms":2},"errors":{"rooms":"not_applicable"}},
+        {"name":"unknown options","set":{"purpose":"gift","propertyType":"castle"},"errors":{"purpose":"invalid","propertyType":"invalid"}},
+        {"name":"budget of zero","set":{"budget":0},"errors":{"budget":"out_of_range"}},
+        {"name":"budget is text","set":{"budget":"300000"},"errors":{"budget":"invalid"}},
+        {"name":"budget too large","set":{"budget":1000000001},"errors":{"budget":"out_of_range"}},
+        {"name":"half a room","set":{"rooms":2.5},"errors":{"rooms":"invalid"}}
+      ]
+    },
+    "packages": {
+      "note": "Monthly packages of offices: config/realEstatePackages.packages [{id, name, price, featured, priority, active}], written by setRealEstatePackages (admins). Names, prices and quotas are never in code. A package lasts days days; real_estate_subscriptions/{uid}.periods keeps the terms it was bought with. Sold on the website only: purchaseRealEstatePackage.",
+      "link": "/real-estate/package",
+      "days": 30,
+      "featureDays": 3,
+      "limits": {"max":6,"nameMin":2,"nameMax":40,"priceMax":100000,"featuredMax":200,"priorityMax":5,"noteMin":5,"noteMax":500},
+      "valid": {"id":"pack-1","name":"تجربة","price":1,"featured":1,"priority":1,"active":true},
+      "cases": [
+        {"name":"smallest","set":{},"errors":{}},
+        {"name":"no featured listings and no priority","set":{"featured":0,"priority":0},"errors":{}},
+        {"name":"nothing","set":{"name":" ","price":null,"featured":null,"priority":null},"errors":{"name":"required","price":"required","featured":"required","priority":"required"}},
+        {"name":"free","set":{"price":0},"errors":{"price":"out_of_range"}},
+        {"name":"half a dinar","set":{"price":10.5},"errors":{"price":"invalid"}},
+        {"name":"text","set":{"name":5,"price":"10","featured":"3"},"errors":{"name":"invalid","price":"invalid","featured":"invalid"}},
+        {"name":"too much","set":{"price":100001,"featured":201,"priority":6},"errors":{"price":"out_of_range","featured":"out_of_range","priority":"out_of_range"}},
+        {"name":"name of one letter","set":{"name":"ا"},"errors":{"name":"too_short"}}
+      ]
+    },
+    "projects": {
+      "note": "«المشاريع السكنية الجديدة»: real_estate_projects/{id}, written only by functions/src/realEstate/projects.ts. Only a company with an accepted proof of business adds one; staff review it first. Units are the company's own listings with projectId. The company says when it delivers; nobody checked it.",
+      "link": "/real-estate/projects",
+      "stages": ["planned","building","ready"],
+      "statuses": ["pending","approved","changesRequested","rejected","paused","removed"],
+      "reviewFields": ["name","images","propertyTypes","stage","priceFrom","priceTo"],
+      "limits": {"nameMin":3,"nameMax":100,"unitsMax":100000,"maxImages":20,"maxActive":20,"savesPerHour":20},
+      "valid": {"name":"حي الياسمين","description":"مجمع سكني من شقق وفلل قريب من الخدمات","city":"طرابلس","propertyTypes":["apartment"],"stage":"building","images":["https://x.ly/a.jpg"]},
+      "cases": [
+        {"name":"smallest","set":{},"errors":{}},
+        {"name":"everything","set":{"district":"السراج","deliveryMonth":"2028-06","units":120,"priceFrom":250000,"priceTo":900000,"areaFrom":90,"areaTo":240.5,"amenities":["elevator","garden"],"location":{"lat":32.88,"lng":13.18},"contactPhone":"0912345678"},"errors":{}},
+        {"name":"nothing","set":{"name":"","description":null,"city":" ","propertyTypes":[],"stage":"","images":[]},"errors":{"name":"required","description":"required","city":"required","propertyTypes":"required","stage":"required","images":"required"}},
+        {"name":"unknown options","set":{"propertyTypes":["castle"],"stage":"sold","amenities":["lake"]},"errors":{"propertyTypes":"invalid","stage":"invalid","amenities":"invalid"}},
+        {"name":"a type twice","set":{"propertyTypes":["villa","villa"]},"errors":{"propertyTypes":"invalid"}},
+        {"name":"ready has no delivery date","set":{"stage":"ready","deliveryMonth":"2028-06"},"errors":{"deliveryMonth":"not_applicable"}},
+        {"name":"month 13","set":{"deliveryMonth":"2028-13"},"errors":{"deliveryMonth":"invalid"}},
+        {"name":"ranges upside down","set":{"priceFrom":500,"priceTo":400,"areaFrom":90,"areaTo":80},"errors":{"priceTo":"out_of_range","areaTo":"out_of_range"}},
+        {"name":"upper end alone","set":{"priceTo":400,"areaTo":80},"errors":{"priceTo":"not_applicable","areaTo":"not_applicable"}},
+        {"name":"one price","set":{"priceFrom":400,"priceTo":400},"errors":{}},
+        {"name":"half a unit","set":{"units":1.5},"errors":{"units":"invalid"}},
+        {"name":"zero units","set":{"units":0},"errors":{"units":"out_of_range"}},
+        {"name":"price is text","set":{"priceFrom":"400"},"errors":{"priceFrom":"invalid"}},
+        {"name":"short name","set":{"name":"أب"},"errors":{"name":"too_short"}},
+        {"name":"a point that is no place","set":{"location":{"lat":0,"lng":0}},"errors":{"location":"invalid"}},
+        {"name":"a photo without https","set":{"images":["http://x.ly/a.jpg"]},"errors":{"images":"invalid"}}
+      ]
+    },
     "propertyTypes": [
       {
         "id": "apartment",
@@ -1171,7 +1238,7 @@
       },
       {
         "id": "tourist",
-        "label": "عقار سياحي"
+        "label": "استراحة / سياحي"
       },
       {
         "id": "investment",
@@ -1254,6 +1321,34 @@
         "label": "مفروش"
       }
     ],
+    "infrastructure": [
+      { "id": "solar", "label": "طاقة شمسية" },
+      { "id": "water_tank", "label": "خزان مياه" },
+      { "id": "fiber", "label": "ألياف بصرية / إنترنت" },
+      { "id": "central_ac", "label": "تكييف مركزي" }
+    ],
+    "legalStatuses": [
+      { "id": "certificate", "label": "شهادة عقارية" },
+      { "id": "sharia_deed", "label": "حجة شرعية" },
+      { "id": "preliminary_contract", "label": "عقد بيع ابتدائي" },
+      { "id": "agricultural", "label": "أرض زراعية" },
+      { "id": "other", "label": "مستند آخر" }
+    ],
+    "papers": "legalStatus and papersReady are what the advertiser says; nobody checked them. Show them with that note. papersReady needs a legalStatus.",
+    "keptWhenAbsent": ["legalStatus", "papersReady", "infrastructure", "parkingCovered", "parkingCapacity", "truckEntrance", "maxGuests", "deposit"],
+    "keptWhenAbsentNote": "Apps from before these fields send an edit without them: the server keeps what is stored. null clears a field.",
+    "pricePerMeter": {
+      "note": "Written only by the server: price / area, two decimals. Sorting by it needs purpose sale, or rent with a rentPeriod.",
+      "cases": [
+        { "price": 350000, "area": 140, "expect": 2500 },
+        { "price": 1000, "area": 300, "expect": 3.33 },
+        { "price": 1, "area": 10000000, "expect": 0 }
+      ]
+    },
+    "dailyRent": {
+      "note": "Only for purpose rent with rentPeriod daily. maxGuests and deposit are optional listing fields. bookedDays holds days as YYYY-MM-DD, written only by setRealEstateBookedDays {listingId, book, free}; past days are dropped, and an edit that ends the daily rent removes them. calendarUpdatedAt is missing until the owner saved the calendar once: then say that the days are not known, not that they are free. No booking or payment in the app.",
+      "maxDaysAhead": 365
+    },
     "statuses": [
       "pending",
       "approved",
@@ -1282,7 +1377,10 @@
       "propertyType",
       "purpose",
       "rentPeriod",
-      "advertiserType"
+      "advertiserType",
+      "legalStatus",
+      "papersReady",
+      "deposit"
     ],
     "locationPrecisions": [
       "exact",
@@ -1302,6 +1400,8 @@
       "bathroomsMax": 100,
       "floorMin": -5,
       "floorMax": 100,
+      "parkingCapacityMax": 1000,
+      "maxGuestsMax": 1000,
       "maxImages": 20,
       "videoMaxSeconds": 60,
       "videoMaxBytes": 62914560
@@ -1342,7 +1442,9 @@
           "tourist",
           "investment"
         ]
-      }
+      },
+      "parkingCovered": { "required": [], "optional": ["apartment", "villa", "house", "shop", "office", "warehouse", "tourist", "investment"] },
+      "parkingCapacity": { "required": [], "optional": ["apartment", "villa", "house", "shop", "office", "warehouse", "tourist", "investment"] }
     },
     "ownerActions": {
       "pause": {
@@ -1733,9 +1835,35 @@
           "advertiserType": "required",
           "images": "required"
         }
-      }
+      },
+      { "name": "v2 fields filled", "set": {"legalStatus":"certificate","papersReady":true,"infrastructure":["solar","fiber"],"parkingCovered":true,"parkingCapacity":2,"truckEntrance":true}, "errors": {} },
+      { "name": "v2 fields empty", "set": {"legalStatus":null,"papersReady":null,"infrastructure":null,"parkingCovered":null,"parkingCapacity":null,"truckEntrance":null}, "errors": {} },
+      { "name": "papers not ready, no covered parking", "set": {"legalStatus":"sharia_deed","papersReady":false,"infrastructure":[],"parkingCovered":false,"truckEntrance":false}, "errors": {} },
+      { "name": "unknown legal status", "set": {"legalStatus":"gift"}, "errors": {"legalStatus":"invalid"} },
+      { "name": "papers ready without saying which", "set": {"papersReady":true}, "errors": {"papersReady":"not_applicable"} },
+      { "name": "papersReady is text", "set": {"legalStatus":"certificate","papersReady":"yes"}, "errors": {"papersReady":"invalid"} },
+      { "name": "unknown infrastructure", "set": {"infrastructure":["helipad"]}, "errors": {"infrastructure":"invalid"} },
+      { "name": "infrastructure twice", "set": {"infrastructure":["solar","solar"]}, "errors": {"infrastructure":"invalid"} },
+      { "name": "infrastructure is not a list", "set": {"infrastructure":"solar"}, "errors": {"infrastructure":"invalid"} },
+      { "name": "garage for no car", "set": {"parkingCapacity":0}, "errors": {"parkingCapacity":"out_of_range"} },
+      { "name": "garage too big", "set": {"parkingCapacity":1001}, "errors": {"parkingCapacity":"out_of_range"} },
+      { "name": "garage for a car and a half", "set": {"parkingCapacity":1.5}, "errors": {"parkingCapacity":"invalid"} },
+      { "name": "truck entrance is a number", "set": {"truckEntrance":1}, "errors": {"truckEntrance":"invalid"} },
+      { "name": "land has no garage but may have a truck entrance", "set": { "propertyType": "land", "parkingCovered": true, "parkingCapacity": 2, "truckEntrance": true }, "unset": ["rooms", "bathrooms"], "errors": { "parkingCovered": "not_applicable", "parkingCapacity": "not_applicable" } },
+      { "name": "daily rent with guests and deposit", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": 12, "deposit": 300.5}, "errors": {} },
+      { "name": "daily rent without them", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": null, "deposit": null}, "errors": {} },
+      { "name": "guests and deposit on a sale", "set": {"maxGuests": 4, "deposit": 100}, "errors": {"maxGuests": "not_applicable", "deposit": "not_applicable"} },
+      { "name": "guests and deposit on a monthly rent", "set": {"purpose": "rent", "rentPeriod": "monthly", "maxGuests": 4, "deposit": 100}, "errors": {"maxGuests": "not_applicable", "deposit": "not_applicable"} },
+      { "name": "nobody fits, no deposit amount", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": 0, "deposit": 0}, "errors": {"maxGuests": "out_of_range", "deposit": "out_of_range"} },
+      { "name": "too many guests, deposit too big", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": 1001, "deposit": 1000000001}, "errors": {"maxGuests": "out_of_range", "deposit": "out_of_range"} },
+      { "name": "guests and deposit are text", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": "4", "deposit": "100"}, "errors": {"maxGuests": "invalid", "deposit": "invalid"} },
+      { "name": "half a guest", "set": {"purpose": "rent", "rentPeriod": "daily", "maxGuests": 1.5}, "errors": {"maxGuests": "invalid"} }
     ],
     "editCases": [
+      { "status": "approved", "changed": ["maxGuests"], "expect": "approved" },
+      { "status": "approved", "changed": ["deposit"], "expect": "pending" },
+      { "status": "approved", "changed": ["papersReady"], "expect": "pending" },
+      { "status": "approved", "changed": ["infrastructure", "parkingCapacity", "truckEntrance"], "expect": "approved" },
       {
         "status": "approved",
         "changed": [

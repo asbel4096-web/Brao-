@@ -25,12 +25,16 @@ export function FavoriteButton({ id, favorites, className }: { id: string; favor
   );
 }
 
+/** «2,500 د.ل/م²»; null without an area. */
+export const perMeterText = (p: Property) => (p.pricePerMeter === null ? null : `${formatPrice(p.pricePerMeter)}/م²`);
+
 export function PropertyCard({ property: p, favorites, footer, priority }: {
   property: Property;
   favorites?: Favorites;
   footer?: ReactNode;
   priority?: boolean;
 }) {
+  const perMeter = perMeterText(p);
   return (
     <article className="card relative flex flex-col overflow-hidden transition hover:border-brand-300 dark:hover:border-brand-700">
       <Link href={propertyPath(p.id)} className="flex flex-1 flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
@@ -59,6 +63,7 @@ export function PropertyCard({ property: p, favorites, footer, priority }: {
           <p className="text-lg font-black text-brand-700 dark:text-brand-300">
             {formatPrice(p.price)}
             {p.periodLabel && <span className="mr-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">{p.periodLabel}</span>}
+            {perMeter && <span className="mr-2 text-xs font-bold text-slate-500 dark:text-slate-400">{perMeter}</span>}
           </p>
           <h3 className="line-clamp-2 text-sm font-bold leading-6 text-slate-900 dark:text-white">{p.title}</h3>
           <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">

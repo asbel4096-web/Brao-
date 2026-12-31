@@ -1,11 +1,11 @@
 /** The add and edit form, step by step. Same steps, rules and texts as the app's PropertyForm. Pure code. */
-import { FIELDS_BY_TYPE, LIMITS, validateProperty, type Property } from "./core";
+import { FIELDS_BY_TYPE, isDailyRent, KEPT_WHEN_ABSENT, LIMITS, validateProperty, type Property } from "./core";
 
 /** Steps with fields: kind, details, place, media. The review step comes after them. */
 export const FORM_STEPS = 4;
 const STEPS = [
   ["propertyType", "purpose", "rentPeriod", "advertiserType"],
-  ["title", "description", "price", "area", "rooms", "bathrooms", "floor", "amenities"],
+  ["title", "description", "price", "area", "rooms", "bathrooms", "floor", "amenities", ...KEPT_WHEN_ABSENT],
   ["city", "district", "location", "locationPrecision", "contactPhone"],
   ["images", "video"],
 ];
@@ -30,15 +30,17 @@ export const requiresField = (type: unknown, field: TypeField) => FIELDS_BY_TYPE
 export const takesField = (type: unknown, field: TypeField) =>
   requiresField(type, field) || FIELDS_BY_TYPE[field].optional.includes(type as string);
 
-/** Empty values are removed, and so is what the new type or purpose does not take. */
+/** Empty values and "no" are removed, and so is what the new type or purpose does not take. */
 export function setField(form: PropertyForm, field: string, value: unknown): PropertyForm {
   const fields = { ...form.fields };
-  const empty = value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+  const empty = value === null || value === undefined || value === false || value === "" || (Array.isArray(value) && value.length === 0);
   if (empty) delete fields[field];
   else fields[field] = value;
   if (field === "propertyType")
     for (const k of Object.keys(FIELDS_BY_TYPE) as TypeField[]) if (!takesField(value, k)) delete fields[k];
   if (field === "purpose" && value !== "rent") delete fields.rentPeriod;
+  if (!isDailyRent(fields.purpose, fields.rentPeriod)) delete fields.maxGuests, delete fields.deposit;
+  if (field === "legalStatus" && empty) delete fields.papersReady;
   if (field === "location" && empty) delete fields.locationPrecision;
   return { ...form, fields };
 }
@@ -51,6 +53,8 @@ export function stepOf(field: string): number {
 export function formPayload(form: PropertyForm, links: Record<string, string> = {}): Record<string, unknown> {
   const link = (u: string) => links[u] ?? u;
   return {
+    // Named even when empty: the server keeps the stored value of one that is missing.
+    ...Object.fromEntries(KEPT_WHEN_ABSENT.map((k) => [k, null])),
     ...form.fields,
     countryCode: form.countryCode,
     images: form.images.map(link),
@@ -73,6 +77,8 @@ export function formOf(p: Property, exact: { lat: number; lng: number } | null):
     propertyType: p.propertyType, purpose: p.purpose, rentPeriod: p.rentPeriod, advertiserType: p.advertiserType,
     title: p.title, description: p.description, price: p.price, area: p.area,
     rooms: p.rooms, bathrooms: p.bathrooms, floor: p.floor, amenities: [...p.amenities],
+    infrastructure: [...p.infrastructure], parkingCovered: p.parkingCovered, parkingCapacity: p.parkingCapacity, truckEntrance: p.truckEntrance,
+    legalStatus: p.legalStatus, papersReady: p.papersReady, maxGuests: p.maxGuests, deposit: p.deposit,
     city: p.city, district: p.district, contactPhone: p.contactPhone,
     location: point && { lat: point.lat, lng: point.lng },
   };

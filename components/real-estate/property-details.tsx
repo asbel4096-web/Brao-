@@ -8,17 +8,20 @@ import { SmartImage } from "@/components/listing-images/smart-image";
 import { ShareButton } from "@/components/share-button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdvertiser, useFavorites, useProperty, type Favorites } from "@/hooks/real-estate/use-real-estate";
-import { AMENITIES, isFeatured, isPropertyVisible, propertyPath, type Property } from "@/lib/real-estate/core";
+import { AMENITIES, INFRASTRUCTURE, INFRASTRUCTURE_AMENITIES, isFeatured, isPropertyVisible, propertyPath, type Property } from "@/lib/real-estate/core";
 import { SITE_URL } from "@/lib/seo";
 import { cn, formatNumber, formatPrice, timeAgo } from "@/lib/utils";
 import { AdvertiserTile, ContactBar, ReportLink } from "./contact";
 import { OwnerBar, StatusStrip } from "./owner-tools";
-import { FavoriteButton, placeOf } from "./property-card";
+import { FavoriteButton, perMeterText, placeOf } from "./property-card";
+import { StayCalendar } from "./calendar";
+import { ProjectOfListing } from "./projects";
 import { PlaceMap } from "./property-map";
 import { PropertyStaffPanel } from "./staff-tools";
 import { Loading, Message, Retry, SectionHead } from "./ui";
 
-function Gallery({ property: p, favorites }: { property: Property; favorites?: Favorites }) {
+/** `favorites` puts a heart on the photo. */
+export function Gallery({ of: p, favorites }: { of: { id: string; title: string; images: string[] }; favorites?: Favorites }) {
   const [at, setAt] = useState(0);
   const [large, setLarge] = useState(false);
   const n = p.images.length, i = Math.min(at, Math.max(0, n - 1));
@@ -70,11 +73,25 @@ function Gallery({ property: p, favorites }: { property: Property; favorites?: F
   );
 }
 
-const Block = ({ title, children }: { title: string; children: ReactNode }) => (
+export const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>
     <h2 className="mb-3 text-lg font-black text-slate-950 dark:text-white">{title}</h2>
     {children}
   </section>
+);
+
+export const Facts = ({ rows }: { rows: [string, string][] }) => (
+  <dl className="card grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2">
+    {rows.map(([k, v]) => (
+      <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-3 text-sm last:border-0 dark:border-slate-800">
+        <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
+        <dd dir="auto" className="font-bold text-slate-900 dark:text-white">{v}</dd>
+      </div>
+    ))}
+  </dl>
+);
+export const Tags = ({ all }: { all: string[] }) => (
+  <div className="flex flex-wrap gap-2">{all.map((a) => <span key={a} className="badge px-4 py-2 text-[13px]">{a}</span>)}</div>
 );
 
 function Details({ property: p, mine, reportId }: { property: Property; mine: boolean; reportId: string | null }) {
@@ -86,11 +103,21 @@ function Details({ property: p, mine, reportId }: { property: Property; mine: bo
   if (p.rooms !== null) facts.push(["عدد الغرف", String(p.rooms)]);
   if (p.bathrooms !== null) facts.push(["عدد الحمامات", String(p.bathrooms)]);
   if (p.floor !== null) facts.push(["الطابق", String(p.floor)]);
-  const amenities = p.amenities.map((a) => AMENITIES[a]).filter(Boolean);
+  if (p.maxGuests !== null) facts.push(["السعة (أشخاص)", String(p.maxGuests)]);
+  if (p.deposit !== null) facts.push(["مبلغ التأمين", formatPrice(p.deposit)]);
+  if (p.parkingCovered) facts.push(["موقف مغطى", "نعم"]);
+  if (p.parkingCapacity !== null) facts.push(["سعة الجراج (سيارات)", String(p.parkingCapacity)]);
+  if (p.truckEntrance) facts.push(["مدخل سيارات كبيرة وشاحنات", "نعم"]);
+  const papers: [string, string][] = p.legalLabel ? [["نوع المستند", p.legalLabel]] : [];
+  if (p.papersReady) papers.push(["الحالة", "أوراق جاهزة"]);
+  const inGroup = (a: string) => INFRASTRUCTURE_AMENITIES.includes(a);
+  const amenities = p.amenities.filter((a) => !inGroup(a)).map((a) => AMENITIES[a]).filter(Boolean);
+  const infrastructure = [...p.amenities.filter(inGroup).map((a) => AMENITIES[a]), ...p.infrastructure.map((i) => INFRASTRUCTURE[i])].filter(Boolean);
+  const perMeter = perMeterText(p);
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-7">
-        <Gallery property={p} favorites={mine ? undefined : favorites} />
+        <Gallery of={p} favorites={mine ? undefined : favorites} />
         {(mine || !visible) && <StatusStrip property={p} />}
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +125,9 @@ function Details({ property: p, mine, reportId }: { property: Property; mine: bo
             {p.periodLabel && <span className="text-sm font-bold text-slate-500">{p.periodLabel}</span>}
             <span className="badge">{p.purposeLabel}</span>
             {isFeatured(p, Date.now()) && <span className="badge-action">مميز</span>}
+            {p.papersReady && <span className="badge">أوراق جاهزة</span>}
           </div>
+          {perMeter && <p className="mt-1 text-sm font-bold text-slate-500 dark:text-slate-400">{perMeter}</p>}
           <h1 className="mt-2 text-xl font-black leading-9 text-slate-950 dark:text-white sm:text-2xl">{p.title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1"><MapPin size={15} /> {placeOf(p)}</span>
@@ -111,20 +140,22 @@ function Details({ property: p, mine, reportId }: { property: Property; mine: bo
           </Block>
         )}
         <Block title="تفاصيل العقار">
-          <dl className="card grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2">
-            {facts.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-3 text-sm last:border-0 dark:border-slate-800">
-                <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                <dd dir="auto" className="font-bold text-slate-900 dark:text-white">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <Facts rows={facts} />
         </Block>
-        {amenities.length > 0 && (
-          <Block title="المميزات">
-            <div className="flex flex-wrap gap-2">{amenities.map((a) => <span key={a} className="badge px-4 py-2 text-[13px]">{a}</span>)}</div>
+        {papers.length > 0 && (
+          <Block title="أوراق العقار">
+            <Facts rows={papers} />
+            <p className="mt-2 text-xs text-slate-500">حسب إفادة المعلن، ولم نتحقق منها. اطلب الأصل قبل أي دفع.</p>
           </Block>
         )}
+        {p.daily && <Block title="الأيام المتاحة"><StayCalendar property={p} mine={mine} /></Block>}
+        {p.projectId && <ProjectOfListing id={p.projectId} />}
+        {amenities.length > 0 && (
+          <Block title="المميزات">
+            <Tags all={amenities} />
+          </Block>
+        )}
+        {infrastructure.length > 0 && <Block title="الكهرباء والمياه والتكييف والإنترنت"><Tags all={infrastructure} /></Block>}
         <Block title="الوصف">
           <p className="whitespace-pre-line break-words text-[15px] leading-8 text-slate-700 dark:text-slate-200">{p.description}</p>
         </Block>
