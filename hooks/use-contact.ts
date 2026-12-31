@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { clarityEvent } from "@/lib/clarity/event";
+import { contactEvent } from "@/lib/clarity/policy";
 import { loadContact } from "@/lib/contact";
 import { tapResult, type Contact, type ContactKind, type PublicNumbers } from "@/lib/contact-core";
 
@@ -21,6 +23,9 @@ export function useOpenContact() {
       return;
     }
     onOpen?.();
+    // الزر ليس رابطاً، فلا يراه مستمع النقر في recorder.ts.
+    const event = contactEvent(result.href);
+    if (event) clarityEvent(event);
     // Not window.open: browsers block a new window that opens after a wait.
     window.location.assign(result.href);
   }, [toast]);

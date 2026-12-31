@@ -332,7 +332,7 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
               </div>
             </div>
             <div className="shrink-0 text-left">
-              <div className="text-2xl font-black text-[#2563EB]">
+              <div className="text-2xl font-black text-[#2563EB]" data-clarity-unmask="true">
                 {formatPrice(listing.price)}
               </div>
               {(listing as any).negotiable === true && (

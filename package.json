@@ -32,6 +32,7 @@
     "test:real-estate": "tsc -p tsconfig.realestate-unit.json && node --test .realestate-unit-build/tests/real-estate/",
     "test:electronics": "tsc -p tsconfig.electronics-unit.json && node --test .electronics-unit-build/tests/electronics/",
     "test:whatsapp": "tsc -p tsconfig.whatsapp-unit.json && node --test .whatsapp-unit-build/tests/whatsapp/",
+    "test:clarity": "tsc -p tsconfig.clarity-unit.json && node --test .clarity-unit-build/tests/clarity/",
     "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/",
     "test:seo": "tsc -p tsconfig.seo-unit.json && node --test .seo-unit-build/tests/seo/",
     "test:contact": "tsc -p tsconfig.contact-unit.json && node --test .contact-unit-build/tests/contact/",

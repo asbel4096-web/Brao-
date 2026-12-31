@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { clarityEvent } from "@/lib/clarity/event";
 import type { Listing } from "@/lib/types";
 
 function cacheKey(userId: string | undefined, listingId: string) {
@@ -276,7 +277,7 @@ export function useFollowTraderState(traderId: string) {
 
     // 2026-11-21 (المرحلة 0): وثيقتا العلاقة فقط. العدّادان followersCount/followingCount
     // يحرّكهما الخادم (onFollowerWritten)، والقواعد تمنع العميل منهما — كالتطبيق.
-    await runTransaction(db, async (tx) => {
+    const followed = await runTransaction(db, async (tx) => {
       const existing = await tx.get(followingRef);
       if (existing.exists()) {
         tx.delete(followingRef);
@@ -299,7 +300,9 @@ export function useFollowTraderState(traderId: string) {
           createdAt: serverTimestamp(),
         });
       }
+      return !existing.exists();
     });
+    if (followed) clarityEvent("dealer_followed");
   }, [
     profile?.businessName,
     profile?.name,

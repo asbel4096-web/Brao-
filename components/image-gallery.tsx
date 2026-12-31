@@ -165,6 +165,7 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
       <div className="space-y-3">
         {/* الصورة الرئيسية مع scroll-snap للسحب الأصلي */}
         <div
+          data-gallery
           className="
             group relative w-full overflow-hidden
             rounded-3xl border border-slate-200/70 bg-slate-100
@@ -182,7 +183,7 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
               [scroll-behavior:smooth]
             "
             role="region"
-            aria-label={alt}
+            aria-label="صور الإعلان"
           >
             {items.map((item, i) => {
               if (item.kind === "video") {
@@ -199,7 +200,7 @@ export function ImageGallery({ images, alt, video, onView }: Props) {
                       playsInline
                       preload="none"
                       className="h-full w-full object-contain"
-                      aria-label={`${alt} - فيديو`}
+                      aria-label="فيديو الإعلان"
                     />
                   </div>
                 );

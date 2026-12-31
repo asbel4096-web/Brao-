@@ -12,6 +12,7 @@ import {
   Shield,
   Megaphone,
   MessageCircle,
+  MousePointerClick,
   FileText,
   Sparkles,
   Tag,
@@ -83,6 +84,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin", label: "اللوحة", Icon: LayoutDashboard },
       { href: "/admin/today", label: "اليوم", Icon: Sun },
       { href: "/admin/bratsho-analytics", label: "تحليلات براتشو", Icon: Radio, permission: "analytics.view" },
+      { href: "/admin/user-behavior", label: "سلوك المستخدمين", Icon: MousePointerClick, permission: "analytics.view" },
       {
         href: "/admin/notifications",
         label: "إشعارات الإدارة",
