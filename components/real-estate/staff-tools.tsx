@@ -23,19 +23,21 @@ const DECISIONS: Record<ReviewDecision, { label: string; done: string; className
 };
 
 /** Nobody reviews what they published, except the super admin. */
-function useCanReview(ownerId: string) {
+export function useCanReview(ownerId: string) {
   const { user } = useAuth();
   const { can, isSuperAdmin } = useAdminRole();
   return can("listings.approve") && (user?.uid !== ownerId || isSuperAdmin);
 }
 
-type Why = { reasonCode: string; note: string };
-function ReasonSheet({ title, decision, busy, onClose, onSend }: {
+export type Why = { reasonCode: string; note: string };
+export function ReasonSheet({ title, decision, busy, onClose, onSend, owner = "المالك" }: {
   title: string;
   decision: ReviewDecision | null;
   busy: boolean;
   onClose: () => void;
   onSend: (w: Why) => void;
+  /** Who gets the text. */
+  owner?: string;
 }) {
   const [reasonCode, setCode] = useState("");
   const [note, setNote] = useState("");
@@ -50,7 +52,7 @@ function ReasonSheet({ title, decision, busy, onClose, onSend }: {
           </div>
         )}
         <label className="block">
-          <span className="label">{withReasons ? "توضيح يصل إلى المالك (اختياري)" : "التعديل المطلوب من المالك"}</span>
+          <span className="label">{withReasons ? `توضيح يصل إلى ${owner} (اختياري)` : `التعديل المطلوب من ${owner}`}</span>
           <textarea className="input" rows={4} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
         <button type="button" className="btn-primary w-full" disabled={!!problem || busy} onClick={() => onSend({ reasonCode, note: note.trim() })}>
@@ -61,8 +63,8 @@ function ReasonSheet({ title, decision, busy, onClose, onSend }: {
   );
 }
 
-const box = "rounded-3xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-900/20";
-const Head = () => (
+export const staffBox = "rounded-3xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-900/20";
+export const StaffHead = () => (
   <p className="mb-3 flex items-center gap-2 text-sm font-black text-brand-800 dark:text-brand-200"><ShieldCheck size={17} /> إجراءات الإدارة</p>
 );
 
@@ -117,8 +119,8 @@ export function PropertyStaffPanel({ property: p, reportId, onDone }: { property
   };
 
   return (
-    <section className={onDone ? "border-t border-slate-100 p-3 dark:border-slate-800" : box}>
-      {!onDone && <Head />}
+    <section className={onDone ? "border-t border-slate-100 p-3 dark:border-slate-800" : staffBox}>
+      {!onDone && <StaffHead />}
       <div className="flex flex-wrap gap-2">
         {decisions.map((d) => (
           <button key={d} type="button" disabled={busy} onClick={() => decide(d)} className={cn(DECISIONS[d].className, "px-4 py-2.5")}>
@@ -163,8 +165,8 @@ export function AgentStaffPanel({ card, reportId }: { card: PropertyAgent; repor
     if (await confirm({ title: "إظهار البطاقة؟", message: "تعود بطاقة المعلن ظاهرة للزوار.", confirmLabel: "إظهار" })) await send(false);
   };
   return (
-    <section className={box}>
-      <Head />
+    <section className={staffBox}>
+      <StaffHead />
       <button type="button" className="btn-secondary px-4 py-2.5" disabled={busy} onClick={toggle}>
         {card.staffHidden ? <><Eye size={16} /> إظهار بطاقة المعلن</> : <><EyeOff size={16} /> إخفاء بطاقة المعلن</>}
       </button>

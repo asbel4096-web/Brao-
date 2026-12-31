@@ -1,8 +1,13 @@
 /** What a list or the map shows, as written in its link. Same rules as the app's PropertyQuery. Pure code. */
 import { normalizeForMatch } from "../parts-finder/match";
-import { ADVERTISER_TYPES, AMENITIES, FIELDS_BY_TYPE, LIMITS, PROPERTY_TYPES, PURPOSES, RENT_PERIODS, type Property } from "./core";
+import { parseDay } from "./calendar";
+import {
+  ADVERTISER_TYPES, AMENITIES, FIELDS_BY_TYPE, INFRASTRUCTURE, isDailyRent, LEGAL_STATUSES, LIMITS, offers, PROPERTY_TYPES, PURPOSES, RENT_PERIODS,
+  type Property,
+} from "./core";
+import { parseZone, zoneContains, zoneText, type Zone } from "./zone";
 
-export const SORTS = { newest: "الأحدث", cheapest: "الأقل سعراً" } as const;
+export const SORTS = { newest: "الأحدث", cheapest: "الأقل سعرًا", cheapestPerMeter: "الأقل سعرًا للمتر" } as const;
 export type PropertySort = keyof typeof SORTS;
 
 export interface PropertyQuery {
@@ -19,15 +24,36 @@ export interface PropertyQuery {
   /** The fewest rooms wanted. */
   rooms: number | null;
   amenities: string[];
+  infrastructure: string[];
+  /** A document the listing must have. */
+  legal: string | null;
+  papers: boolean;
+  covered: boolean;
+  /** The fewest cars its garage takes. */
+  garage: number | null;
+  truck: boolean;
+  /** The people who come; only for daily rent, like the days. */
+  guests: number | null;
+  /** First and last day of a stay, both or none. */
+  from: string | null;
+  to: string | null;
+  /** A listing without a place on the map is never in it. */
+  zone: Zone | null;
   sort: PropertySort;
 }
 export type QueryParams = Record<string, string>;
 
 const has = (o: object, k: string | undefined): k is string => k !== undefined && Object.prototype.hasOwnProperty.call(o, k);
 
-/** Without a type any listing may have rooms. */
-export const typeHasRooms = (type: string | null) =>
-  type === null || FIELDS_BY_TYPE.rooms.required.includes(type) || FIELDS_BY_TYPE.rooms.optional.includes(type);
+/** May listings of this type have the field? Without a type any may. */
+export const typeTakes = (field: keyof typeof FIELDS_BY_TYPE, type: string | null) =>
+  type === null || FIELDS_BY_TYPE[field].required.includes(type) || FIELDS_BY_TYPE[field].optional.includes(type);
+
+/** A sale price and a rent, or a day's rent and a year's, are not compared by the metre. */
+const comparesPerMeter = (purpose: string | null, period: string | null) => purpose === "sale" || (purpose === "rent" && period !== null);
+/** The orders this query may have. */
+export const sortsOf = (q: PropertyQuery): PropertySort[] =>
+  (Object.keys(SORTS) as PropertySort[]).filter((s) => s !== "cheapestPerMeter" || comparesPerMeter(q.purpose, q.period));
 
 /** From a link; unknown values are ignored. */
 export function parseQuery(p: Partial<QueryParams>): PropertyQuery {
@@ -47,11 +73,18 @@ export function parseQuery(p: Partial<QueryParams>): PropertyQuery {
   const purpose = known("purpose", PURPOSES), type = known("type", PROPERTY_TYPES);
   const [priceMin, priceMax] = range("price", LIMITS.priceMax);
   const [areaMin, areaMax] = range("area", LIMITS.areaMax);
-  const wanted = (p.amenities ?? "").split(",");
+  const several = (key: string, options: object) => {
+    const wanted = (p[key] ?? "").split(",");
+    return Object.keys(options).filter((o) => wanted.includes(o));
+  };
+  const period = purpose === "rent" ? known("period", RENT_PERIODS) : null, daily = isDailyRent(purpose, period);
+  const day = (key: string) => (daily && parseDay(p[key]) ? p[key]! : null);
+  const stay = [day("from") ?? day("to"), day("to") ?? day("from")].sort();
+  const sort = (known("sort", SORTS) as PropertySort | null) ?? "newest";
   return {
     purpose,
     type,
-    period: purpose === "rent" ? known("period", RENT_PERIODS) : null,
+    period,
     city: words("city", LIMITS.cityMax),
     text: words("text", LIMITS.titleMax),
     advertiser: known("advertiser", ADVERTISER_TYPES),
@@ -59,20 +92,33 @@ export function parseQuery(p: Partial<QueryParams>): PropertyQuery {
     priceMax,
     areaMin,
     areaMax,
-    rooms: typeHasRooms(type) ? whole("rooms", LIMITS.roomsMax) : null,
-    amenities: Object.keys(AMENITIES).filter((a) => wanted.includes(a)),
-    sort: (known("sort", SORTS) as PropertySort | null) ?? "newest",
+    rooms: typeTakes("rooms", type) ? whole("rooms", LIMITS.roomsMax) : null,
+    amenities: several("amenities", AMENITIES),
+    infrastructure: several("infrastructure", INFRASTRUCTURE),
+    legal: known("legal", LEGAL_STATUSES),
+    papers: p.papers === "1",
+    covered: p.covered === "1" && typeTakes("parkingCovered", type),
+    garage: typeTakes("parkingCapacity", type) ? whole("garage", LIMITS.parkingCapacityMax) : null,
+    truck: p.truck === "1",
+    guests: daily ? whole("guests", LIMITS.maxGuestsMax) : null,
+    from: stay[0],
+    to: stay[1],
+    zone: parseZone(p.zone),
+    sort: sort === "cheapestPerMeter" && !comparesPerMeter(purpose, period) ? "newest" : sort,
   };
 }
 
 const PARAMS = [
-  "purpose", "type", "period", "city", "text", "advertiser", "priceMin", "priceMax", "areaMin", "areaMax", "rooms",
+  "purpose", "type", "period", "city", "text", "advertiser", "priceMin", "priceMax", "areaMin", "areaMax", "rooms", "legal", "garage", "guests", "from", "to",
 ] as const;
 
 export function queryParams(q: PropertyQuery): QueryParams {
   const out: QueryParams = {};
   for (const k of PARAMS) if (q[k] !== null) out[k] = String(q[k]);
   if (q.amenities.length) out.amenities = q.amenities.join(",");
+  if (q.infrastructure.length) out.infrastructure = q.infrastructure.join(",");
+  for (const k of ["papers", "covered", "truck"] as const) if (q[k]) out[k] = "1";
+  if (q.zone) out.zone = zoneText(q.zone);
   if (q.sort !== "newest") out.sort = q.sort;
   return out;
 }
@@ -123,7 +169,17 @@ export function matches(q: PropertyQuery, p: Property): boolean {
     !within(p.price, q.priceMin, q.priceMax) ||
     !within(p.area, q.areaMin, q.areaMax) ||
     (q.rooms !== null && (p.rooms ?? 0) < q.rooms) ||
-    !q.amenities.every((a) => p.amenities.includes(a))
+    !q.amenities.every((a) => offers(p, a)) ||
+    !q.infrastructure.every((i) => p.infrastructure.includes(i)) ||
+    (q.legal && p.legalStatus !== q.legal) ||
+    (q.papers && !p.papersReady) ||
+    (q.covered && !p.parkingCovered) ||
+    (q.garage !== null && (p.parkingCapacity ?? 0) < q.garage) ||
+    (q.truck && !p.truckEntrance) ||
+    (q.zone && (!p.location || !zoneContains(q.zone, p.location.lat, p.location.lng))) ||
+    (q.guests !== null && (p.maxGuests ?? 0) < q.guests) ||
+    // A calendar the owner never filled hides nothing: the listing's page says to ask.
+    (q.from !== null && p.bookedDays.some((d) => d >= q.from! && d <= q.to!))
   ) return false;
   if (!q.text) return true;
   const hay = normalizeForMatch(`${p.title} ${p.city} ${p.district} ${p.description}`);
@@ -144,5 +200,15 @@ export function filterLabels(q: PropertyQuery, currency: string): { key: string;
   add(q.rooms, "rooms", () => `غرف: ${q.rooms} أو أكثر`);
   add(q.advertiser, "advertiser", () => ADVERTISER_TYPES[q.advertiser!]);
   add(q.amenities.length, "amenities", () => q.amenities.map((a) => AMENITIES[a]).join("، "));
+  add(q.infrastructure.length, "infrastructure", () => q.infrastructure.map((i) => INFRASTRUCTURE[i]).join("، "));
+  add(q.legal, "legal", () => LEGAL_STATUSES[q.legal!]);
+  add(q.papers, "papers", () => "أوراق جاهزة");
+  add(q.covered, "covered", () => "موقف مغطى");
+  add(q.garage, "garage", () => `جراج: ${q.garage} أو أكثر`);
+  add(q.truck, "truck", () => "مدخل شاحنات");
+  add(q.guests, "guests", () => `أشخاص: ${q.guests} أو أكثر`);
+  const short = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
+  add(q.from, "stay", () => (q.from === q.to ? short(q.from!) : `من ${short(q.from!)} إلى ${short(q.to!)}`), ["from", "to"]);
+  add(q.zone, "zone", () => (q.zone!.km === null ? "منطقة مرسومة على الخريطة" : `دائرة نصف قطرها ${q.zone!.km} كم`));
   return out;
 }

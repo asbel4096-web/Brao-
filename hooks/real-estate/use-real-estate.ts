@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
 import {
-  readAccount, setFavorite, watchAgent, watchBusiness, watchFavorites, watchProperty, type Cursor, type PropertyPage, type PublicAccount,
+  readAccount, setFavorite, watchAgent, watchBusiness, watchFavorites, watchProperty, type Cursor, type Page, type PublicAccount,
 } from "@/lib/real-estate/client";
 import { isPropertyVisible, type Property, type PropertyAgent, type PropertyBusiness } from "@/lib/real-estate/core";
 
@@ -20,8 +20,8 @@ export function useRealEstateOpen(): boolean | null {
 /** Pages read in one go while none has a listing to show; then the person decides whether to go on. */
 const SCAN_PAGES = 5;
 
-export interface Feed {
-  items: Property[];
+export interface Feed<T = Property> {
+  items: T[];
   loading: boolean;
   failed: boolean;
   hasMore: boolean;
@@ -31,14 +31,18 @@ export interface Feed {
   refresh: () => void;
 }
 
+const visible = (p: Property) => isPropertyVisible(p.status, p.expiresAt, Date.now());
+/** Listings; without `keep` those everybody may see. */
+export const useFeed = (key: string, fetch: ((cursor: Cursor) => Promise<Page<Property>>) | null, keep = visible) => useList(key, fetch, keep);
+
 /** A paged list. `key` names the list: a new key starts it over. `fetch` null waits. */
-export function useFeed(
+export function useList<T extends { id: string }>(
   key: string,
-  fetch: ((cursor: Cursor) => Promise<PropertyPage>) | null,
-  keep: (p: Property) => boolean = (p) => isPropertyVisible(p.status, p.expiresAt, Date.now()),
-): Feed {
-  const [state, setState] = useState({ items: [] as Property[], loading: true, failed: false, hasMore: true, paused: false });
-  const now = useRef({ fetch, keep, cursor: null as Cursor, items: [] as Property[], run: 0, busy: false });
+  fetch: ((cursor: Cursor) => Promise<Page<T>>) | null,
+  keep: (x: T) => boolean = () => true,
+): Feed<T> {
+  const [state, setState] = useState({ items: [] as T[], loading: true, failed: false, hasMore: true, paused: false });
+  const now = useRef({ fetch, keep, cursor: null as Cursor, items: [] as T[], run: 0, busy: false });
   now.current.fetch = fetch;
   now.current.keep = keep;
 
@@ -51,8 +55,8 @@ export function useFeed(
     try {
       const before = restart ? [] : c.items;
       const seen = new Set(before.map((p) => p.id));
-      const fresh: Property[] = [];
-      let cursor = restart ? null : c.cursor, page: PropertyPage, pages = 0;
+      const fresh: T[] = [];
+      let cursor = restart ? null : c.cursor, page: Page<T>, pages = 0;
       do {
         page = await c.fetch(cursor);
         if (run !== c.run) return;
@@ -85,18 +89,25 @@ export function useFeed(
   return { ...state, loadMore, refresh };
 }
 
-type Loaded<T> = { value: T | null; loading: boolean; failed: boolean };
+export type Loaded<T> = { value: T | null; loading: boolean; failed: boolean };
 
-export function useProperty(id: string): Loaded<Property> {
+type Watch<T> = (cb: (v: T | null) => void, onErr: () => void) => () => void;
+/** Something read as it changes. `key` names it: a new key starts over. `watch` null waits, and so does a signed-out reader. */
+export function useWatch<T>(key: string, watch: Watch<T> | null): Loaded<T> {
   const { user } = useAuth();
-  const [s, set] = useState<Loaded<Property>>({ value: null, loading: true, failed: false });
+  const [s, set] = useState<Loaded<T>>({ value: null, loading: true, failed: false });
+  const now = useRef(watch);
+  now.current = watch;
+  const ready = watch !== null;
   useEffect(() => {
     set({ value: null, loading: true, failed: false });
-    if (!user || !id) return;
-    return watchProperty(id, (value) => set({ value, loading: false, failed: false }), () => set((x) => ({ ...x, loading: false, failed: true })));
-  }, [id, user]);
+    if (!user || !ready) return;
+    return now.current!((value) => set({ value, loading: false, failed: false }), () => set((x) => ({ ...x, loading: false, failed: true })));
+  }, [key, user, ready]);
   return s;
 }
+
+export const useProperty = (id: string) => useWatch<Property>(`property:${id}`, id ? (cb, err) => watchProperty(id, cb, err) : null);
 
 /** The proof of business of this account; value null: none was sent. */
 export function useMyBusiness(): Loaded<PropertyBusiness> {

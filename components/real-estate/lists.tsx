@@ -3,14 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2, FileX, Heart, Pencil } from "lucide-react";
+import { Building2, ClipboardList, FileX, Heart, Pencil } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdvertiser, useFavorites, useFeed } from "@/hooks/real-estate/use-real-estate";
 import { fetchByAdvertiser, fetchByStatus, fetchMine, readProperty } from "@/lib/real-estate/client";
-import { agentPath, isListedForOwner, isPropertyVisible, type Property } from "@/lib/real-estate/core";
+import { agentPath, isListedForOwner, officePath, isPropertyVisible, type Property } from "@/lib/real-estate/core";
+import { PROJECTS_PATH } from "@/lib/real-estate/projects";
+import { REQUESTS_PATH } from "@/lib/real-estate/requests";
 import { SITE_URL } from "@/lib/seo";
 import { BusinessQueue } from "./business-review";
+import { PackageTile } from "./package-use";
+import { CompanyProjects, ProjectQueue } from "./projects";
 import { AdvertiserTile, Avatar, ContactBar, ReportLink } from "./contact";
 import { OwnerBar, STATUS_LABELS, StatusStrip } from "./owner-tools";
 import { FavoriteButton, PropertyCard } from "./property-card";
@@ -32,9 +36,14 @@ export function MyProperties() {
   return (
     <>
       <SectionHead title="إعلاناتي العقارية" />
-      <div className="mb-6 max-w-md">
+      <div className="mb-4 max-w-md space-y-2">
         <AdvertiserTile uid={uid} advertiser={advertiser} line="صفحتك كما يراها المهتمون" />
+        <PackageTile uid={uid} />
       </div>
+      <nav aria-label="أقسامك" className="mb-6 flex flex-wrap gap-2">
+        <Link href={PROJECTS_PATH} className="btn-secondary"><Building2 size={16} /> المشاريع السكنية</Link>
+        <Link href={REQUESTS_PATH} className="btn-secondary"><ClipboardList size={16} /> طلبات العقارات</Link>
+      </nav>
       <FeedGrid feed={shown}
         empty={<Message icon={Building2} text="لم تضف أي عقار بعد" action={<Link href="/real-estate/add" className="btn-action">أضف عقارك</Link>} />}
         card={(p) => (
@@ -117,6 +126,7 @@ export function AdvertiserPage({ uid }: { uid: string }) {
               <h2 className="break-words text-xl font-black">{advertiser.name}</h2>
               <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-brand-100">
                 {card?.typeLabel && <span className="rounded-full bg-action-600 px-3 py-1 text-xs font-black text-white">{card.typeLabel}</span>}
+                {card?.packageUntil && card.packageUntil > Date.now() ? <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-black text-white">مميز</span> : null}
                 {card?.city}
               </p>
             </div>
@@ -140,26 +150,27 @@ export function AdvertiserPage({ uid }: { uid: string }) {
             <ContactBar ownerId={uid} advertiser={advertiser} phone={card?.phone ?? null} />
           )}
           <div className="flex items-center justify-center gap-1">
-          <ShareButton title={advertiser.name} text={advertiser.name} url={`${SITE_URL}${agentPath(uid)}`} />
+          <ShareButton title={advertiser.name} text={advertiser.name} url={`${SITE_URL}${card?.handle ? officePath(card.handle) : agentPath(uid)}`} />
           {/* A card is what a visitor reports here; without one there are only the account and the listings. */}
           {card && !mine && <ReportLink label="الإبلاغ عن بطاقة المعلن" targetUserId={uid} />}
           </div>
         </div>
       </div>
+      <CompanyProjects uid={uid} />
       <h2 className="mb-3 text-lg font-black text-slate-950 dark:text-white">عقارات المعلن</h2>
       <FeedGrid feed={feed} favorites={mine ? undefined : favorites} empty={<Message icon={Building2} text="لا توجد عقارات منشورة هنا حالياً" />} />
     </>
   );
 }
 
-const BUSINESS_TAB = "business";
-const REVIEW_TABS = { ...STATUS_LABELS, [BUSINESS_TAB]: "مستندات المكاتب والشركات" };
+const BUSINESS_TAB = "business", PROJECTS_TAB = "projects";
+const REVIEW_TABS = { ...STATUS_LABELS, [PROJECTS_TAB]: "المشاريع السكنية", [BUSINESS_TAB]: "مستندات المكاتب والشركات" };
 /** The review queue, oldest first. The decision is taken on the card or on the listing's page. */
 export function ReviewQueue({ business = false }: { business?: boolean }) {
   const { user } = useAuth();
   const [status, setStatus] = useState(business ? BUSINESS_TAB : "pending");
-  const documents = status === BUSINESS_TAB;
-  const feed = useFeed(`review:${status}`, user && !documents ? (c) => fetchByStatus(status, c) : null,
+  const own = status === BUSINESS_TAB || status === PROJECTS_TAB; // these read their own lists
+  const feed = useFeed(`review:${status}`, user && !own ? (c) => fetchByStatus(status, c) : null,
     (p) => p.status === status && (status !== "removed" || p.removedBy === "staff"));
   return (
     <div className="space-y-5" dir="rtl">
@@ -168,10 +179,10 @@ export function ReviewQueue({ business = false }: { business?: boolean }) {
           <h1 className="text-xl font-black text-slate-900 dark:text-white">مراجعة العقارات</h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">الأقدم أولاً. افتح الإعلان لترى التفاصيل قبل القرار.</p>
         </div>
-        {!documents && <Retry onClick={feed.refresh} label="تحديث" />}
+        {!own && <Retry onClick={feed.refresh} label="تحديث" />}
       </div>
       <Chips options={REVIEW_TABS} value={status} onChange={(v) => v && setStatus(v)} />
-      {documents ? <BusinessQueue /> : <FeedGrid feed={feed} empty={<Message icon={Building2} text={status === "pending" ? "لا توجد عقارات تنتظر المراجعة" : "لا توجد عقارات هنا"} />}
+      {status === BUSINESS_TAB ? <BusinessQueue /> : status === PROJECTS_TAB ? <ProjectQueue /> : <FeedGrid feed={feed} empty={<Message icon={Building2} text={status === "pending" ? "لا توجد عقارات تنتظر المراجعة" : "لا توجد عقارات هنا"} />}
         card={(p) => (
           <PropertyCard key={p.id} property={p} footer={(
             <>
