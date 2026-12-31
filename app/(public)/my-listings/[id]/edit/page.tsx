@@ -7,6 +7,7 @@ import {
   deleteField, doc, getDoc, serverTimestamp, updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { loadOwnContact } from "@/lib/contact";
 import {
   EditPhotos, commitPhotos, photosFromUrls, type EditPhoto,
 } from "@/components/listing-images/edit-photos";
@@ -70,12 +71,14 @@ export default function EditListingPage() {
           setLoading(false);
           return;
         }
+        // A number that could not be read stops here: an empty field would be saved over it.
+        const numbers = await loadOwnContact("listing", snap.id, data);
         setWasPlates(isPlatesCategory(resolveCategoryName(String(data?.category ?? ""))));
         setOrigCategory(String(data?.category ?? ""));
         const loaded = photosFromUrls(data.images);
         setPhotos(loaded);
         setOrigImages(loaded.map((p) => p.url!));
-        setForm(data);
+        setForm({ ...data, ...numbers });
         setLoading(false);
       } catch (err: any) {
         setError(err?.message || "تعذّر تحميل الإعلان.");

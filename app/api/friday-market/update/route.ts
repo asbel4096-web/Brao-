@@ -1,3 +1,4 @@
+import { CONTACT_COLLECTIONS } from "@/lib/contact-core";
 import { NextResponse } from "next/server";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import {
@@ -95,7 +96,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    await ref.set(
+    const batch = fs.batch();
+    batch.set(
+      ref,
       {
         title,
         price,
@@ -106,6 +109,10 @@ export async function POST(request: Request) {
       },
       { merge: true }
     );
+    batch.set(fs.collection(CONTACT_COLLECTIONS.friday).doc(ref.id), {
+      ownerId: uid, phone, whatsapp, updatedAt: FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
   } catch (e: any) {
     return jsonError(e?.message || "تعذّر حفظ التعديل", 500);
   }

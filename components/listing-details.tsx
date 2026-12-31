@@ -26,7 +26,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import {
   formatPrice,
-  normalizeLibyanPhone,
   buildChatId,
   getTraderDisplayName,
 } from "@/lib/utils";
@@ -58,6 +57,9 @@ import type { Listing, UserProfile } from "@/lib/types";
 import { recordRecentlyViewed } from "@/lib/recently-viewed";
 import { forViewer, type PublicListing } from "@/lib/public-listing";
 import { loginHref } from "@/hooks/use-contact-locked";
+import { useContact } from "@/hooks/use-contact";
+import { whatsappHref } from "@/lib/contact-core";
+import { ContactButton } from "@/components/contact-button";
 
 /**
  * The listing page. `initial` is the public part of an approved listing, read by the server so the page
@@ -73,6 +75,8 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
   const [live, setListing] = useState<Listing | null>(initial);
   const signedIn = !!user;
   const listing = useMemo(() => (live ? forViewer(live, signedIn) : null), [live, signedIn]);
+  // Read once the live document is here, so an item without a contact document falls back to its own numbers.
+  const contact = useContact("listing", live && live !== initial ? id : undefined, { phone: live?.phone, whatsapp: live?.whatsapp });
   const [seller, setSeller] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(!initial);
   const [missing, setMissing] = useState(false);
@@ -219,7 +223,8 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
     );
   }
 
-  const wa = normalizeLibyanPhone(listing.whatsapp || listing.phone || "");
+  /** Known to have no WhatsApp number: chat takes its place. */
+  const noWhatsapp = !!contact && !whatsappHref(contact);
   const isSponsored =
     listing.featured ||
     (listing as any).vipUntil > Date.now() ||
@@ -549,16 +554,19 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
             >
               <Phone size={18} /> سجّل الدخول لعرض الرقم والمراسلة
             </Link>
-          ) : wa ? (
-            <a
-              href={`https://wa.me/${wa}`}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => trackContact("listing_whatsapp_click", listing.id, listing.category)}
+          ) : !noWhatsapp ? (
+            <ContactButton
+              kind="listing"
+              id={listing.id}
+              numbers={listing}
+              contact={contact}
+              channel="whatsapp"
+              path={`/listings/${listing.id}`}
+              onOpen={() => trackContact("listing_whatsapp_click", listing.id, listing.category)}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#22C55E] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
             >
               <MessageCircle size={18} /> واتساب
-            </a>
+            </ContactButton>
           ) : chatEnabled ? (
             <button
               type="button"
@@ -570,13 +578,18 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
             </button>
           ) : null}
 
-          {user && <a
-            href={listing.phone ? `tel:${listing.phone}` : "#"}
-            onClick={() => listing.phone && trackContact("listing_contact_click", listing.id, listing.category)}
+          {user && <ContactButton
+            kind="listing"
+            id={listing.id}
+            numbers={listing}
+            contact={contact}
+            channel="phone"
+            path={`/listings/${listing.id}`}
+            onOpen={() => trackContact("listing_contact_click", listing.id, listing.category)}
             className="flex flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
           >
             <Phone size={18} /> اتصال
-          </a>}
+          </ContactButton>}
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { trackServiceContact } from "@/lib/analytics/track";
 import { Navigation, Truck } from "lucide-react";
+import { useOpenContact } from "@/hooks/use-contact";
+import type { PublicNumbers } from "@/lib/contact-core";
 
 /**
  * خريطة Leaflet حقيقية للساحبات.
@@ -31,10 +33,8 @@ interface TowPoint {
   name: string;
   city?: string;
   available?: boolean;
-  /** رقم هاتف بصيغة دولية أو محلية (E.164 preferred). */
-  phone?: string;
-  /** رقم واتساب مُطبَّع (digits فقط، يبدأ بـ218). */
-  whatsapp?: string;
+  /** أرقام الإعلان العام: احتياط فقط، والرقم يُقرأ عند الضغط (use-contact). */
+  numbers: PublicNumbers;
 }
 
 interface Props {
@@ -81,6 +81,12 @@ export function TowTrucksMiniMap({
     favoriteIdsRef.current = favoriteIds;
     onToggleRef.current = onToggleFavorite;
   }, [favoriteIds, onToggleFavorite]);
+
+  const openContact = useOpenContact();
+  const contactRef = useRef({ points, openContact });
+  useEffect(() => {
+    contactRef.current = { points, openContact };
+  }, [points, openContact]);
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -273,23 +279,12 @@ export function TowTrucksMiniMap({
             </button>`
           : "";
 
-      const actions: string[] = [];
-      if (p.phone) {
-        actions.push(
-          `<a href="tel:${escapeAttr(p.phone)}" class="brao-popup-btn brao-popup-call" aria-label="اتصال">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
-            اتصال
-          </a>`
-        );
-      }
-      if (p.whatsapp) {
-        actions.push(
-          `<a href="https://wa.me/${escapeAttr(p.whatsapp)}" target="_blank" rel="noreferrer" class="brao-popup-btn brao-popup-wa" aria-label="واتساب">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1-1.1 2.5s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7 3.2 1.3 3.2.9 3.8.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 2C6.5 2 2 6.5 2 12c0 1.8.5 3.5 1.3 4.9L2 22l5.2-1.3c1.4.8 3 1.2 4.8 1.2 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18.2c-1.6 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3c-.9-1.4-1.3-2.9-1.3-4.5 0-4.5 3.7-8.2 8.2-8.2 4.5 0 8.2 3.7 8.2 8.2 0 4.5-3.7 8.4-8 8.4z"/></svg>
-            واتساب
-          </a>`
-        );
-      }
+      const contactBtn = (channel: "phone" | "whatsapp", cls: string, label: string, icon: string) =>
+        `<button type="button" class="brao-popup-btn ${cls}" data-tow-contact="${channel}" data-tow-id="${escapeAttr(p.id)}">${icon} ${label}</button>`;
+      const actions = [
+        contactBtn("phone", "brao-popup-call", "اتصال", `            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></svg>`),
+        contactBtn("whatsapp", "brao-popup-wa", "واتساب", `            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1-1.1 2.5s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7 3.2 1.3 3.2.9 3.8.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 2C6.5 2 2 6.5 2 12c0 1.8.5 3.5 1.3 4.9L2 22l5.2-1.3c1.4.8 3 1.2 4.8 1.2 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18.2c-1.6 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3c-.9-1.4-1.3-2.9-1.3-4.5 0-4.5 3.7-8.2 8.2-8.2 4.5 0 8.2 3.7 8.2 8.2 0 4.5-3.7 8.4-8 8.4z"/></svg>`),
+      ];
 
       const html = `
         <div class="brao-popup" dir="rtl">
@@ -299,7 +294,7 @@ export function TowTrucksMiniMap({
           </div>
           ${cityLine}
           ${availLine}
-          ${actions.length ? `<div class="brao-popup-actions">${actions.join("")}</div>` : ""}
+          <div class="brao-popup-actions">${actions.join("")}</div>
         </div>
       `;
 
@@ -326,6 +321,19 @@ export function TowTrucksMiniMap({
     const onClick = (e: Event) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
+      const contactBtn = target.closest<HTMLButtonElement>("button[data-tow-contact]");
+      if (contactBtn) {
+        const { points: all, openContact: open } = contactRef.current;
+        const point = all.find((x) => x.id === contactBtn.dataset.towId);
+        if (!point || contactBtn.disabled) return;
+        contactBtn.disabled = true;
+        void open(
+          { kind: "listing", id: point.id, numbers: point.numbers },
+          contactBtn.dataset.towContact as "phone" | "whatsapp",
+          () => trackServiceContact("towing"),
+        ).finally(() => { contactBtn.disabled = false; });
+        return;
+      }
       const btn = target.closest<HTMLButtonElement>("button.brao-popup-fav");
       if (!btn) return;
 
@@ -396,11 +404,6 @@ export function TowTrucksMiniMap({
         {/* الحاوية التي يضع فيها Leaflet الخريطة */}
         <div
           ref={containerRef}
-          onClickCapture={(e) => {
-            if ((e.target as Element).closest("a.brao-popup-btn[href^='tel:'], a.brao-popup-btn[href^='https://wa.me']")) {
-              trackServiceContact("towing");
-            }
-          }}
           className="absolute inset-0 h-full w-full"
           // tabIndex=-1 لمنع focus ring غير مرغوب على الديسكتوب
           tabIndex={-1}
@@ -522,7 +525,7 @@ export function TowTrucksMiniMap({
           gap: 4px;
           height: 32px; border-radius: 10px;
           font-size: 12px; font-weight: 800;
-          color: white; text-decoration: none;
+          color: white; border: 0; cursor: pointer; font-family: inherit;
           transition: opacity 0.15s;
         }
         .brao-popup-btn:hover { opacity: 0.9; }

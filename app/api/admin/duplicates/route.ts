@@ -6,6 +6,7 @@ import {
   jsonError,
 } from "@/lib/admin/api-helpers";
 import { verifyAdminRequest } from "@/lib/admin/api-helpers";
+import { CONTACT_COLLECTIONS } from "@/lib/contact-core";
 
 /**
  * GET /api/admin/duplicates  (أدمن فقط)
@@ -37,12 +38,19 @@ export async function GET(req: NextRequest) {
       .limit(1000)
       .get();
 
+    // الأرقام من مكانها الخاص، والحقل العام احتياط.
+    const contacts = snap.empty
+      ? []
+      : await fs.getAll(...snap.docs.map((d) => fs.collection(CONTACT_COLLECTIONS.listing).doc(d.id)));
+    const contactOf = new Map(contacts.filter((c) => c.exists).map((c) => [c.id, c.data()!]));
+
     const all = snap.docs.map((d) => {
       const t = d.data() as any;
+      const c = contactOf.get(d.id) ?? t;
       return {
         id: d.id,
         title: t.title || "",
-        phone: normPhone(t.phone || t.whatsapp),
+        phone: normPhone(c.phone || c.whatsapp),
         status: t.status || "",
         ownerId: t.ownerId || "",
         image: t.images?.[0] || null,
