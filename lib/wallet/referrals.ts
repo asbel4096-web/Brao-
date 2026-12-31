@@ -101,7 +101,7 @@ export function isValidCodeFormat(code: string): boolean {
 
 /** بناء رابط الدعوة الكامل. */
 export function buildReferralLink(code: string, origin?: string): string {
-  const base = origin || (typeof window !== "undefined" ? window.location.origin : "https://brao-chi.vercel.app");
+  const base = origin || (typeof window !== "undefined" ? window.location.origin : "https://www.bratshocar.com");
   return `${base}/?ref=${code}`;
 }
 

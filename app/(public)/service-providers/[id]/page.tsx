@@ -15,6 +15,7 @@ import { DAY_LABELS, SERVICE_CATEGORIES, SERVICE_DAYS, SERVICE_LIMITS, waDigits,
 import { deleteServiceReview, serviceError, submitServiceReview, watchProvider, watchReviews } from "@/lib/service-providers/client";
 import { openDirectChat } from "@/lib/part-requests/client";
 import { formatPrice } from "@/lib/utils";
+import { loginHref } from "@/hooks/use-contact-locked";
 import { ProvidersMap } from "@/components/service-providers/providers-map";
 
 function Stars({ value, size = "h-4 w-4" }: { value: number; size?: string }) {
@@ -85,8 +86,9 @@ export default function ServiceProviderPage() {
         <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{[p.city, p.address].filter(Boolean).join(" — ")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {own && <Link href="/service-providers/edit" className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Pencil className="h-4 w-4" /> تعديل ملفي</Link>}
-          {p.phone && <a href={`tel:${p.phone}`} onClick={() => trackServiceContact(category)} className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Phone className="h-4 w-4" /> اتصال</a>}
-          {p.whatsapp && <a href={`https://wa.me/${waDigits(p.whatsapp)}`} target="_blank" rel="noreferrer" onClick={() => trackServiceContact(category)} className={btn}><MessageCircle className="h-4 w-4" /> واتساب</a>}
+          {user && p.phone && <a href={`tel:${p.phone}`} onClick={() => trackServiceContact(category)} className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Phone className="h-4 w-4" /> اتصال</a>}
+          {user && p.whatsapp && <a href={`https://wa.me/${waDigits(p.whatsapp)}`} target="_blank" rel="noreferrer" onClick={() => trackServiceContact(category)} className={btn}><MessageCircle className="h-4 w-4" /> واتساب</a>}
+          {!user && (p.phone || p.whatsapp) && <Link href={loginHref(`/service-providers/${id}`)} rel="nofollow" className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm"><Phone className="h-4 w-4" /> سجّل الدخول لعرض الرقم</Link>}
           {!own && <button type="button" onClick={chat} className={btn}><MessagesSquare className="h-4 w-4" /> مراسلة</button>}
           {p.lat != null && p.lng != null && (
             <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className={btn}><Navigation className="h-4 w-4" /> الاتجاهات</a>

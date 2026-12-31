@@ -22,3 +22,9 @@
 # local settings and secrets: never commit
 .env.local
 .env*.local
+
+# local build output and the shared packages link
+/node_modules
+/.next/
+.seo-unit-build/
+*.tsbuildinfo

@@ -7,7 +7,7 @@
 
 /** صفحات عامة تُسجَّل بمسارها وما تحته. */
 const PUBLIC_SECTIONS = [
-  "/listings", "/categories", "/cars", "/add-listing", "/traders", "/store", "/service-providers",
+  "/listings", "/categories", "/cars", "/spare-parts", "/car-services", "/guides", "/add-listing", "/traders", "/store", "/service-providers",
   "/tow-trucks", "/real-estate", "/electronics", "/friday-market", "/reels/watch", "/pricing",
   "/download", "/privacy", "/terms", "/p",
 ];
@@ -80,7 +80,7 @@ export function sectionEvent(url: URL): ClarityEvent | null {
   if (path === "/") return "home_open";
   if (path === "/add-listing") return "ad_started";
   if (/^\/listings\/[^/]+$/.test(path)) return "listing_view";
-  if (within(path, ["/service-providers", "/tow-trucks"]) || SERVICE_CATEGORIES.has(category)) return "services_open";
+  if (within(path, ["/service-providers", "/tow-trucks", "/car-services"]) || SERVICE_CATEGORIES.has(category)) return "services_open";
   if (within(path, ["/real-estate"])) return "real_estate_open";
   if (within(path, ["/electronics"]) || category === "electronics") return "electronics_open";
   return null;

@@ -7,6 +7,7 @@ import {
   verifyAdminRequest,
   FieldValue,
 } from "@/lib/admin/api-helpers";
+import { getTargetOwner } from "@/lib/moderation/report-owner";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -93,7 +94,7 @@ export async function POST(
     } else if (resolution === "ban_target_owner") {
       const ownerId = await getTargetOwner(fs, report);
       if (!ownerId) {
-        return jsonError("تعذّر تحديد صاحب المحتوى", 404);
+        return jsonError("تعذّر تحديد صاحب المحتوى، وقد يكون محذوفاً. احظر الحساب من صفحته إن لزم.", 404);
       }
       // حماية: لا حظر self
       if (ownerId === caller.uid) {
@@ -185,38 +186,6 @@ async function deleteTarget(fs: any, report: any) {
       "لاتخاذ إجراء على مستخدم، استخدم ban_target_owner أو حذف مباشرة"
     );
   }
-}
-
-async function getTargetOwner(fs: any, report: any): Promise<string | null> {
-  // 1) من الـmeta لو موجود
-  if (report.targetMeta?.ownerId) return report.targetMeta.ownerId;
-
-  // 2) إذا الـtarget user، الـowner = هو نفسه
-  if (report.targetType === "user") return report.targetId;
-
-  // 3) جلب من الـdoc
-  if (report.targetType === "listing") {
-    const snap = await fs.collection("listings").doc(report.targetId).get();
-    return snap.exists ? (snap.data()?.ownerId || null) : null;
-  }
-  if (report.targetType === "comment") {
-    const parentId = report.targetMeta?.parentListingId;
-    if (!parentId) return null;
-    const snap = await fs
-      .collection("listings")
-      .doc(parentId)
-      .collection("comments")
-      .doc(report.targetId)
-      .get();
-    return snap.exists ? (snap.data()?.userId || snap.data()?.authorId || null) : null;
-  }
-  if (report.targetType === "real_estate") {
-    // The reporter wrote the report: with a listing, only the listing says who owns it.
-    if (!report.propertyId) return report.targetUserId || null;
-    const snap = await fs.collection("real_estate_listings").doc(report.propertyId).get();
-    return snap.exists ? (snap.data()?.ownerId || null) : null;
-  }
-  return null;
 }
 
 async function banUser(

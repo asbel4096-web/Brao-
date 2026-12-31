@@ -7,7 +7,7 @@ const u = (path: string) => new URL(path, O);
 
 test("public pages are recordable", () => {
   for (const p of ["/", "/listings", "/listings/abc", "/listings?category=cars&min=1000&max=20000", "/@showroom",
-    "/?fbclid=IwAR0123456789012", "/add-listing", "/real-estate/list?purpose=rent", "/traders/uid1", "/privacy/"]) {
+    "/?fbclid=IwAR0123456789012", "/add-listing", "/cars/brand/toyota/camry", "/spare-parts/tripoli", "/car-services", "/guides/x", "/real-estate/list?purpose=rent", "/traders/uid1", "/privacy/"]) {
     assert.equal(isRecordable(u(p)), true, p);
   }
 });
@@ -54,6 +54,7 @@ test("contact events", () => {
 test("section events", () => {
   assert.equal(sectionEvent(u("/")), "home_open");
   assert.equal(sectionEvent(u("/tow-trucks/1")), "services_open");
+  assert.equal(sectionEvent(u("/car-services/tripoli")), "services_open");
   assert.equal(sectionEvent(u("/listings?category=workshops")), "services_open");
   assert.equal(sectionEvent(u("/real-estate/list")), "real_estate_open");
   assert.equal(sectionEvent(u("/electronics")), "electronics_open");

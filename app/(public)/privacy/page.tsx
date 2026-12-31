@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ConsentSetting } from "@/components/clarity/consent-setting";
 
 export const metadata: Metadata = {
-  title: "سياسة الخصوصية | براتشو كار",
+  title: "سياسة الخصوصية",
   description:
     "سياسة الخصوصية في منصة براتشو كار: ما البيانات التي نجمعها وكيف نستخدمها ونحميها.",
 };

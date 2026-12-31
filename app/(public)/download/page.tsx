@@ -11,7 +11,7 @@ const DESCRIPTION =
   "سوق السيارات وقطع الغيار في ليبيا على هاتفك: تصفّح الإعلانات، انشر سيارتك، وراسل البائعين مباشرة.";
 
 export const metadata: Metadata = {
-  title: "حمّل تطبيق براتشو كار لأندرويد",
+  title: { absolute: "حمّل تطبيق براتشو كار لأندرويد" },
   description: DESCRIPTION,
   alternates: { canonical: "/download" },
 };
