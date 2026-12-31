@@ -4,30 +4,25 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { loadContact } from "@/lib/contact";
-import { callHref, whatsappHref, type Contact, type ContactKind, type PublicNumbers } from "@/lib/contact-core";
+import { tapResult, type Contact, type ContactKind, type PublicNumbers } from "@/lib/contact-core";
 
 export type ContactChannel = "phone" | "whatsapp";
 export type ContactTarget = { kind: ContactKind; id: string; numbers: PublicNumbers };
 
-/** Reads the number after a tap, then opens the phone or WhatsApp. True when it opened. */
+/** Reads the number after a tap, then opens the phone or WhatsApp. Does nothing if the person left the page meanwhile. */
 export function useOpenContact() {
   const toast = useToast();
   return useCallback(async ({ kind, id, numbers }: ContactTarget, channel: ContactChannel, onOpen?: () => void) => {
-    let contact: Contact;
-    try {
-      contact = await loadContact(kind, id, numbers);
-    } catch {
-      toast.error("تعذّر تحميل الرقم. تحقّق من اتصالك ثم حاول مجدداً.");
-      return;
-    }
-    const href = channel === "phone" ? callHref(contact, kind) : whatsappHref(contact);
-    if (!href) {
-      toast.warning(channel === "phone" ? "لا يوجد رقم هاتف للاتصال." : "لا يوجد رقم واتساب.");
+    const result = await tapResult(() => loadContact(kind, id, numbers), kind, channel, () => window.location.pathname);
+    if (!result) return;
+    if ("notice" in result) {
+      if (result.notice === "failed") toast.error("تعذّر تحميل الرقم. تحقّق من اتصالك ثم حاول مجدداً.");
+      else toast.warning(channel === "phone" ? "لا يوجد رقم هاتف للاتصال." : "لا يوجد رقم واتساب.");
       return;
     }
     onOpen?.();
     // Not window.open: browsers block a new window that opens after a wait.
-    window.location.assign(href);
+    window.location.assign(result.href);
   }, [toast]);
 }
 

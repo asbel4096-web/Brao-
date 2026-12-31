@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callHref, resolveContact, resolveOwnContact, storyNumbers, whatsappHref, withTimeout } from "../../lib/contact-core";
+import { callHref, loadedOnly, resolveContact, resolveOwnContact, storyNumbers, tapResult, whatsappHref, withTimeout } from "../../lib/contact-core";
 
 // Invented numbers.
 const PUBLIC = { phone: "0910000001", whatsapp: "0910000002" };
@@ -65,4 +65,28 @@ test("no screen that shows a seller's number builds the link from the public doc
 test("a read that never answers ends as an error", async () => {
   await assert.rejects(withTimeout(() => new Promise(() => {}), 20)(), /timeout/);
   assert.equal(await withTimeout(async () => 7, 1000)(), 7);
+});
+
+test("a tap opens the number, or says why not", async () => {
+  const at = () => "/listings";
+  const contact = { phone: "0920000001", whatsapp: "" };
+  assert.deepEqual(await tapResult(async () => contact, "listing", "phone", at), { href: "tel:0920000001" });
+  assert.deepEqual(await tapResult(async () => ({ phone: "", whatsapp: "" }), "listing", "phone", at), { notice: "none" });
+  assert.deepEqual(await tapResult(async () => { throw new Error("offline"); }, "listing", "phone", at), { notice: "failed" });
+});
+
+test("a number that arrives after the person left the page opens nothing and says nothing", async () => {
+  let page = "/listings";
+  const leave = async () => { page = "/listings/other"; return { phone: "0920000001", whatsapp: "" }; };
+  assert.equal(await tapResult(leave, "listing", "phone", () => page), null);
+  page = "/listings";
+  const leaveAndFail = async () => { page = "/listings/other"; throw new Error("offline"); };
+  assert.equal(await tapResult(leaveAndFail, "listing", "phone", () => page), null);
+});
+
+test("one failed read does not hide the other results; all failing is an error", async () => {
+  const bad = () => Promise.reject(new Error("offline"));
+  assert.deepEqual(await loadedOnly([Promise.resolve(1), bad(), Promise.resolve(2)]), [1, 2]);
+  assert.deepEqual(await loadedOnly([]), []);
+  await assert.rejects(loadedOnly([bad(), bad()]), /offline/);
 });

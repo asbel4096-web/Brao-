@@ -529,6 +529,7 @@ export function TowTrucksMiniMap({
           transition: opacity 0.15s;
         }
         .brao-popup-btn:hover { opacity: 0.9; }
+        .brao-popup-btn:disabled { opacity: 0.55; cursor: wait; }
         .brao-popup-call { background: #1c389c; }
         .brao-popup-wa   { background: #10b981; }
 

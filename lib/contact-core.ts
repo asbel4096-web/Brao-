@@ -64,3 +64,27 @@ export const withTimeout = <T>(read: () => Promise<T>, ms: number) => (): Promis
   const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), ms); });
   return Promise.race([read(), limit]).finally(() => clearTimeout(timer));
 };
+
+/** What a tap on Call or WhatsApp leads to. Null when the person went to another page while the number loaded. */
+export async function tapResult(
+  load: () => Promise<Contact>,
+  kind: ContactKind,
+  channel: "phone" | "whatsapp",
+  page: () => string,
+): Promise<{ href: string } | { notice: "failed" | "none" } | null> {
+  const from = page();
+  const contact = await load().catch(() => null);
+  if (page() !== from) return null;
+  if (!contact) return { notice: "failed" };
+  const href = channel === "phone" ? callHref(contact, kind) : whatsappHref(contact);
+  return href ? { href } : { notice: "none" };
+}
+
+/** The reads that succeeded. Throws only when every one failed. */
+export async function loadedOnly<T>(reads: Promise<T>[]): Promise<T[]> {
+  const done = await Promise.allSettled(reads);
+  const ok = done.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const failed = done.find((r) => r.status === "rejected");
+  if (failed?.status === "rejected" && !ok.length) throw failed.reason;
+  return ok;
+}

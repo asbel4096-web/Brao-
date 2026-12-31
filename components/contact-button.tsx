@@ -44,5 +44,9 @@ export function ContactButton({ kind, id, numbers, channel, path, contact, onOpe
     await open({ kind, id, numbers }, channel, onOpen);
     setBusy(false);
   };
-  return <button type="button" onClick={onClick} aria-busy={busy} {...rest}>{children}</button>;
+  return (
+    <button type="button" onClick={onClick} aria-busy={busy} {...rest} className={`${rest.className} aria-busy:animate-pulse aria-busy:cursor-wait`}>
+      {children}
+    </button>
+  );
 }

@@ -1,4 +1,4 @@
-import { CONTACT_COLLECTIONS } from "@/lib/contact-core";
+import { CONTACT_COLLECTIONS, loadedOnly } from "@/lib/contact-core";
 import {
   collection,
   doc,
@@ -284,7 +284,7 @@ async function listingsByPhone(variants: string[]): Promise<ContentItem[]> {
   const found = await getDocs(
     query(collection(db, CONTACT_COLLECTIONS.listing), where("phone", "in", variants), limit(OWNER_LIMIT)),
   );
-  const items = await Promise.all(found.docs.map((d) => fetchContentItem("listing", d.id)));
+  const items = await loadedOnly(found.docs.map((d) => fetchContentItem("listing", d.id)));
   return items.filter((it): it is ContentItem => it !== null);
 }
 
