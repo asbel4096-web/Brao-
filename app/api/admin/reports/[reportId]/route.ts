@@ -94,7 +94,7 @@ export async function POST(
     } else if (resolution === "ban_target_owner") {
       const ownerId = await getTargetOwner(fs, report);
       if (!ownerId) {
-        return jsonError("تعذّر تحديد صاحب المحتوى", 404);
+        return jsonError("تعذّر تحديد صاحب المحتوى، وقد يكون محذوفاً. احظر الحساب من صفحته إن لزم.", 404);
       }
       // حماية: لا حظر self
       if (ownerId === caller.uid) {

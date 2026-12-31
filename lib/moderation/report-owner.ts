@@ -1,26 +1,27 @@
+/** Where the content of a report lives. The document's `ownerId` is its owner. */
+const OWNED: Record<string, string> = { listing: "listings", fridayMarket: "fridayMarket" };
+
 /**
  * Whose content a report is about: the account that «حظر صاحب المحتوى» bans.
- * The reporter writes every field of a report, so the content itself says who owns it. `targetMeta.ownerId` is only
- * used where there is nothing better: car listings and comments that are gone, and community posts.
+ * The reporter writes every field of a report, so only the content itself says who owns it (`targetMeta.ownerId` is
+ * never used). When it is gone, nobody is named: staff can still ban an account from its own page. The app does the same.
  */
 export async function getTargetOwner(fs: any, report: any): Promise<string | null> {
-  if (report.targetType === "real_estate") {
+  const { targetType, targetId } = report;
+  if (targetType === "user") return targetId || null;
+  if (targetType === "real_estate") {
     if (!report.propertyId) return report.targetUserId || null;
     const snap = await fs.collection("real_estate_listings").doc(report.propertyId).get();
     return snap.data()?.ownerId || null;
   }
-  if (report.targetType === "user") return report.targetId || null;
-
-  const named = report.targetMeta?.ownerId || null;
-  if (report.targetType === "listing") {
-    const snap = await fs.collection("listings").doc(report.targetId).get();
-    return snap.data()?.ownerId || named;
-  }
-  if (report.targetType === "comment") {
+  if (!targetId) return null;
+  if (targetType === "comment") {
     const parentId = report.targetMeta?.parentListingId;
-    if (!parentId) return named;
-    const snap = await fs.collection("listings").doc(parentId).collection("comments").doc(report.targetId).get();
-    return snap.data()?.userId || snap.data()?.authorId || named;
+    if (!parentId) return null;
+    const snap = await fs.collection("listings").doc(parentId).collection("comments").doc(targetId).get();
+    return snap.data()?.userId || snap.data()?.authorId || null;
   }
-  return named;
+  const collection = Object.prototype.hasOwnProperty.call(OWNED, targetType) ? OWNED[targetType] : null;
+  if (!collection) return null;
+  return (await fs.collection(collection).doc(targetId).get()).data()?.ownerId || null;
 }
