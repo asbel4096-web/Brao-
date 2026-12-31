@@ -10,6 +10,10 @@ export const DAYS_LABELS: Record<string, string> = { 1: "آخر 24 ساعة", 7:
 export const SORT_LABELS = Object.fromEntries(Object.entries(SORTS).map(([k, s]) => [k, s.label]));
 export const FORM_WARRANTY_LABELS: Record<string, string> = { none: "بدون ضمان", store: "ضمان المتجر", agent: "ضمان الوكيل" };
 
+/** «Apple iPhone 13»: the company as the seller wrote it when it is not in the list, and the model. */
+export const makerLine = (l: Pick<Listing, "brandName" | "brandText" | "model">) => [l.brandText || l.brandName, l.model].filter(Boolean).join(" ");
+export const sellerLine = (l: Pick<Listing, "sellerType" | "storeName">) => (l.sellerType === "store" ? l.storeName || "متجر" : "بائع فرد");
+
 export const STATUS_LABELS: Record<string, string> = {
   pending: "قيد المراجعة", approved: "منشور", changesRequested: "يحتاج تعديلاً", rejected: "مرفوض",
   paused: "مخفي", expired: "منتهي", sold: "تم البيع", removed: "محذوف",

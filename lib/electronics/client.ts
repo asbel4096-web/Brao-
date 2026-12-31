@@ -65,12 +65,12 @@ export const forgetCatalog = () => (readCategories.forget(), readBrands.forget()
 export type Cursor = QueryDocumentSnapshot | null;
 export interface Page<T> { items: T[]; cursor: Cursor; hasMore: boolean }
 
-export async function pageOf<T>(q: FirestoreQuery, cursor: Cursor, parse: (d: QueryDocumentSnapshot) => T): Promise<Page<T>> {
-  const docs = await docsOf(query(q, ...(cursor ? [startAfter(cursor)] : []), limit(PAGE_SIZE)));
-  return { items: docs.map(parse), cursor: docs[docs.length - 1] ?? null, hasMore: docs.length === PAGE_SIZE };
+export async function pageOf<T>(q: FirestoreQuery, cursor: Cursor, parse: (d: QueryDocumentSnapshot) => T, size = PAGE_SIZE): Promise<Page<T>> {
+  const docs = await docsOf(query(q, ...(cursor ? [startAfter(cursor)] : []), limit(size)));
+  return { items: docs.map(parse), cursor: docs[docs.length - 1] ?? null, hasMore: docs.length === size };
 }
 
-export async function fetchPage(q: Query, cursor: Cursor): Promise<Page<Item>> {
+export async function fetchPage(q: Query, cursor: Cursor, size = PAGE_SIZE): Promise<Page<Item>> {
   const { field, descending } = SORTS[q.sort];
   const { min, max } = rangeOf(q, Date.now());
   const value = (n: number) => (field === "publishedAt" ? Timestamp.fromMillis(n) : n);
@@ -82,11 +82,23 @@ export async function fetchPage(q: Query, cursor: Cursor): Promise<Page<Item>> {
     ...(min !== null ? [where(field, ">=", value(min))] : []),
     ...(max !== null ? [where(field, "<=", value(max))] : []),
     orderBy(field, descending ? "desc" : "asc"),
-  ), cursor, itemOf);
+  ), cursor, itemOf, size);
   if (cursor || q.sort !== "featured") return rest;
   // The caller leaves out what does not fit and what comes twice.
   const [paid, first] = await Promise.all([fetchPlace({ main: "featured" }), rest]);
   return { ...first, items: [...paid, ...first.items] };
+}
+
+/** The first `size` of a list for the home page, kept for a while so that coming back to it reads nothing. */
+const latest = new Map<string, { at: number; page: Promise<Page<Item>> }>();
+export function fetchLatest(q: Query, size: number, fresh = false): Promise<Page<Item>> {
+  const key = JSON.stringify([q, size]);
+  const kept = latest.get(key);
+  if (kept && !fresh && Date.now() - kept.at < FRESH_FOR) return kept.page;
+  const page = fetchPage(q, null, size);
+  latest.set(key, { at: Date.now(), page });
+  page.catch(() => latest.delete(key));
+  return page;
 }
 
 export const fetchMine = (uid: string, cursor: Cursor) =>

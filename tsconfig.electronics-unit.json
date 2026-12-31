@@ -23,6 +23,7 @@
     "lib/electronics/access.ts",
     "lib/electronics/deals.ts",
     "lib/electronics/form.ts",
+    "lib/electronics/home.ts",
     "lib/electronics/qr.ts",
     "lib/electronics/query.ts",
     "lib/electronics/staff.ts",
@@ -30,6 +31,7 @@
     "lib/electronics/text.ts",
     "tests/electronics/deals.test.ts",
     "tests/electronics/electronics.test.ts",
+    "tests/electronics/home.test.ts",
     "tests/electronics/pages.test.ts",
     "tests/electronics/staff.test.ts"
   ]

@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Camera, Crown, FileCheck2, Gavel, Heart, MapPin, Pin, ShieldCheck, Smartphone, Star, Zap, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Camera, Crown, FileCheck2, Gavel, Heart, MapPin, Pin, ShieldCheck, Smartphone, Star, Store as StoreIcon, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { useNow, useUntil, type Favorites } from "@/hooks/electronics/use-electronics";
 import { hasStoreWarranty, isFlash, percentOff, specRows, type Category, type Listing } from "@/lib/electronics/core";
 import { leftText } from "@/lib/electronics/deals";
-import { CONDITION_LABELS, listingPath } from "@/lib/electronics/text";
+import { CONDITION_LABELS, listingPath, makerLine, sellerLine } from "@/lib/electronics/text";
 import { cn, formatPrice } from "@/lib/utils";
 
 export const placeOf = (l: Listing) => [l.city, l.district].filter(Boolean).join("، ");
@@ -88,6 +88,8 @@ export function ProductCard({ listing: l, category, favorites, footer, priority 
   footer?: ReactNode;
   priority?: boolean;
 }) {
+  const maker = makerLine(l);
+  const Seller = l.sellerType === "store" ? StoreIcon : UserRound;
   const facts = category ? specRows(category, l.specs, "ar").filter((r) => r.onCard).map((r) => r.value) : [];
   return (
     <article className="card relative flex h-full flex-col overflow-hidden transition hover:border-brand-300 dark:hover:border-brand-700">
@@ -108,10 +110,15 @@ export function ProductCard({ listing: l, category, favorites, footer, priority 
             <PriceLine listing={l} />
             {CONDITION_LABELS[l.condition] && <span className="badge px-2 py-0.5 text-[11px]">{CONDITION_LABELS[l.condition]}</span>}
           </p>
+          {maker && <p className="line-clamp-1 text-xs font-bold text-slate-500 dark:text-slate-400"><bdi>{maker}</bdi></p>}
           <h3 className="line-clamp-2 break-words text-sm font-bold leading-6 text-slate-900 dark:text-white">{l.title}</h3>
           {facts.length > 0 && <p className="line-clamp-1 text-xs text-slate-600 dark:text-slate-300">{facts.join(" • ")}</p>}
           <p className="mt-auto flex items-center gap-1 pt-1 text-xs text-slate-500 dark:text-slate-400">
             <MapPin size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{placeOf(l)}</span>
+          </p>
+          <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+            <Seller size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{sellerLine(l)}</span>
+            {l.sellerType === "store" && l.storeVerified && <BadgeCheck size={14} className="shrink-0 text-brand-600 dark:text-brand-300" aria-label="متجر موثّق" />}
           </p>
           <div className="flex flex-wrap gap-1 empty:hidden">{trustMarks(l)}</div>
         </div>
