@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", "module": "commonjs", "moduleResolution": "node", "strict": true,
+    "skipLibCheck": true, "esModuleInterop": true, "resolveJsonModule": true, "declaration": false,
+    "noEmit": false, "incremental": false, "types": ["node"], "outDir": ".clarity-unit-build",
+    "rootDir": ".", "lib": ["ES2020", "DOM", "DOM.Iterable"]
+  },
+  "include": ["tests/clarity/*.test.ts"]
+}

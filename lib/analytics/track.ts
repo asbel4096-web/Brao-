@@ -11,6 +11,14 @@ export function setAnalyticsSink(next: Sink | null) {
   sink = next;
 }
 
+const observers = new Set<(name: string) => void>();
+
+/** يسمع أسماء الأحداث فقط، بلا معاملاتها. */
+export function onTrack(observer: (name: string) => void) {
+  observers.add(observer);
+  return () => void observers.delete(observer);
+}
+
 /** لا يرمي أبداً: التحليلات لا تعطّل ما يفعله المستخدم. */
 export function track(name: string, params: EventParams = {}) {
   try {
@@ -18,6 +26,13 @@ export function track(name: string, params: EventParams = {}) {
   } catch {
     /* تجاهل */
   }
+  observers.forEach((observer) => {
+    try {
+      observer(name);
+    } catch {
+      /* تجاهل */
+    }
+  });
 }
 
 const sessionListeners = new Set<() => void>();

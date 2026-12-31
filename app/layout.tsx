@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AnalyticsProvider } from "@/components/analytics-provider";
+import { ClarityProvider } from "@/components/clarity/clarity-provider";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { ConfirmProvider } from "@/components/confirm-dialog";
@@ -80,7 +81,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning data-clarity-mask="true">
       <head>
         <link rel="preconnect" href="https://firestore.googleapis.com" crossOrigin="" />
         <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossOrigin="" />
@@ -94,6 +95,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <AnalyticsProvider />
+            <ClarityProvider />
             <ToastProvider>
               <ConfirmProvider>
                 <MaintenanceGate>

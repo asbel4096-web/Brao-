@@ -316,7 +316,7 @@ export default function ListingDetailsPage() {
               </div>
             </div>
             <div className="shrink-0 text-left">
-              <div className="text-2xl font-black text-[#2563EB]">
+              <div className="text-2xl font-black text-[#2563EB]" data-clarity-unmask="true">
                 {formatPrice(listing.price)}
               </div>
               <div className="text-[11px] font-bold text-slate-400">قابل للتفاوض</div>

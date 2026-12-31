@@ -643,7 +643,6 @@ export function StoryViewer({
             <Link
               href={`/traders/${currentStory.ownerId}`}
               onClick={onClose}
-              aria-label={currentStory.ownerName}
               className="
                 inline-flex max-w-[40%] shrink-0 items-center gap-1.5
                 rounded-full border border-white/15 bg-white/12 py-0.5 pl-2 pr-0.5
