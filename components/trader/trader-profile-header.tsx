@@ -542,7 +542,7 @@ function FollowersStack({ count }: { count: number }) {
   );
 }
 
-function StoriesRings({
+export function StoriesRings({
   rings,
   isOwner,
   onOpen,

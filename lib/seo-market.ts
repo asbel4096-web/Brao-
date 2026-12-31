@@ -4,7 +4,9 @@
  */
 import { CAR_BRANDS, inferBrandId } from "./car-brands";
 import { categories } from "./categories";
-import type { PublicListing } from "./public-listing";
+import { typeLabel, type Merchant } from "./merchant/core";
+import type { PublicItem } from "./merchant/read";
+import { maskPhones, type PublicListing } from "./public-listing";
 import { SEO_CITIES, SITE_NAME, SITE_NAME_EN, SITE_URL, truncateDescription } from "./seo";
 
 /** Fewer listings than this make a thin page: it opens, but is not offered to search engines. */
@@ -174,6 +176,30 @@ export function dealerLd(d: PublicDealer, path: string): Json | null {
     "@context": "https://schema.org", "@type": "AutoDealer", name: d.name, url: abs(path),
     ...(d.image && { image: d.image }), ...(d.bio && { description: truncateDescription(d.bio, 300) }),
     address: { "@type": "PostalAddress", addressLocality: d.city, addressCountry: "LY" },
+  };
+}
+
+const MERCHANT_KINDS: Record<string, string> = {
+  car_dealership: "AutoDealer", real_estate_office: "RealEstateAgent", electronics_store: "ElectronicsStore", spare_parts_store: "AutoPartsStore",
+};
+/** A merchant and the items on its page that a guest can see. No phone number: that is for those who sign in. */
+export function merchantLd(m: Merchant, path: string, items: PublicItem[]): Json[] {
+  const store: Json = {
+    "@context": "https://schema.org", "@type": MERCHANT_KINDS[m.type] ?? "LocalBusiness", name: maskPhones(m.name), url: abs(path),
+    ...((m.logo || m.cover) && { image: m.logo || m.cover }), ...(m.bio && { description: truncateDescription(maskPhones(m.bio), 300) }),
+    address: { "@type": "PostalAddress", addressLocality: m.city, addressCountry: m.countryCode || "LY" },
+  };
+  return items.length ? [store, {
+    "@context": "https://schema.org", "@type": "ItemList", name: maskPhones(m.name),
+    itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: abs(x.path) })),
+  }] : [store];
+}
+/** For pageMetadata. `items`: how many a guest can see. */
+export function merchantMeta(m: Merchant, path: string, items: number) {
+  const name = maskPhones(m.name), place = m.city ? ` في ${m.city}` : "";
+  return {
+    title: `${name} - ${typeLabel(m.type) || "متجر"}${place}`, description: maskPhones(m.bio) || `ما يعرضه ${name} على براتشو كار${place}.`,
+    path, image: m.cover || m.logo || undefined, index: items > 0,
   };
 }
 

@@ -305,7 +305,7 @@ function filterItems(items: Listing[], cat: string, q: string): Listing[] {
 // ============================================================
 // Gallery Tab - معرض صور المعرض (dealerGallery) مع lightbox
 // ============================================================
-function GalleryTab({ profile }: { profile: UserProfile }) {
+export function GalleryTab({ profile }: { profile: UserProfile }) {
   const images: string[] = (profile as any).dealerGallery || [];
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -393,7 +393,7 @@ function GalleryTab({ profile }: { profile: UserProfile }) {
   );
 }
 
-function CardsGrid({ items, emptyLabel }: { items: Listing[]; emptyLabel: string }) {
+export function CardsGrid({ items, emptyLabel }: { items: Listing[]; emptyLabel: string }) {
   if (!items.length) {
     return (
       <div className="
@@ -429,7 +429,7 @@ function CardsGrid({ items, emptyLabel }: { items: Listing[]; emptyLabel: string
   );
 }
 
-function ReviewsTab({
+export function ReviewsTab({
   traderUid,
   reviews,
   averageRating,
@@ -929,7 +929,7 @@ function WorkingHoursList({
   );
 }
 
-function ContactRow({
+export function ContactRow({
   icon,
   label,
   value,

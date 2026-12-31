@@ -60,19 +60,21 @@ async function qrPicture(name: string, link: string, matrix: boolean[][]): Promi
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), "image/png"));
 }
 
-export function StoreQrSheet({ store: s, open, onClose }: { store: Store; open: boolean; onClose: () => void }) {
+export const StoreQrSheet = ({ store: s, open, onClose }: { store: Store; open: boolean; onClose: () => void }) =>
+  <QrSheet name={s.name} link={storeLink(s)} file={s.slug ?? "store"} open={open} onClose={onClose} />;
+
+export function QrSheet({ name, link, file, open, onClose }: { name: string; link: string; file: string; open: boolean; onClose: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const link = storeLink(s);
   const matrix = useMemo(() => qrMatrix(link), [link]);
   const shown = link.replace(/^https:\/\//, "");
   const save = async () => {
     setBusy(true);
     try {
-      const url = URL.createObjectURL(await qrPicture(s.name, shown, matrix));
+      const url = URL.createObjectURL(await qrPicture(name, shown, matrix));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `bratsho-${s.slug ?? "store"}-qr.png`;
+      a.download = `bratsho-${file}-qr.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
@@ -84,7 +86,7 @@ export function StoreQrSheet({ store: s, open, onClose }: { store: Store; open: 
     <Sheet open={open} title="رمز QR للمتجر" onClose={onClose}>
       <div className="space-y-4 text-center">
         <div className="mx-auto max-w-xs rounded-3xl border border-slate-200 bg-white p-5 text-slate-950">
-          <p className="break-words text-lg font-black">{s.name}</p>
+          <p className="break-words text-lg font-black">{name}</p>
           <svg viewBox={`0 0 ${matrix.length + 8} ${matrix.length + 8}`} role="img" aria-label={`رمز QR يفتح ${shown}`} shapeRendering="crispEdges" className="mx-auto w-full">
             <path d={qrPath(matrix)} fill="#0b1220" />
           </svg>

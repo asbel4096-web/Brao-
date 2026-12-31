@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { StaffMerchant } from "@/components/merchant/page";
 import { TraderStorefront } from "@/components/trader/trader-storefront";
 import { normalizeHandle } from "@/lib/storefront/core";
 import { resolveStoreHandle } from "@/lib/storefront/client";
@@ -58,5 +59,5 @@ export function StoreByHandle() {
     );
   }
 
-  return <TraderStorefront uid={state.uid} handle={handle} />;
+  return <StaffMerchant uid={state.uid}><TraderStorefront uid={state.uid} handle={handle} /></StaffMerchant>;
 }

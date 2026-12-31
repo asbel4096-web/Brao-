@@ -74,6 +74,12 @@ export function visibleDepartments(chosen: string[], f: DepartmentFacts): string
   });
 }
 
+/** With those that could not be read: they stay, in their place, to be tried again. */
+export function departmentsToShow(chosen: string[], f: DepartmentFacts, failed: string[]): string[] {
+  const shown = visibleDepartments(chosen, f);
+  return chosen.filter((d) => shown.includes(d) || failed.includes(d));
+}
+
 /* ------------------------------ hours ------------------------------ */
 const HHMM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));

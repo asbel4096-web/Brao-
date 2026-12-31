@@ -29,6 +29,8 @@ interface TraderProfileState {
   missing: boolean;
   /** Set when the listings query fails (usually a missing composite index). */
   listingsError: string | null;
+  /** Read once, with or without the fallback; null = not yet, false = both reads failed. */
+  listingsRead: boolean | null;
 }
 
 export function useTraderProfile(uid: string): TraderProfileState {
@@ -38,6 +40,7 @@ export function useTraderProfile(uid: string): TraderProfileState {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [listingsError, setListingsError] = useState<string | null>(null);
+  const [listingsRead, setListingsRead] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!uid) return;
@@ -52,6 +55,7 @@ export function useTraderProfile(uid: string): TraderProfileState {
     setLoading(true);
     setMissing(false);
     setListingsError(null);
+    setListingsRead(null);
 
     // Privacy: other users are read from publicProfiles (no e-mail/phone/wallet). See functions/src/publicProfile.ts.
     getDoc(doc(db, "publicProfiles", uid))
@@ -95,6 +99,7 @@ export function useTraderProfile(uid: string): TraderProfileState {
           .filter((l) => inStock(l as any));
         setTraderItems(items);
         setListingsError(null);
+        setListingsRead(true);
         setLoading(false);
       },
       async (err) => {
@@ -122,8 +127,9 @@ export function useTraderProfile(uid: string): TraderProfileState {
               return bm - am;
             });
           setTraderItems(items);
+          setListingsRead(true);
         } catch {
-          /* keep whatever we have */
+          setListingsRead((r) => r ?? false); // keep whatever we have
         } finally {
           if (mounted) setLoading(false);
         }
@@ -197,5 +203,6 @@ export function useTraderProfile(uid: string): TraderProfileState {
     loading,
     missing,
     listingsError,
+    listingsRead,
   };
 }

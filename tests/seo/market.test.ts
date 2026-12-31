@@ -91,3 +91,25 @@ test("guides: unique, dated, with working internal links and no prices", () => {
     for (const l of g.links) assert.ok(/^\/(cars|spare-parts|car-services)(\/tripoli)?$/.test(l.href) || GUIDES.some((x) => l.href === `/guides/${x.slug}`), l.href);
   }
 });
+
+test("merchants: the kind of business, the shown items, no phone number and no rating", () => {
+  const merchant = { uid: "u", name: "متجر النور", bio: "", logo: null, cover: null, city: "طرابلس", countryCode: "LY", phone: "0912345678", whatsapp: "0912345678" };
+  const items = [{ name: "كيا ريو", path: "/listings/a", image: "https://x/1.jpg" }];
+  const kinds = { car_dealership: "AutoDealer", real_estate_office: "RealEstateAgent", electronics_store: "ElectronicsStore", spare_parts_store: "AutoPartsStore",
+    services_business: "LocalBusiness", general_store: "LocalBusiness", unknown: "LocalBusiness" };
+  for (const [type, kind] of Object.entries(kinds)) assert.equal((m.merchantLd({ ...merchant, type } as any, "/@x", items)[0] as any)["@type"], kind, type);
+  const [store, list] = m.merchantLd({ ...merchant, type: "general_store" } as any, "/@x", items) as any[];
+  assert.equal(store.url, `${SITE_URL}/@x`);
+  assert.ok(!("telephone" in store) && !("aggregateRating" in store) && !/09\d{8}/.test(JSON.stringify([store, list])));
+  assert.equal(list["@type"], "ItemList");
+  assert.deepEqual(list.itemListElement, [{ "@type": "ListItem", position: 1, name: "كيا ريو", url: `${SITE_URL}/listings/a` }]);
+  assert.equal(m.merchantLd({ ...merchant, type: "general_store" } as any, "/@x", []).length, 1);
+});
+
+test("merchants: offered to search engines only with something a guest can see", () => {
+  const merchant = { name: "متجر النور", type: "general_store", bio: "", logo: null, cover: "https://x/c.jpg", city: "طرابلس" } as any;
+  const one = m.merchantMeta(merchant, "/@x", 1), none = m.merchantMeta(merchant, "/@x", 0);
+  assert.equal(one.title, "متجر النور - متجر متعدد الأقسام في طرابلس");
+  assert.deepEqual([one.index, none.index, one.path, one.image], [true, false, "/@x", "https://x/c.jpg"]);
+  assert.ok(one.description.includes("متجر النور"));
+});
