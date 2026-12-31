@@ -318,6 +318,9 @@ export function StoryCreateModal({ open, onClose }: Props) {
       const coverUrl = uploadedMedia[0]?.thumbnailUrl || uploadedMedia[0]?.url || "";
       const expiresAt = Timestamp.fromMillis(Date.now() + STORY_LIFETIME_MS);
 
+      // The number goes where the app keeps it, at the top of the document; the server copies it from there.
+      const { phone, whatsapp, ...details } = payload as StoryPayload;
+
       const storyDoc = {
         ownerId: user.uid,
         ownerName:
@@ -332,7 +335,9 @@ export function StoryCreateModal({ open, onClose }: Props) {
         type,
         coverUrl,
         media: uploadedMedia.map((item) => deepRemoveUndefined(item)),
-        payload: deepRemoveUndefined(payload as StoryPayload),
+        payload: deepRemoveUndefined(details),
+        ...(phone?.trim() ? { phone: phone.trim() } : {}),
+        ...(whatsapp?.trim() ? { whatsapp: whatsapp.trim() } : {}),
         viewsCount: 0,
         createdAt: serverTimestamp(),
         expiresAt,

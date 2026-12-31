@@ -1,4 +1,5 @@
 import type { Timestamp } from "firebase/firestore";
+import { storyNumbers } from "../contact-core";
 import type {
   StoryDisplayItem,
   StoryDocument,
@@ -58,6 +59,7 @@ export function toDisplayItem(story: StoryDocument): StoryDisplayItem | null {
     coverUrl: story.coverUrl || story.media[0]?.thumbnailUrl || story.media[0]?.url || "",
     media: story.media,
     payload: story.payload,
+    numbers: storyNumbers(story),
     createdAtMs,
     expiresAtMs,
     viewsCount: Number(story.viewsCount || 0),

@@ -1,3 +1,4 @@
+import { CONTACT_COLLECTIONS, editedWhatsapp, resolveOwnContact } from "@/lib/contact-core";
 import { NextResponse } from "next/server";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import {
@@ -69,7 +70,9 @@ export async function POST(request: Request) {
   const title = String(body.title || "").trim().slice(0, FRIDAY_TITLE_MAX);
   const price = Number(body.price);
   const phone = String(body.phone || "").trim().slice(0, 20);
-  const whatsapp = body.whatsapp ? String(body.whatsapp).trim().slice(0, 20) : "";
+  // نافذة التعديل لا تعرض واتساب ولا ترسله: undefined = يبقى الرقم المحفوظ.
+  const sentWhatsapp =
+    body.whatsapp === undefined ? undefined : String(body.whatsapp ?? "").trim().slice(0, 20);
   const category = String(body.category || "");
 
   if (title.length < 2) return jsonError("اكتب اسماً مختصراً للمنتج", 400);
@@ -95,7 +98,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    await ref.set(
+    const contactRef = fs.collection(CONTACT_COLLECTIONS.friday).doc(ref.id);
+    const saved = await resolveOwnContact(async () => (await contactRef.get()).data() ?? null, data);
+    const whatsapp = editedWhatsapp(saved, phone, sentWhatsapp);
+    const batch = fs.batch();
+    batch.set(
+      ref,
       {
         title,
         price,
@@ -106,6 +114,10 @@ export async function POST(request: Request) {
       },
       { merge: true }
     );
+    batch.set(contactRef, {
+      ownerId: uid, phone, whatsapp, updatedAt: FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
   } catch (e: any) {
     return jsonError(e?.message || "تعذّر حفظ التعديل", 500);
   }

@@ -12,6 +12,7 @@ import {
   type FridayMarketItem,
 } from "@/lib/friday-market/types";
 import { cn } from "@/lib/utils";
+import { loadOwnContact } from "@/lib/contact";
 
 interface Props {
   open: boolean;
@@ -37,12 +38,18 @@ export function EditSheet({ open, onClose, item, onUpdated }: Props) {
 
   // مزامنة القيم عند فتح النافذة على عرض مختلف
   useEffect(() => {
-    if (open) {
-      setTitle(item.title || "");
-      setPrice(String(item.price ?? ""));
-      setPhone(item.phone || "");
-      setCategory(String(item.category || "cars"));
-    }
+    if (!open) return;
+    setTitle(item.title || "");
+    setPrice(String(item.price ?? ""));
+    setPhone(item.phone || "");
+    setCategory(String(item.category || "cars"));
+    // بعد نقل الرقم من الإعلان العام يُقرأ من مكانه الخاص. عند التعذّر يبقى الحقل فارغاً ومطلوباً.
+    let stale = false;
+    loadOwnContact("friday", item.id, item).then(
+      (c) => { if (!stale) setPhone((typed) => typed || c.phone); },
+      () => {},
+    );
+    return () => { stale = true; };
   }, [open, item]);
 
   const submit = async () => {

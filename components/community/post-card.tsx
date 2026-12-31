@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/utils";
+import { ContactButton } from "@/components/contact-button";
 import {
   type CommunityPost,
   showsBudget,
@@ -29,7 +30,6 @@ import {
   showsTitle,
   toggleLike,
   typeLabel,
-  waLink,
   watchLiked,
 } from "@/lib/community/posts";
 
@@ -69,8 +69,9 @@ export function PostCard({
   const showB = showsBudget(t) && p.budget != null;
   const showC = showsCategory(t) && p.category.trim().length > 0;
   const showCond = showsCondition(t) && p.condition.trim().length > 0;
-  const contact = p.whatsapp || p.phone;
-  const hasContact = !!contact && t !== "question";
+  // الأنواع التجارية تحمل رقماً، ويُقرأ عند الضغط؛ غيرها فقط إن كان الرقم في المنشور.
+  const hasContact = t !== "question" && (showsCategory(t) || !!(p.whatsapp || p.phone));
+  const contact = { kind: "post", id: p.id, numbers: p, path: href } as const;
   const longText = p.text.length > 280;
 
   const onLike = async () => {
@@ -210,22 +211,22 @@ export function PostCard({
       {/* تواصل */}
       {hasContact && (
         <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3 dark:border-slate-800">
-          <a
-            href={waLink(contact!)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <ContactButton
+            {...contact}
+            channel="whatsapp"
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-sm font-black text-white transition hover:bg-emerald-700"
           >
             <MessageSquareText size={16} />
             واتساب
-          </a>
-          <a
-            href={`tel:${p.phone || contact}`}
+          </ContactButton>
+          <ContactButton
+            {...contact}
+            channel="phone"
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <Phone size={16} />
             اتصال
-          </a>
+          </ContactButton>
         </div>
       )}
 

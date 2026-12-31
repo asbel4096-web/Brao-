@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildListingPayload,
   editClearsSubcategory,
+  editedSpecs,
   initialListingForm,
   missingRequiredCategoryField,
   NEW_CATEGORY_FIELD_KEYS,
@@ -216,4 +217,11 @@ test("editClearsSubcategory: same category (name or slug) keeps it", () => {
   assert.equal(editClearsSubcategory("accessories", "كماليات سيارات"), false);
   assert.equal(editClearsSubcategory(" number-plates ", "لوحات أرقام مميزة"), false);
   assert.equal(editClearsSubcategory("", ""), false);
+});
+
+test("editedSpecs: details the listing never had are left out, not saved as undefined", () => {
+  assert.deepEqual(editedSpecs({ title: "فلتر" }), {});
+  assert.deepEqual(editedSpecs({ fuel: "ديزل", features: ["كاميرا"] }), { fuel: "ديزل", features: ["كاميرا"] });
+  assert.deepEqual(editedSpecs({ fuel: "", transmission: null, features: [], defects: [] }),
+    { fuel: "", transmission: null, features: [], defects: [] });
 });

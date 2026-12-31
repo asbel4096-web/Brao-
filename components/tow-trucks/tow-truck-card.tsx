@@ -13,11 +13,11 @@ import {
   Truck,
 } from "lucide-react";
 import type { Listing } from "@/lib/types";
+import { ContactButton } from "@/components/contact-button";
 import {
   calculateDistanceKm,
   formatDistance,
   formatPrice,
-  normalizeLibyanPhone,
 } from "@/lib/utils";
 import { FavoriteButton } from "@/components/tow-trucks/favorite-button";
 
@@ -35,8 +35,6 @@ function TowTruckCardImpl({
   userLng,
   priority = false,
 }: TowTruckCardProps) {
-  const phone = listing.phone || "";
-  const wa = normalizeLibyanPhone(listing.whatsapp || phone);
   const available = listing.availableNow === true;
 
   // حساب المسافة لو الموقعان متوفران (موقع المستخدم + موقع الساحبة).
@@ -155,37 +153,39 @@ function TowTruckCardImpl({
 
         {/* الأزرار */}
         <div className="mt-3 flex gap-1.5">
-          {phone && (
-            <a
-              href={`tel:${phone}`}
-              onClick={() => trackServiceContact("towing")}
-              aria-label="اتصال"
-              className="
-                inline-flex h-9 flex-1 items-center justify-center gap-1
-                rounded-2xl bg-brand-700 text-[11px] font-black text-white
-                transition active:scale-95 hover:bg-brand-600
-              "
-            >
-              <Phone size={12} />
-              اتصال
-            </a>
-          )}
-          {wa && (
-            <a
-              href={`https://wa.me/${wa}`}
-              onClick={() => trackServiceContact("towing")}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="واتساب"
-              className="
-                inline-flex h-9 w-9 shrink-0 items-center justify-center
-                rounded-2xl bg-emerald-500 text-white
-                transition active:scale-95 hover:bg-emerald-600
-              "
-            >
-              <MessageCircle size={14} />
-            </a>
-          )}
+          <ContactButton
+            kind="listing"
+            id={listing.id}
+            numbers={listing}
+            channel="phone"
+            path={`/tow-trucks/${listing.id}`}
+            onOpen={() => trackServiceContact("towing")}
+            aria-label="اتصال"
+            className="
+              inline-flex h-9 flex-1 items-center justify-center gap-1
+              rounded-2xl bg-brand-700 text-[11px] font-black text-white
+              transition active:scale-95 hover:bg-brand-600
+            "
+          >
+            <Phone size={12} />
+            اتصال
+          </ContactButton>
+          <ContactButton
+            kind="listing"
+            id={listing.id}
+            numbers={listing}
+            channel="whatsapp"
+            path={`/tow-trucks/${listing.id}`}
+            onOpen={() => trackServiceContact("towing")}
+            aria-label="واتساب"
+            className="
+              inline-flex h-9 w-9 shrink-0 items-center justify-center
+              rounded-2xl bg-emerald-500 text-white
+              transition active:scale-95 hover:bg-emerald-600
+            "
+          >
+            <MessageCircle size={14} />
+          </ContactButton>
           <Link
             href={`/tow-trucks/${listing.id}`}
             aria-label="عرض التفاصيل"
