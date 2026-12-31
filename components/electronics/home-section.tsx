@@ -30,7 +30,8 @@ function useNear<T extends Element>() {
 const Strip = ({ children, label }: { children: ReactNode; label?: string }) => (
   <div role={label ? "status" : undefined} aria-label={label} className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0">{children}</div>
 );
-const SLOT = "w-44 shrink-0 snap-start sm:w-56";
+// Without the shadow: the strip would cut it off.
+const SLOT = "w-44 shrink-0 snap-start sm:w-56 [&>.card]:shadow-none";
 const RowSkeleton = () => <Strip label="جارٍ التحميل">{[0, 1, 2, 3, 4].map((i) => <div key={i} className={SLOT}><div className="skeleton h-72 rounded-3xl sm:h-80" /></div>)}</Strip>;
 const RowFailed = ({ retry }: { retry: () => void }) => (
   <p role="alert" className="flex flex-wrap items-center gap-3 pb-3 text-sm font-bold text-slate-500 dark:text-slate-400">{LOAD_FAILED} <Retry onClick={retry} /></p>
@@ -91,7 +92,7 @@ function Content() {
             const Icon = categoryIcon(s.icon);
             return (
               <Link key={s.id} href={pathOf(homeQuery(s))}
-                className="group flex w-24 shrink-0 snap-start flex-col items-center gap-2 text-center text-xs font-bold leading-5 text-slate-800 dark:text-slate-100 sm:w-28">
+                className="group flex w-24 shrink-0 snap-start flex-col items-center gap-2 text-center text-xs font-bold leading-5 text-slate-800 dark:text-slate-100">
                 <span className="grid h-16 w-16 place-items-center rounded-2xl border border-slate-200 bg-white text-brand-600 transition group-hover:border-brand-500 group-hover:bg-brand-600 group-hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300 sm:h-20 sm:w-20">
                   <Icon size={28} strokeWidth={1.75} aria-hidden="true" />
                 </span>

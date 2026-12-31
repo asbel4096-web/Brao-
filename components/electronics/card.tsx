@@ -110,7 +110,7 @@ export function ProductCard({ listing: l, category, favorites, footer, priority 
             <PriceLine listing={l} />
             {CONDITION_LABELS[l.condition] && <span className="badge px-2 py-0.5 text-[11px]">{CONDITION_LABELS[l.condition]}</span>}
           </p>
-          {maker && <p dir="auto" className="line-clamp-1 text-start text-xs font-bold text-slate-500 dark:text-slate-400">{maker}</p>}
+          {maker && <p className="line-clamp-1 text-xs font-bold text-slate-500 dark:text-slate-400"><bdi>{maker}</bdi></p>}
           <h3 className="line-clamp-2 break-words text-sm font-bold leading-6 text-slate-900 dark:text-white">{l.title}</h3>
           {facts.length > 0 && <p className="line-clamp-1 text-xs text-slate-600 dark:text-slate-300">{facts.join(" • ")}</p>}
           <p className="mt-auto flex items-center gap-1 pt-1 text-xs text-slate-500 dark:text-slate-400">
