@@ -64,7 +64,7 @@ export function SearchHero() {
             </span>
 
             <h1 className="mt-3 text-2xl font-black leading-tight sm:text-[34px]">
-              سوق السيارات الأول في ليبيا
+              سوق السيارات وقطع الغيار في ليبيا
             </h1>
             <p className="mt-1.5 max-w-md text-sm text-white/70 sm:text-base">
               بيع واشترِ السيارات وقطع الغيار والخدمات بثقة وأمان.
@@ -96,11 +96,11 @@ export function SearchHero() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Car size={13} className="text-brand-300" />
-                آلاف السيارات
+                سيارات وقطع غيار وخدمات
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles size={13} className="text-action-300" />
-                إعلانات يومية جديدة
+                إعلانات تُراجع قبل النشر
               </span>
             </div>
           </div>
