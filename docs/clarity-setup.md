@@ -41,6 +41,9 @@
 `listing_image_click` `phone_click` `whatsapp_open` `search_used` `filter_used` `ad_started` `ad_published`
 `favorite_added` `dealer_followed`.
 
+البحث والفلترة داخل الموقع يُحسبان دائماً. من يصل من رابط خارجي فيه فلتر جاهز قد لا يُحسب، لأن الصفحة تسجّل
+البحث قبل أن يجهز Clarity.
+
 ## حدود Clarity
 
 - واجهة البيانات تعطي آخر 1 إلى 3 أيام فقط و10 طلبات يومياً (نستهلك 8 كحد أقصى). لذلك مقارنة 7/30/90 يوماً من
