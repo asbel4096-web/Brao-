@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callHref, loadedOnly, resolveContact, resolveOwnContact, storyNumbers, tapResult, whatsappHref, withTimeout } from "../../lib/contact-core";
+import { callHref, editedWhatsapp, loadedOnly, resolveContact, resolveOwnContact, storyNumbers, tapResult, whatsappHref, withTimeout } from "../../lib/contact-core";
 
 // Invented numbers.
 const PUBLIC = { phone: "0910000001", whatsapp: "0910000002" };
@@ -89,4 +89,19 @@ test("one failed read does not hide the other results; all failing is an error",
   assert.deepEqual(await loadedOnly([Promise.resolve(1), bad(), Promise.resolve(2)]), [1, 2]);
   assert.deepEqual(await loadedOnly([]), []);
   await assert.rejects(loadedOnly([bad(), bad()]), /offline/);
+});
+
+test("an edit form without a WhatsApp field keeps the saved WhatsApp number", () => {
+  const saved = { phone: "0910000001", whatsapp: "0910000002" };
+  assert.equal(editedWhatsapp(saved, "0920000001", undefined), "0910000002");
+  assert.equal(editedWhatsapp({ phone: "0910000001", whatsapp: "" }, "0920000001", undefined), "");
+  // It was the phone number too, so it follows the new one; the same number may be written two ways.
+  assert.equal(editedWhatsapp({ phone: "0910000001", whatsapp: "+218910000001" }, "0920000001", undefined), "0920000001");
+  assert.equal(editedWhatsapp({ phone: "0910000001", whatsapp: "+218910000001" }, "0910000001", undefined), "+218910000001");
+});
+
+test("a form that sends a WhatsApp number, or an empty one, decides", () => {
+  const saved = { phone: "0910000001", whatsapp: "0910000002" };
+  assert.equal(editedWhatsapp(saved, "0910000001", "0920000002"), "0920000002");
+  assert.equal(editedWhatsapp(saved, "0910000001", ""), "");
 });

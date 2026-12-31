@@ -17,7 +17,7 @@ import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
 import {
   libyaCities, listingCategories, fuelTypes, transmissionTypes, resolveCategoryName,
 } from "@/lib/categories";
-import { editClearsSubcategory, isPlatesCategory } from "@/lib/listing-payload";
+import { editClearsSubcategory, editedSpecs, isPlatesCategory } from "@/lib/listing-payload";
 
 export default function EditListingPage() {
   const params = useParams<{ id: string }>();
@@ -72,7 +72,12 @@ export default function EditListingPage() {
           return;
         }
         // A number that could not be read stops here: an empty field would be saved over it.
-        const numbers = await loadOwnContact("listing", snap.id, data);
+        const numbers = await loadOwnContact("listing", snap.id, data).catch(() => null);
+        if (!numbers) {
+          setError("تعذّر تحميل رقم التواصل. تحقّق من اتصالك ثم أعد فتح الصفحة.");
+          setLoading(false);
+          return;
+        }
         setWasPlates(isPlatesCategory(resolveCategoryName(String(data?.category ?? ""))));
         setOrigCategory(String(data?.category ?? ""));
         const loaded = photosFromUrls(data.images);
@@ -111,11 +116,6 @@ export default function EditListingPage() {
 
     setSaving(true);
     try {
-      const features = (form.features || []).filter ? form.features : (form._featuresStr || "")
-        .split(/[,\n،]/).map((s: string) => s.trim()).filter(Boolean);
-      const defects = (form.defects || []).filter ? form.defects : (form._defectsStr || "")
-        .split(/[,\n،]/).map((s: string) => s.trim()).filter(Boolean);
-
       // الجديد والمعدَّل يُرفع أولاً؛ الترتيب = ترتيب الشاشة والأولى هي الرئيسية.
       const images = await commitPhotos(user.uid, photos, setPhotos);
       const imagesChanged = JSON.stringify(images) !== JSON.stringify(origImages);
@@ -144,10 +144,7 @@ export default function EditListingPage() {
         sellerName: form.sellerName?.trim() || "",
         year: form.year ? Number(form.year) : null,
         mileage: form.mileage ? Number(form.mileage) : null,
-        fuel: form.fuel,
-        transmission: form.transmission,
-        features,
-        defects,
+        ...editedSpecs(form),
         // إعادة المراجعة بعد أي تعديل
         status: "pending",
         rejectionReason: "",
@@ -284,13 +281,15 @@ export default function EditListingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">الوقود</label>
-              <select className="input" value={form.fuel || "بنزين"} onChange={(e) => set("fuel", e.target.value)}>
+              <select className="input" value={form.fuel || ""} onChange={(e) => set("fuel", e.target.value)}>
+                {!form.fuel && <option value="">غير محدد</option>}
                 {fuelTypes.map((f) => <option key={f}>{f}</option>)}
               </select>
             </div>
             <div>
               <label className="label">ناقل الحركة</label>
-              <select className="input" value={form.transmission || "أوتوماتيك"} onChange={(e) => set("transmission", e.target.value)}>
+              <select className="input" value={form.transmission || ""} onChange={(e) => set("transmission", e.target.value)}>
+                {!form.transmission && <option value="">غير محدد</option>}
                 {transmissionTypes.map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>

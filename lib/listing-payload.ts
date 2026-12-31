@@ -401,3 +401,9 @@ export function validatePlateDoc(file: { type: string; size: number }): string |
 export function plateDocPath(uid: string, listingId: string, now: number): string {
   return `private-docs/${uid}/plates/${listingId}/${now}.jpg`;
 }
+
+/** Details of an edited listing. One it never had (a spare part has no fuel) is left out: Firestore refuses undefined. */
+export function editedSpecs(form: Record<string, unknown>): Record<string, unknown> {
+  const keys = ["fuel", "transmission", "features", "defects"];
+  return Object.fromEntries(keys.filter((k) => form[k] !== undefined).map((k) => [k, form[k]]));
+}
