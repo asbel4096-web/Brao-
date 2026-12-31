@@ -238,8 +238,22 @@ export function parseMerchant(uid: string, d: Doc): Merchant {
   };
 }
 
+/** No switch could be read: a browser without a connection, not a closed section. */
+export const sectionOpen = (open: boolean | null, flagsRead: boolean): boolean | null | "failed" => (open === false && !flagsRead ? "failed" : open);
+
+/** A link that gives a number: written in it, or a WhatsApp page, which shows one. */
+function givesPhone(link: string): boolean {
+  try {
+    const url = decodeURIComponent(link.replace(/\+/g, " "));
+    return maskPhones(url) !== url || /(^|\.)(wa\.me|whatsapp\.com)$/i.test(new URL(link).hostname);
+  } catch {
+    return true;
+  }
+}
+
 /** What a guest gets, and what the server puts in the page: no number, also not inside the texts. */
 export const withoutPhones = (m: Merchant): Merchant => ({
-  ...m, phone: "", whatsapp: "", name: maskPhones(m.name), bio: maskPhones(m.bio),
-  branches: m.branches.map((b) => ({ ...b, phone: "", whatsapp: "", name: maskPhones(b.name), address: maskPhones(b.address) })),
+  ...m, phone: "", whatsapp: "", name: maskPhones(m.name), bio: maskPhones(m.bio), city: maskPhones(m.city),
+  social: Object.fromEntries(Object.entries(m.social).filter(([, link]) => !givesPhone(link))),
+  branches: m.branches.map((b) => ({ ...b, phone: "", whatsapp: "", name: maskPhones(b.name), city: maskPhones(b.city), address: maskPhones(b.address) })),
 });

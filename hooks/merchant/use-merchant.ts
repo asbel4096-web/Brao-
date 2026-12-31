@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useElectronicsOpen, useWatch, type Loaded } from "@/hooks/electronics/use-electronics";
+import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
 import { useRealEstateOpen } from "@/hooks/real-estate/use-real-estate";
 import type { Cursor, Page } from "@/lib/electronics/client";
 import { sectionFacts, watchMerchant, type SectionFacts } from "@/lib/merchant/client";
-import { departmentOf, departmentsToShow, type DepartmentFacts, type Merchant } from "@/lib/merchant/core";
+import { departmentOf, departmentsToShow, sectionOpen, type DepartmentFacts, type Merchant } from "@/lib/merchant/core";
 import type { Listing } from "@/lib/types";
 
 /** The live record. The own version of a hidden one depends on who asks, so the watch starts again when the account changes. */
@@ -33,7 +34,7 @@ export interface Departments {
 export function useDepartments(uid: string, chosen: string[], items: Listing[], itemsRead: boolean | null, realEstateForGuests: boolean): Departments {
   const { user, loading: signingIn } = useAuth();
   const signedIn = !!user;
-  const electronics = useElectronicsOpen(), realEstate = useRealEstateOpen();
+  const electronics = useElectronicsOpen(), realEstate = sectionOpen(useRealEstateOpen(), useAllFeatureFlags().flags.size > 0);
   const [facts, setFacts] = useState<Record<string, SectionFacts | "failed">>({});
   const run = useRef(0);
   const wanted = chosen.join(" ");
@@ -62,7 +63,7 @@ export function useDepartments(uid: string, chosen: string[], items: Listing[], 
   };
   const failed = (d: string) => (LISTED.includes(d) && itemsRead === false)
     || (facts[d] === "failed" && !listings[d]?.length && !(d === "electronics" && electronics === false) && !(d === "real_estate" && realEstate === false))
-    || (d === "electronics" && electronics === "failed");
+    || (d === "electronics" && electronics === "failed") || (d === "real_estate" && signedIn && realEstate === "failed");
   return {
     shown: departmentsToShow(chosen, all, chosen.filter(failed)), failed, listings, facts: all,
     count: (d) => (failed(d) || (d === "real_estate" && !signedIn) ? null : all.counts[d] ?? null),

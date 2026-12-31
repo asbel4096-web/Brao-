@@ -51,6 +51,24 @@ test("no phone survives for a guest, wherever the merchant wrote it", () => {
   assert.ok(!/0?9[1-5]\d{7}/.test(text) && !/٠٩٢/.test(text), text);
 });
 
+test("a link or city that carries a phone is not given to a guest", () => {
+  const social = { facebook: "https://f.com/a", instagram: "https://x.com/?t=%2B218%2091%20234%205678", tiktok: "https://api.whatsapp.com/send?phone=201001234567", website: "https://wa.me/message/ABC" };
+  const m = core.parseMerchant("u", { ...stored, city: "طرابلس 0912345678", social, branches: [{ id: "b", name: "فرع", city: "بنغازي 0923456789" }] });
+  const g = core.withoutPhones(m);
+  assert.deepEqual(g.social, { facebook: "https://f.com/a" });
+  assert.ok(!/9[12]\d{7}/.test(g.city + g.branches[0].city), g.city);
+  assert.deepEqual(m.social, social);
+  for (const website of ["https://www.whatsapp.com/channel/1", "https://chat.whatsapp.com/x", "https://a.ly/%E0%A4%A"]) core.withoutPhones(core.parseMerchant("u", { ...stored, social: { website } }));
+  assert.deepEqual(core.withoutPhones(core.parseMerchant("u", { ...stored, social: { website: "https://notwhatsapp.com/a" } })).social, { website: "https://notwhatsapp.com/a" });
+});
+
+test("a section whose switch could not be read is failed, not closed", () => {
+  assert.equal(core.sectionOpen(false, false), "failed");
+  assert.equal(core.sectionOpen(false, true), false);
+  assert.equal(core.sectionOpen(true, false), true);
+  assert.equal(core.sectionOpen(null, false), null);
+});
+
 test("broken data never throws and never shows", () => {
   for (const d of [{}, { departments: "x", branches: 5, hours: [], social: "s", paymentMethods: { a: 1 }, visible: true }, { status: "approved", visible: "true", branches: [null, 3, {}] }]) {
     const m = core.parseMerchant("u", d as any);
