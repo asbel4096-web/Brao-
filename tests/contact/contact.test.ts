@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callHref, resolveContact, resolveOwnContact, storyNumbers, whatsappHref } from "../../lib/contact-core";
+import { callHref, resolveContact, resolveOwnContact, storyNumbers, whatsappHref, withTimeout } from "../../lib/contact-core";
 
 // Invented numbers.
 const PUBLIC = { phone: "0910000001", whatsapp: "0910000002" };
@@ -60,4 +60,9 @@ test("no screen that shows a seller's number builds the link from the public doc
     "app/(public)/parts-finder/page.tsx", "app/(public)/tow-trucks/page.tsx", "app/(public)/tow-trucks/[id]/page.tsx",
     "app/(public)/friday-market/[itemId]/page.tsx"];
   for (const f of files) assert.doesNotMatch(readFileSync(f, "utf8"), /`tel:|"tel:|https:\/\/wa\.me|waLink\(/, f);
+});
+
+test("a read that never answers ends as an error", async () => {
+  await assert.rejects(withTimeout(() => new Promise(() => {}), 20)(), /timeout/);
+  assert.equal(await withTimeout(async () => 7, 1000)(), 7);
 });

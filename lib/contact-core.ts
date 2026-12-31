@@ -57,3 +57,10 @@ export function storyNumbers(d: PublicNumbers & { payload?: PublicNumbers | null
   const from = text(d.phone) || text(d.whatsapp) ? d : d.payload;
   return { phone: from?.phone, whatsapp: from?.whatsapp };
 }
+
+/** A lost connection can leave a Firestore read waiting for minutes; a tap on Call needs an answer. */
+export const withTimeout = <T>(read: () => Promise<T>, ms: number) => (): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), ms); });
+  return Promise.race([read(), limit]).finally(() => clearTimeout(timer));
+};

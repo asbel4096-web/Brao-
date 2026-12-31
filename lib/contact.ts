@@ -2,12 +2,12 @@
 
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { CONTACT_COLLECTIONS, resolveContact, resolveOwnContact, type Contact, type ContactKind, type PublicNumbers } from "./contact-core";
+import { CONTACT_COLLECTIONS, resolveContact, resolveOwnContact, withTimeout, type Contact, type ContactKind, type PublicNumbers } from "./contact-core";
 
-const reader = (kind: ContactKind, id: string) => async () => {
+const reader = (kind: ContactKind, id: string) => withTimeout(async () => {
   const snap = await getDoc(doc(db, CONTACT_COLLECTIONS[kind], id));
   return snap.exists() ? (snap.data() as PublicNumbers) : null;
-};
+}, 8000);
 
 /** The seller's numbers. Signed out: empty, without a request. Throws when they could not be read. */
 export const loadContact = (kind: ContactKind, id: string, fallback: PublicNumbers): Promise<Contact> =>
