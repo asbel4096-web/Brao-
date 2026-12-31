@@ -9,6 +9,7 @@ import {
 import { CardsSkeleton, GRID, Loading, Message, Retry } from "@/components/real-estate/ui";
 import { useElectronicsOpen, type Feed } from "@/hooks/electronics/use-electronics";
 import { cn } from "@/lib/utils";
+import { tajawal } from "./font";
 
 export { Avatar } from "@/components/real-estate/contact";
 export { Chip, Chips, Loading, Message, Retry } from "@/components/real-estate/ui";
@@ -34,7 +35,7 @@ export function ElectronicsGate({ children, open: known = false }: { children: R
   }
   return (
     <Suspense fallback={<Loading />}>
-      <div dir="rtl" className="container py-5 sm:py-8">{children}</div>
+      <div dir="rtl" className={cn(tajawal.className, "container py-5 sm:py-8")}>{children}</div>
     </Suspense>
   );
 }

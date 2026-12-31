@@ -13,7 +13,7 @@ import { MostSavedSection } from "@/components/most-saved-section";
 import { MostViewedSection } from "@/components/most-viewed-section";
 import { PlatformStats } from "@/components/platform-stats";
 import { RealEstateCTA } from "@/components/real-estate/home-cta";
-import { ElectronicsCTA } from "@/components/electronics/home-cta";
+import { ElectronicsHomeSection } from "@/components/electronics/home-section";
 import { RecentlyViewedSection } from "@/components/recently-viewed-section";
 import { SearchHero } from "@/components/search-hero";
 import { SiteFooter } from "@/components/site-footer";
@@ -53,7 +53,6 @@ export function HomePage({ links }: { links?: ReactNode }) {
   const storiesOn = useFeatureFlag("stories");
   const towOn = useFeatureFlag("tow_service");
   const realEstateOn = useFeatureFlag("real_estate");
-  const electronicsOn = useFeatureFlag("electronics");
   const bannersOn = useFeatureFlag("banners");
 
   const sections: Record<WebSectionKey, ReactNode> = {
@@ -64,7 +63,7 @@ export function HomePage({ links }: { links?: ReactNode }) {
     sponsored: <SponsoredSpotlight />,
     categories: <ExploreCategories />,
     realEstate: realEstateOn && <RealEstateCTA />,
-    electronics: electronicsOn && <ElectronicsCTA />,
+    electronics: <ElectronicsHomeSection />,
     stories: storiesOn && <StoriesRow />,
     recent: <RecentlyViewedSection />,
     brands: <BrowseByBrand />,
