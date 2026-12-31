@@ -6,7 +6,7 @@ import { ArrowLeft, PackageOpen, Plus } from "lucide-react";
 import { useBlocked, useElectronicsOpen, useFavorites, useRead, type Favorites } from "@/hooks/electronics/use-electronics";
 import { fetchLatest, readCategories, type Page } from "@/lib/electronics/client";
 import type { Category } from "@/lib/electronics/core";
-import { HOME_FIRST, HOME_ROW, homeQuery, homeRow, homeSections, rowFromFirst, type HomeSection } from "@/lib/electronics/home";
+import { HOME_FIRST, homeQuery, homeRow, homeSections, rowFromFirst, sectionRow, type HomeSection } from "@/lib/electronics/home";
 import { pathOf, type Item } from "@/lib/electronics/query";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./card";
@@ -58,14 +58,17 @@ function RowHead({ title, href }: { title: string; href: string }) {
   );
 }
 
-/** The newest of one section. Read only near the screen, and only when the first read does not hold them; nothing when there are none. */
+/**
+ * The newest of one section that are not in the row above. Read only near the screen, and only when the first read does
+ * not hold them (as many as the first read, because up to a whole row of them can be above); nothing when there are none.
+ */
 function SectionRow({ section, first, shared }: { section: HomeSection; first: Page<Item>; shared: Shared }) {
   const { ref, near } = useNear<HTMLDivElement>();
   const q = homeQuery(section);
   const now = Date.now();
   const known = rowFromFirst(first, q, now, shared.blocked);
-  const read = useRead(!known && near ? section.id : null, () => fetchLatest(q, HOME_ROW));
-  const items = known ?? (read.value && homeRow(read.value.items, q, now, shared.blocked));
+  const read = useRead(!known && near ? section.id : null, () => fetchLatest(q, HOME_FIRST));
+  const items = known ?? (read.value && sectionRow(first.items, read.value.items, q, now, shared.blocked));
   if (items && !items.length) return null;
   return (
     <div ref={ref}>

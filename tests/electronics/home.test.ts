@@ -39,9 +39,19 @@ test("a row: its own kind, in the order read, on sale, not from a blocked seller
   assert.deepEqual(ids(h.homeRow(items, tablets, now, nobody)), ["t"]);
   assert.equal(h.homeRow(Array.from({ length: 20 }, (_, i) => item(`x${i}`)), h.homeQuery(), now, nobody).length, h.HOME_ROW);
 });
+const phonesOf = (n: number) => Array.from({ length: n }, (_, i) => item(`p${i}`, { categoryId: "phones", subcategoryId: "smartphones" }));
+test("a product in the row of the newest is not repeated in the row of its section", () => {
+  const first = phonesOf(13);
+  assert.deepEqual(h.sectionRow(first, first, phones, now, nobody).map((l) => l.id), ["p10", "p11", "p12"]);
+  assert.deepEqual(h.sectionRow(first.slice(0, 1), first.slice(0, 1), phones, now, nobody), []);
+  // A blocked seller takes no place in the row of the newest.
+  first[0] = item("bad", { categoryId: "phones", subcategoryId: "smartphones", ownerId: "bad" });
+  assert.deepEqual(h.sectionRow(first, first, phones, now, (u) => u === "bad").map((l) => l.id), ["p11", "p12"]);
+  // A section's own read is as long as the first one, so its row is full even when all of the newest are its own.
+  assert.equal(h.sectionRow(phonesOf(20), phonesOf(h.HOME_FIRST), phones, now, nobody).length, h.HOME_ROW);
+});
 test("a row reads only when the first read does not hold it", () => {
-  const few = [item("a", { categoryId: "phones", subcategoryId: "smartphones" })];
-  const many = Array.from({ length: h.HOME_ROW }, (_, i) => item(`p${i}`, { categoryId: "phones", subcategoryId: "smartphones" }));
+  const few = phonesOf(h.HOME_ROW + 1), many = phonesOf(2 * h.HOME_ROW);
   assert.equal(h.rowFromFirst({ items: few, hasMore: false }, phones, now, nobody)?.length, 1);
   assert.deepEqual(h.rowFromFirst({ items: few, hasMore: false }, tablets, now, nobody), []);
   assert.equal(h.rowFromFirst({ items: few, hasMore: true }, phones, now, nobody), null);
