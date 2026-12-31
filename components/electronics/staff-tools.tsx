@@ -52,13 +52,13 @@ const CHANGE: Partial<Record<StoreDecision, Look>> = {
 const reportId = () => new URLSearchParams(window.location.search).get("report");
 
 /** Nobody reviews what is their own, except the super admin. */
-function useCanReview(ownerId: string) {
+export function useCanReview(ownerId: string) {
   const { user } = useAuth();
   const { can, isSuperAdmin } = useAdminRole();
   return can("listings.approve") && (user?.uid !== ownerId || isSuperAdmin);
 }
 
-type Why = { reasonCode: string; note: string };
+export type Why = { reasonCode: string; note: string };
 /** Asks why. `decision` null keeps it closed. */
 export function ReasonSheet({ title, decision, busy, onClose, onSend }: {
   title: string; decision: string | null; busy: boolean; onClose: () => void; onSend: (w: Why) => void;

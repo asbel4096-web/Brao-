@@ -1,20 +1,77 @@
 /** Merchants: reads (Firestore) and writes (callables in functions/src/merchants of the app repository). */
-import { getFunctions, httpsCallable } from "firebase/functions";
-import { collection, doc, getCountFromServer, getDoc, limit, orderBy, query, startAfter, getDocs, where, type Unsubscribe } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
-import { fetchPage, watch, type Cursor, type Page } from "@/lib/electronics/client";
+import { collection, doc, getCountFromServer, getDoc, getDocFromServer, getDocsFromServer, limit, orderBy, query, startAfter, getDocs, where, type Unsubscribe } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import {
+  call, fetchPage, forgetRefused, pageOf, uploadPhoto, watch, type Cursor, type Files, type Page, type Uploaded,
+} from "@/lib/electronics/client";
 import { isListingVisible, parseStore } from "@/lib/electronics/core";
+import { isLocalFile } from "@/lib/electronics/form";
 import { parseQuery, type Item } from "@/lib/electronics/query";
+import { toMs } from "@/lib/public-listing";
 import { isPropertyVisible, parseProperty, type Property } from "@/lib/real-estate/core";
 import type { StoreSort } from "@/lib/storefront/core";
-import { parseMerchant, type DepartmentFacts, type Merchant } from "./core";
+import { parseMerchant, reviewReasonOf, type DepartmentFacts, type Doc, type Merchant } from "./core";
+import { payloadOf, type Decision, type Draft, type Identity } from "./form";
 
 /** Null: hidden from this visitor, or none. */
 export const watchMerchant = (uid: string, cb: (m: Merchant | null) => void, onErr: () => void): Unsubscribe =>
   watch(doc(db, "merchants", uid), parseMerchant, cb, onErr);
 
-export const callMerchant = async <T = { ok: true }>(name: "saveMerchant" | "deleteMerchant" | "reviewMerchant", data: object): Promise<T> =>
-  (await httpsCallable<object, T>(getFunctions(auth.app, "us-central1"), name)(data)).data;
+/** What an owner asked to change in a shown merchant. Everyone sees the old ones until a reviewer accepts these. */
+export interface Change extends Identity { rejected: boolean; revision: number | null; reviewReason: string | null; updatedAt: number }
+function changeOf(d: Doc): Change {
+  // The same reading of names and links as the merchant itself.
+  const { name, type, logo, cover } = parseMerchant("", d);
+  return {
+    name, type, logo, cover, rejected: d.status === "rejected", revision: typeof d.revision === "number" ? d.revision : null,
+    reviewReason: reviewReasonOf(d.review), updatedAt: toMs(d.updatedAt) ?? Infinity,
+  };
+}
+export const watchChange = (uid: string, cb: (c: Change | null) => void, onErr: () => void): Unsubscribe =>
+  watch(doc(db, "merchantChanges", uid), (_, d) => changeOf(d), cb, onErr);
+
+/* ------------------------------ the owner ------------------------------ */
+/** What the first form is filled from. One that cannot be read is only not filled in. */
+export async function readSources(uid: string): Promise<{ agent?: Doc; electronics?: Doc }> {
+  const [agent, electronics] = await Promise.all(["real_estate_agents", "electronicsStores"].map((c) => readOrNull(c, uid).catch(() => null)));
+  return { agent: agent ?? undefined, electronics: electronics ?? undefined };
+}
+/** `waiting`: the new name, type or pictures are shown once a reviewer accepted them. */
+export async function saveMerchant(uid: string, d: Draft, revision: number | null, files: Files, uploaded: Uploaded): Promise<{ status: string; waiting: boolean }> {
+  try {
+    for (const key of [d.logo, d.cover]) if (key && isLocalFile(key)) uploaded[key] ??= await uploadPhoto(uid, files[key], "merchant-images");
+    const r = await call("saveMerchant", { merchant: payloadOf(d, uploaded), revision });
+    return { status: String(r.status), waiting: r.waiting === true };
+  } catch (e) {
+    forgetRefused(e, uploaded, ["logo", "cover"]);
+  }
+}
+export const deleteMerchant = () => call("deleteMerchant", {});
+
+/* ------------------------------ reviewers ------------------------------ */
+export interface Review { merchant: Merchant; change: Change | null }
+const readReview = async (uid: string): Promise<Review | null> => {
+  const [m, c] = await Promise.all(["merchants", "merchantChanges"].map((name) => getDocFromServer(doc(db, name, uid))));
+  const raw = m.data();
+  return raw ? { merchant: parseMerchant(uid, raw), change: c.exists() ? changeOf(c.data()) : null } : null;
+};
+const WAITING_MAX = 200;
+/** Oldest first. «changes»: shown merchants that wait with a new name, type or picture; sorted here, so they need no index. */
+export async function fetchReviews(list: string, cursor: Cursor): Promise<Page<Review>> {
+  if (list !== "changes") {
+    const page = await pageOf(query(collection(db, "merchants"), where("status", "==", list), orderBy("createdAt", "asc")), cursor, (d) => parseMerchant(d.id, d.data()));
+    return { ...page, items: page.items.map((merchant) => ({ merchant, change: null })) };
+  }
+  const s = await getDocsFromServer(query(collection(db, "merchantChanges"), where("status", "==", "pending"), limit(WAITING_MAX)));
+  const ids = s.docs.sort((a, b) => changeOf(a.data()).updatedAt - changeOf(b.data()).updatedAt).map((d) => d.id);
+  const items = (await Promise.all(ids.map(readReview))).filter((r): r is Review => r !== null);
+  // The change of a stopped merchant waits until it is back.
+  return { items: items.filter((r) => r.merchant.status === "approved" && r.merchant.needsRecheck), cursor: null, hasMore: false };
+}
+export const findReview = async (uid: string): Promise<Review | null> => (/^[A-Za-z0-9_-]{1,128}$/.test(uid) ? readReview(uid) : null);
+/** About the merchant as the reviewer read it. */
+export const reviewMerchant = (m: Merchant, decision: Decision, why: { reasonCode: string; note: string } = { reasonCode: "", note: "" }) =>
+  call("reviewMerchant", { merchantId: m.uid, revision: m.revision, decision, ...why });
 
 /* ------------------------------ sections ------------------------------ */
 /** The rules refuse what is hidden or does not exist; to the reader both mean "not there". */

@@ -85,12 +85,13 @@ export function QrSheet({ name, link, file, open, onClose }: { name: string; lin
   return (
     <Sheet open={open} title="رمز QR للمتجر" onClose={onClose}>
       <div className="space-y-4 text-center">
-        <div className="mx-auto max-w-xs rounded-3xl border border-slate-200 bg-white p-5 text-slate-950">
+        {/* Fixed colours: the dark theme repaints bg-white, and phones cannot read a dark code on a dark card. */}
+        <div className="mx-auto max-w-xs rounded-3xl p-5" style={{ backgroundColor: "#ffffff", color: "#0b1220" }}>
           <p className="break-words text-lg font-black">{name}</p>
           <svg viewBox={`0 0 ${matrix.length + 8} ${matrix.length + 8}`} role="img" aria-label={`رمز QR يفتح ${shown}`} shapeRendering="crispEdges" className="mx-auto w-full">
             <path d={qrPath(matrix)} fill="#0b1220" />
           </svg>
-          <p dir="ltr" className="break-all text-xs font-bold text-slate-600">{shown}</p>
+          <p dir="ltr" className="break-all text-xs font-bold">{shown}</p>
         </div>
         <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">يفتح هذا الرمز صفحة المتجر. اطبعه وضعه في المحل أو على الأكياس.</p>
         <button type="button" className="btn-primary w-full" disabled={busy} onClick={save}><Download size={17} /> حفظ الصورة</button>

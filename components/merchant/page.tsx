@@ -120,7 +120,7 @@ function Body({ uid, merchant: m, path: known, realEstate, preview }: {
   return (
     <div dir="rtl" className="container max-w-5xl py-4 pb-28 sm:py-6">
       <section className="card overflow-hidden">
-        <div className="relative h-36 bg-gradient-to-l from-brand-600 to-brand-900 sm:h-56">
+        <div className="relative h-36 overflow-hidden bg-gradient-to-l from-brand-600 to-brand-900 sm:h-56">
           {m.cover && <SmartImage src={m.cover} alt="" boxRatio={3} priority sizes="(max-width: 1024px) 100vw, 1024px" />}
         </div>
         <div className="px-4 pb-5 sm:px-6">

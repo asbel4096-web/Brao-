@@ -23,6 +23,7 @@ export interface Departments {
   failed: (d: string) => boolean;
   retry: (d: string) => void;
   listings: Record<string, Listing[]>;
+  facts: DepartmentFacts;
   storeVerified: boolean;
   providerVisible: boolean;
   loading: boolean;
@@ -63,7 +64,7 @@ export function useDepartments(uid: string, chosen: string[], items: Listing[], 
     || (facts[d] === "failed" && !listings[d]?.length && !(d === "electronics" && electronics === false) && !(d === "real_estate" && realEstate === false))
     || (d === "electronics" && electronics === "failed");
   return {
-    shown: departmentsToShow(chosen, all, chosen.filter(failed)), failed, listings,
+    shown: departmentsToShow(chosen, all, chosen.filter(failed)), failed, listings, facts: all,
     count: (d) => (failed(d) || (d === "real_estate" && !signedIn) ? null : all.counts[d] ?? null),
     // The listings and the flags come with the page.
     retry: (d) => (facts[d] === "failed" && !(LISTED.includes(d) && itemsRead === false) ? read(d) : window.location.reload()),

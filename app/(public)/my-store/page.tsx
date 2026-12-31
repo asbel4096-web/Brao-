@@ -10,18 +10,19 @@ import { useRouter } from "next/navigation";
 import { Copy, Eye, MessageCircle, Share2, Store, TrendingUp } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { MyMerchant } from "@/components/merchant/form";
+import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
+import { useMerchant } from "@/hooks/merchant/use-merchant";
+import { isShowroomAccount } from "@/lib/merchant/form";
 import { formatNumber } from "@/lib/utils";
 import { normalizeHandle, storePath, type StoreStats } from "@/lib/storefront/core";
 import { claimStoreHandle, fetchStoreStats, ownedHandle } from "@/lib/storefront/client";
 
-const isShowroom = (p: any) => {
-  const t = String(p?.accountType ?? "").trim().toLowerCase();
-  if (t) return t === "dealer" || t === "company";
-  return !!String(p?.businessName ?? "").trim();
-};
-
 export default function MyStorePage() {
-  const { user, profile, loading } = useAuth() as any;
+  const { user, profile, loading, isAdmin } = useAuth() as any;
+  // The merchant store: when it is open, and before that for staff only. Everybody else has this page as before.
+  const merchants = useFeatureFlag("unified_merchant") || isAdmin === true;
+  const merchant = useMerchant(merchants && user ? user.uid : null).value;
   const router = useRouter();
   const toast = useToast();
   const [handle, setHandle] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export default function MyStorePage() {
   }, [user, profile?.username]);
 
   if (!user) return null;
-  const showroom = isShowroom(profile);
+  const showroom = isShowroomAccount(profile) || merchant?.status === "approved";
   const url = typeof window !== "undefined" ? `${window.location.origin}${storePath(user.uid, handle)}` : "";
 
   const claim = async () => {
@@ -55,7 +56,7 @@ export default function MyStorePage() {
     setBusy(true);
     try {
       setHandle(await claimStoreHandle(h));
-      toast.success("تم حجز رابط معرضك");
+      toast.success("تم حجز الرابط");
     } catch (e: any) {
       toast.error(e?.message || "تعذّر حجز الرابط");
     } finally {
@@ -78,8 +79,10 @@ export default function MyStorePage() {
         <Store size={22} /> متجري
       </h1>
 
+      {merchants && <div className="mt-5"><MyMerchant key={user.uid} uid={user.uid} profile={profile} handle={handle} /></div>}
+
       <div className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="text-sm font-black text-slate-900 dark:text-white">رابط معرضك</div>
+        <div className="text-sm font-black text-slate-900 dark:text-white">{merchant ? "رابط متجرك" : "رابط معرضك"}</div>
         {handle ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Link href={storePath(user.uid, handle)} className="font-bold text-blue-600" dir="ltr">
@@ -91,7 +94,7 @@ export default function MyStorePage() {
           </div>
         ) : showroom ? (
           <div className="mt-3">
-            <p className="text-xs text-slate-500">اختر اسماً قصيراً لمعرضك — يظهر في الرابط ولا يتكرّر.</p>
+            <p className="text-xs text-slate-500">اختر اسماً قصيراً {merchant ? "لمتجرك" : "لمعرضك"} — يظهر في الرابط ولا يتكرّر.</p>
             <div className="mt-2 flex gap-2" dir="ltr">
               <span className="self-center text-sm font-bold text-slate-500">bratshocar.com/@</span>
               <input
@@ -99,7 +102,7 @@ export default function MyStorePage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="noor.motors"
                 maxLength={21}
-                className="h-10 flex-1 rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
               <button type="button" disabled={busy} onClick={claim} className="btn-primary h-10 px-4 text-sm">
                 {busy ? "..." : "احجز"}

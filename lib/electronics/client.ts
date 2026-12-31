@@ -382,7 +382,7 @@ async function upload(folder: string, file: File): Promise<string> {
   });
   return path;
 }
-export const uploadPhoto = async (uid: string, file: File) => getDownloadURL(storageRef(storage, await upload(`electronics-images/${uid}`, file)));
+export const uploadPhoto = async (uid: string, file: File, folder = "electronics-images") => getDownloadURL(storageRef(storage, await upload(`${folder}/${uid}`, file)));
 
 export type Files = Record<string, File>;
 /** Local key → link or place of a file already online, so a retry sends only what is missing. */
@@ -390,7 +390,7 @@ export type Uploaded = Record<string, string>;
 export interface Progress { label: string; fraction: number }
 
 /** Refused files must not be sent again with the same links. */
-function forgetRefused(e: unknown, uploaded: Uploaded, fields: string[]): never {
+export function forgetRefused(e: unknown, uploaded: Uploaded, fields: string[]): never {
   if (!(e instanceof CallError)) throw new CallError("تعذّر رفع الملفات. تحقّق من اتصالك ثم حاول مجدداً.");
   if (fields.some((f) => e.fields[f])) for (const k of Object.keys(uploaded)) delete uploaded[k];
   throw e;
