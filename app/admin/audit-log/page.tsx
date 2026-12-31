@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { LOG_LABELS } from "@/lib/electronics/staff";
 import { useAuth } from "@/contexts/AuthContext";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 
@@ -138,7 +139,7 @@ function AuditLogPageContent() {
         <div className="space-y-2">
           {items.map((it) => {
             const meta = ACTION_META[it.action] || {
-              label: it.action,
+              label: LOG_LABELS[it.action] ?? it.action,
               icon: Activity,
               tone: "text-slate-500",
             };

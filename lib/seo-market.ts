@@ -197,7 +197,7 @@ export const sitemapIndexXml = (maps: SitemapUrl[]) =>
 
 /** "vehicles-2.xml" → its group and page. */
 export function parseSitemapName(name: string): { group: string; page: number } | null {
-  const m = /^(static|categories|guides|dealers|vehicles|parts|services)(?:-([1-9]\d{0,3}))?\.xml$/.exec(name);
+  const m = /^(static|categories|guides|dealers|electronics|vehicles|parts|services)(?:-([1-9]\d{0,3}))?\.xml$/.exec(name);
   if (!m) return null;
   const listed = m[1] in GROUPS;
   return listed === (m[2] !== undefined) ? { group: m[1], page: Number(m[2] ?? 1) } : null;

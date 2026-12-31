@@ -41,6 +41,7 @@ import {
   BadgeCheck,
   Bell,
   Building2,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
@@ -143,6 +144,13 @@ const NAV_GROUPS: NavGroup[] = [
         label: "العقارات",
         Icon: Building2,
         permission: "listings.approve",
+      },
+      {
+        href: "/admin/electronics",
+        label: "الإلكترونيات",
+        Icon: Smartphone,
+        // Everyone who has at least one of its tabs.
+        permission: "logs.view",
       },
       {
         href: "/admin/featured-requests",

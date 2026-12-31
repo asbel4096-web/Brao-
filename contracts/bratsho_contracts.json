@@ -1826,6 +1826,1418 @@
       }
     ]
   },
+  "electronics": {
+    "note": "Electronics section (flag electronics). Kept apart from cars and real estate. Every collection here except electronicsFavorites is written only by Cloud Functions. IMEI, serial number, invoice pictures and the contact number live in electronicsPrivate and never in a public document.",
+    "collections": {
+      "listings": "electronics/{id}",
+      "private": "electronicsPrivate/{id}",
+      "categories": "electronicsCategories/{categoryId}",
+      "brands": "electronicsBrands/{brandId}",
+      "stores": "electronicsStores/{uid}",
+      "storeSlugs": "electronicsStoreSlugs/{slug}",
+      "storeApplications": "electronicsStoreApplications/{uid}",
+      "storeChanges": "electronicsStoreChanges/{uid}",
+      "stats": "electronicsStats/{listingId or uid}",
+      "statsDays": "electronicsStats/{uid}/days/{day}",
+      "favorites": "electronicsFavorites/{uid}_{listingId}",
+      "quota": "electronicsQuota/{uid}",
+      "offers": "electronicsOffers/{listingId}_{buyerId}",
+      "auctions": "electronicsAuctions/{auctionId}",
+      "auctionResults": "electronicsAuctionResults/{auctionId}",
+      "bidders": "electronicsBidders/{auctionId}_{uid}",
+      "subscriptions": "electronicsSubscriptions/{uid}",
+      "priceStats": "electronicsPriceStats/{encodeURIComponent(priceKey)}",
+      "config": "config/electronics"
+    },
+    "money": {
+      "note": "Purchases, flash prices, auctions, offers and price figures (functions/src/electronics: billing, auctions, offers, prices). Buying is offered on the website only. All three cores answer these cases alike.",
+      "now": 1798675200000,
+      "prices": {"featured": 60, "pinned": 100, "vip": 150, "urgent": 200, "flash": 20, "auction": 30, "silver": 100, "gold": 250},
+      "plans": {"silver": {"quota": 400, "featured": 3, "flash": 2, "auction": 0}, "gold": {"quota": 1000, "featured": 10, "flash": 6, "auction": 4}},
+      "promoDays": 3,
+      "planDays": 30,
+      "flash": {"hours": 24, "minOff": 5, "maxOff": 90, "daysAfterRaise": 7},
+      "auction": {"hours": [24, 48, 72], "extendMs": 180000, "extendMaxMs": 7200000, "reportDays": 14, "recent": 10},
+      "offer": {"hours": 48, "rounds": 6},
+      "offerStatuses": ["pending", "accepted", "rejected", "counter", "expired", "withdrawn"],
+      "priceStats": {"windowDays": 90, "minCount": 5, "minSellers": 3},
+      "flashCases": [
+        {"listing": {}, "price": 1000, "percentOff": 0},
+        {"listing": {"flashPrice": 800, "flashUntil": 1798675200001}, "price": 800, "percentOff": 20},
+        {"listing": {"flashPrice": 800, "flashUntil": 1798675200000}, "price": 1000, "percentOff": 0},
+        {"listing": {"flashPrice": 1000, "flashUntil": 1798678800000}, "price": 1000, "percentOff": 0},
+        {"listing": {"flashPrice": 333, "flashUntil": 1798678800000}, "price": 333, "percentOff": 66},
+        {"listing": {"flashPrice": "5", "flashUntil": 1798678800000}, "price": 1000, "percentOff": 0}
+      ],
+      "bidCases": [
+        {"startPrice": 100, "current": null, "min": 100, "max": 200},
+        {"startPrice": 1, "current": null, "min": 1, "max": 51},
+        {"startPrice": 5000, "current": null, "min": 5000, "max": 10000},
+        {"startPrice": 100, "current": 95, "min": 100, "max": 190},
+        {"startPrice": 100, "current": 100, "min": 110, "max": 200},
+        {"startPrice": 100, "current": 999, "min": 1009, "max": 1998},
+        {"startPrice": 1, "current": 1000, "min": 1050, "max": 2000},
+        {"startPrice": 1, "current": 4999, "min": 5049, "max": 9998},
+        {"startPrice": 1, "current": 5000, "min": 5100, "max": 10000}
+      ],
+      "offerCases": [
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "pending", "actions": ["withdraw"]},
+        {"uid": "s", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "pending", "actions": ["accept", "reject", "counter"]},
+        {"uid": "x", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "pending", "actions": []},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "counter", "turn": "buyer", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "counter", "actions": ["accept", "reject", "counter", "withdraw"]},
+        {"uid": "s", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "counter", "turn": "buyer", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "counter", "actions": []},
+        {"uid": "s", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 6, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "pending", "actions": ["accept", "reject"]},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "counter", "turn": "buyer", "round": 6, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "counter", "actions": ["accept", "reject", "withdraw"]},
+        {"uid": "s", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798675200000, "amount": 5}, "status": "expired", "actions": []},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "pending", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798675200000, "amount": 5}, "status": "expired", "actions": ["make"]},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "accepted", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "accepted", "actions": ["make"]},
+        {"uid": "s", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "accepted", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "accepted", "actions": []},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "rejected", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "rejected", "actions": ["make"]},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "withdrawn", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "withdrawn", "actions": ["make"]},
+        {"uid": "b", "offer": {"listingId": "l", "buyerId": "b", "sellerId": "s", "status": "nonsense", "turn": "seller", "round": 1, "rev": 1, "expiresAt": 1798678800000, "amount": 5}, "status": "expired", "actions": ["make"]}
+      ],
+      "priceKeyCategory": {"id": "phones", "fields": [{"key": "storage", "labelAr": "س", "labelEn": "s", "type": "select", "priceKey": true, "active": true, "options": [{"id": "128", "labelAr": "1", "labelEn": "1", "active": true}]}]},
+      "priceKeyCases": [
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "iPhone 15 Pro", "condition": "used", "specs": {"storage": "128"}}, "key": "phones|apple|iphone15pro|used|128"},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "iphone15pro", "condition": "used", "specs": {"storage": "128"}}, "key": "phones|apple|iphone15pro|used|128"},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "آيفون ١٥", "condition": "used", "specs": {"storage": "128"}}, "key": "phones|apple|ايفون15|used|128"},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "", "condition": "used", "specs": {"storage": "128"}}, "key": null},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": " - ", "condition": "used", "specs": {"storage": "128"}}, "key": null},
+        {"item": {"categoryId": "phones", "brandId": "other", "model": "iPhone 15 Pro", "condition": "used", "specs": {"storage": "128"}}, "key": null},
+        {"item": {"categoryId": "phones", "brandId": null, "model": "iPhone 15 Pro", "condition": "used", "specs": {"storage": "128"}}, "key": null},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "iPhone 15 Pro", "condition": "x", "specs": {"storage": "128"}}, "key": null},
+        {"item": {"categoryId": "phones", "brandId": "apple", "model": "iPhone 15 Pro", "condition": "used", "specs": {}}, "key": null},
+        {"item": {"categoryId": "tv", "brandId": "apple", "model": "iPhone 15 Pro", "condition": "used", "specs": {"storage": "128"}}, "key": null}
+      ],
+      "storeCases": [
+        {"store": {"name": "م", "status": "approved", "visible": true, "plan": "gold", "planUntil": 1798675200001}, "gold": true},
+        {"store": {"name": "م", "status": "approved", "visible": true, "plan": "gold", "planUntil": 1798675200000}, "gold": false},
+        {"store": {"name": "م", "status": "approved", "visible": true, "plan": "silver", "planUntil": 1798761600000}, "gold": false},
+        {"store": {"name": "م", "status": "approved", "visible": false, "plan": "gold", "planUntil": 1798761600000}, "gold": false},
+        {"store": {"name": "م", "status": "approved", "visible": true}, "gold": false}
+      ],
+      "auctionOwnerActions": ["renew"],
+      "planCases": [
+        {"plan": "silver", "subscription": null, "quote": {"kind": "new", "price": 100, "credit": 0, "until": 1801267200000}},
+        {"plan": "gold", "subscription": null, "quote": {"kind": "new", "price": 250, "credit": 0, "until": 1801267200000}},
+        {"plan": "silver", "subscription": {"plan": "silver", "startsAt": 1797811200000, "until": 1800403200000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"kind": "renew", "price": 100, "credit": 0, "until": 1802995200000}},
+        {"plan": "silver", "subscription": {"plan": "silver", "startsAt": 1797811200000, "until": 1801353600000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"reason": "too_early"}},
+        {"plan": "gold", "subscription": {"plan": "silver", "startsAt": 1797811200000, "until": 1800403200000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"kind": "upgrade", "price": 184, "credit": 66, "until": 1801267200000}},
+        {"plan": "gold", "subscription": {"plan": "silver", "startsAt": 1797811200000, "until": 1800406800000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"kind": "upgrade", "price": 184, "credit": 66, "until": 1801267200000}},
+        {"plan": "gold", "subscription": {"plan": "silver", "startsAt": 1797811200000, "until": 1800403200000, "paid": {"ms": 0, "lyd": 0}}, "quote": {"kind": "upgrade", "price": 250, "credit": 0, "until": 1801267200000}},
+        {"plan": "silver", "subscription": {"plan": "gold", "startsAt": 1797811200000, "until": 1800403200000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"reason": "lower"}},
+        {"plan": "silver", "subscription": {"plan": "gold", "startsAt": 1797811200000, "until": 1798675200000, "paid": {"ms": 2592000000, "lyd": 100}}, "quote": {"kind": "new", "price": 100, "credit": 0, "until": 1801267200000}}
+      ]
+    },
+    "listingIdPattern": "^[A-Za-z0-9-]{8,64}$",
+    "chatSuffix": "el-{listingId}",
+    "imageFolder": "electronics-images/{uid}/{name}",
+    "imageNamePattern": "^[0-9a-f]{32}[.](jpg|jpeg|png|webp)$",
+    "invoiceFolder": "private-docs/{uid}/electronics/{listingId}/{name}",
+    "storeDocumentFolder": "private-docs/{uid}/electronics-store/{name}",
+    "reportTargetTypes": {
+      "listing": "electronics",
+      "store": "electronics_store"
+    },
+    "links": {
+      "listing": "/electronics/{listingId}",
+      "store": "/electronics/store/{uid}",
+      "storeSlug": "/electronics/s/{slug}"
+    },
+    "conditions": [
+      "new", "used"
+    ],
+    "warrantyTypes": [
+      "none", "store", "agent"
+    ],
+    "sellerTypes": [
+      "individual", "store"
+    ],
+    "fieldTypes": [
+      "select", "multi", "number", "text", "bool"
+    ],
+    "statuses": [
+      "pending", "approved", "changesRequested", "rejected", "paused", "expired", "sold", "removed"
+    ],
+    "publiclyVisible": [
+      "approved"
+    ],
+    "quotaConsuming": [
+      "pending", "approved", "paused", "changesRequested"
+    ],
+    "quota": {
+      "note": "electronicsQuota/{uid}.quota, then config/electronics.quota.{sellerType}, then this.",
+      "individual": 40,
+      "store": 200
+    },
+    "lifetimeDays": 60,
+    "reviewFields": [
+      "title", "description", "images", "categoryId", "subcategoryId", "brandId", "brandText", "model", "condition", "warranty",
+      "hasInvoice", "specs", "district", "imei", "serial", "invoicePaths"
+    ],
+    "invoiceFields": [
+      "categoryId", "subcategoryId", "brandId", "brandText", "model", "condition", "specs", "images", "imei", "serial",
+      "invoicePaths"
+    ],
+    "ownerActions": {
+      "pause": { "from": [ "approved" ], "to": "paused" },
+      "resume": { "from": [ "paused" ], "to": "approved", "note": "refused by the server once expiresAt has passed: renew instead" },
+      "renew": { "from": [ "approved", "paused", "expired" ], "to": "approved" },
+      "sold": { "from": [ "approved", "paused" ], "to": "sold", "note": "final" },
+      "delete": { "from": [ "pending", "approved", "changesRequested", "rejected", "paused", "expired", "sold" ], "to": "removed" }
+    },
+    "limits": {
+      "titleMin": 5,
+      "titleMax": 100,
+      "descriptionMin": 10,
+      "descriptionMax": 3000,
+      "brandTextMax": 40,
+      "modelMax": 60,
+      "priceMax": 1000000,
+      "districtMax": 60,
+      "maxImages": 10,
+      "warrantyMonthsMax": 60,
+      "serialMax": 40,
+      "maxInvoices": 3,
+      "specTextMax": 80,
+      "searchTokensMax": 30
+    },
+    "categoryLimits": {
+      "fields": 25,
+      "options": 60,
+      "subcategories": 40,
+      "checklist": 12
+    },
+    "validation": "validate(doc, {category, brand, stored}) returns {field: code}; dynamic fields are specs.{key}. Codes: required, invalid, too_short, too_long, too_many, out_of_range, not_applicable, reserved, contains_imei, contains_serial, contains_phone (the seller's number while contact.phone and contact.whatsapp are both off). stored is the listing before an edit: while its category is the same, an unchanged category, subcategory and brand are accepted as they are; while its condition is the same too, so is every unchanged dynamic field. Texts are measured after trimming.",
+    "caseFormat": "Start from validListing. set replaces fields, unset removes them, only replaces the whole document, specs merges into specs. category names the seed category (phones when absent) and also sets categoryId. noCategory and noBrand pass null. setCategory and setBrand change the category and brand documents (brand: apple, categoryIds extended with the category). addField, fieldOff and optionOff [field, option] change the category. stored = validListing with these changes, as it was before the edit.",
+    "validListing": {
+      "title": "آيفون 13 برو بحالة ممتازة",
+      "description": "استعمال سنة واحدة مع العلبة والشاحن الأصلي",
+      "categoryId": "phones",
+      "subcategoryId": "smartphones",
+      "brandId": "apple",
+      "model": "iPhone 13 Pro",
+      "condition": "used",
+      "price": 3200,
+      "negotiable": true,
+      "acceptsTradeIn": false,
+      "warranty": { "type": "none", "months": null },
+      "hasInvoice": false,
+      "specs": { "storageGb": "256", "batteryHealth": 88, "screenState": "clean", "bodyState": "light_marks", "opened": "never", "accessories": [ "box", "charger" ] },
+      "images": [ "https://example.com/a.jpg" ],
+      "city": "طرابلس",
+      "district": "حي الأندلس",
+      "contact": { "phone": true, "whatsapp": false, "from": "10:00", "to": "22:00" },
+      "contactPhone": "+218912345678"
+    },
+    "validationCases": [
+      { "name": "the valid listing", "errors": {} },
+      {
+        "name": "everything filled",
+        "set": { "warranty": { "type": "store", "months": 12 }, "hasInvoice": true, "imei": "490154203237518", "serial": "F2LXK0ABCD", "invoicePaths": [ "private-docs/u1/electronics/l1/invoice_1.jpg" ] },
+        "specs": { "ramGb": "6", "simType": "sim_esim" },
+        "errors": {}
+      },
+      { "name": "nothing", "only": {}, "errors": { "title": "required", "description": "required", "categoryId": "required", "brandId": "required", "condition": "required", "price": "required", "warranty": "required", "images": "required", "city": "required" } },
+      { "name": "text is trimmed before it is measured", "set": { "title": "  آيف  ", "description": "   " }, "errors": { "title": "too_short", "description": "required" } },
+      {
+        "name": "text limits",
+        "set": {
+          "title": "أأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأأ",
+          "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "district": "ححححححححححححححححححححححححححححححححححححححححححححححححححححححححححححح"
+        },
+        "errors": { "title": "too_long", "model": "too_long", "district": "too_long" }
+      },
+      { "name": "text of another type", "set": { "title": 5, "description": [ "x" ], "model": 1, "district": {} }, "errors": { "title": "invalid", "description": "invalid", "model": "invalid", "district": "invalid" } },
+      { "name": "optional text left out", "set": { "model": null, "district": "" }, "errors": {} },
+      { "name": "price as text", "set": { "price": "3200" }, "errors": { "price": "invalid" } },
+      { "name": "price zero", "set": { "price": 0 }, "errors": { "price": "out_of_range" } },
+      { "name": "price above the limit", "set": { "price": 1000000.01 }, "errors": { "price": "out_of_range" } },
+      { "name": "price at the limit", "set": { "price": 1000000 }, "errors": {} },
+      { "name": "price with two decimals", "set": { "price": 19.99 }, "errors": {} },
+      { "name": "price with three decimals", "set": { "price": 19.999 }, "errors": { "price": "invalid" } },
+      { "name": "unknown condition", "set": { "condition": "refurbished" }, "errors": { "condition": "invalid" } },
+      { "name": "switches of another type", "set": { "negotiable": "yes", "acceptsTradeIn": 1, "hasInvoice": "no" }, "errors": { "negotiable": "invalid", "acceptsTradeIn": "invalid", "hasInvoice": "invalid" } },
+      { "name": "switches left out", "unset": [ "negotiable", "acceptsTradeIn", "hasInvoice" ], "errors": {} },
+      { "name": "category that does not exist", "noCategory": true, "errors": { "categoryId": "invalid" } },
+      { "name": "category turned off", "setCategory": { "active": false }, "errors": { "categoryId": "invalid" } },
+      { "name": "name from Object.prototype", "set": { "categoryId": "constructor" }, "noCategory": true, "errors": { "categoryId": "invalid" } },
+      { "name": "subcategory left out", "unset": [ "subcategoryId" ], "errors": { "subcategoryId": "required" } },
+      { "name": "subcategory of another category", "set": { "subcategoryId": "laptops" }, "errors": { "subcategoryId": "invalid" } },
+      { "name": "category without subcategories", "setCategory": { "subcategories": [] }, "unset": [ "subcategoryId" ], "errors": {} },
+      { "name": "subcategory where there are none", "setCategory": { "subcategories": [] }, "errors": { "subcategoryId": "not_applicable" } },
+      { "name": "brand that does not exist", "noBrand": true, "errors": { "brandId": "invalid" } },
+      { "name": "brand turned off", "setBrand": { "active": false }, "errors": { "brandId": "invalid" } },
+      { "name": "brand of another category", "setBrand": { "categoryIds": [ "cameras" ] }, "errors": { "brandId": "invalid" } },
+      { "name": "other brand with its name", "set": { "brandId": "other", "brandText": "Doogee" }, "noBrand": true, "errors": {} },
+      { "name": "other brand without a name", "set": { "brandId": "other" }, "noBrand": true, "errors": { "brandText": "required" } },
+      { "name": "other brand with a long name", "set": { "brandId": "other", "brandText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, "noBrand": true, "errors": { "brandText": "too_long" } },
+      { "name": "brand name with a known brand", "set": { "brandText": "Apple" }, "errors": { "brandText": "not_applicable" } },
+      { "name": "warranty without months", "set": { "warranty": { "type": "agent", "months": null } }, "errors": { "warranty": "required" } },
+      { "name": "warranty months out of range", "set": { "warranty": { "type": "store", "months": 61 } }, "errors": { "warranty": "out_of_range" } },
+      { "name": "warranty months not whole", "set": { "warranty": { "type": "store", "months": 1.5 } }, "errors": { "warranty": "invalid" } },
+      { "name": "months without a warranty", "set": { "warranty": { "type": "none", "months": 3 } }, "errors": { "warranty": "invalid" } },
+      { "name": "unknown warranty", "set": { "warranty": { "type": "lifetime", "months": 3 } }, "errors": { "warranty": "invalid" } },
+      { "name": "images empty", "set": { "images": [] }, "errors": { "images": "required" } },
+      {
+        "name": "images above the limit",
+        "set": {
+          "images": [
+            "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg", "https://example.com/a.jpg",
+            "https://example.com/a.jpg"
+          ]
+        },
+        "errors": { "images": "too_many" }
+      },
+      { "name": "image not https", "set": { "images": [ "http://example.com/a.jpg" ] }, "errors": { "images": "invalid" } },
+      { "name": "city outside the list", "set": { "city": "القاهرة" }, "errors": { "city": "invalid" } },
+      { "name": "contact left out", "unset": [ "contact", "contactPhone" ], "errors": {} },
+      { "name": "phone shown without a number", "unset": [ "contactPhone" ], "errors": { "contactPhone": "required" } },
+      { "name": "whatsapp shown without a number", "set": { "contact": { "phone": false, "whatsapp": true } }, "unset": [ "contactPhone" ], "errors": { "contactPhone": "required" } },
+      { "name": "chat only", "set": { "contact": { "phone": false, "whatsapp": false, "from": null, "to": null } }, "unset": [ "contactPhone" ], "errors": {} },
+      { "name": "number with letters", "set": { "contactPhone": "call me" }, "errors": { "contactPhone": "invalid" } },
+      { "name": "contact hours half given", "set": { "contact": { "phone": true, "whatsapp": false, "from": "10:00" } }, "errors": { "contact": "invalid" } },
+      { "name": "contact hours not a time", "set": { "contact": { "phone": true, "whatsapp": false, "from": "24:00", "to": "9:00" } }, "errors": { "contact": "invalid" } },
+      { "name": "contact switch of another type", "set": { "contact": { "phone": "yes", "whatsapp": false } }, "errors": { "contact": "invalid" } },
+      { "name": "contact hours over midnight", "set": { "contact": { "phone": true, "whatsapp": false, "from": "18:00", "to": "02:00" } }, "errors": {} },
+      { "name": "IMEI with a wrong digit", "set": { "imei": "490154203237519" }, "errors": { "imei": "invalid" } },
+      { "name": "IMEI in Arabic digits with spaces", "set": { "imei": "٤٩ ٠١٥٤٢٠ ٣٢٣٧٥١ ٨" }, "errors": {} },
+      { "name": "IMEI of zeros", "set": { "imei": "000000000000000" }, "errors": { "imei": "invalid" } },
+      { "name": "serial too long", "set": { "serial": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, "errors": { "serial": "too_long" } },
+      { "name": "invoice pictures above the limit", "set": { "invoicePaths": [ "a", "b", "c", "d" ] }, "errors": { "invoicePaths": "too_many" } },
+      { "name": "invoice pictures of another type", "set": { "invoicePaths": [ 1 ] }, "errors": { "invoicePaths": "invalid" } },
+      { "name": "dynamic: required left out", "specs": { "storageGb": null, "screenState": "" }, "errors": { "specs.storageGb": "required", "specs.screenState": "required" } },
+      { "name": "dynamic: specs of another type", "set": { "specs": "256" }, "errors": { "specs": "invalid" } },
+      { "name": "dynamic: field that does not exist", "specs": { "wheels": 4, "constructor": "x" }, "errors": { "specs.wheels": "not_applicable", "specs.constructor": "not_applicable" } },
+      { "name": "dynamic: unknown option", "specs": { "storageGb": "257" }, "errors": { "specs.storageGb": "invalid" } },
+      { "name": "dynamic: option as a number", "specs": { "storageGb": 256 }, "errors": { "specs.storageGb": "invalid" } },
+      { "name": "dynamic: option turned off", "optionOff": [ "storageGb", "256" ], "errors": { "specs.storageGb": "invalid" } },
+      { "name": "dynamic: list with a repeat", "specs": { "accessories": [ "box", "box" ] }, "errors": { "specs.accessories": "invalid" } },
+      { "name": "dynamic: list with an unknown option", "specs": { "accessories": [ "box", "gold" ] }, "errors": { "specs.accessories": "invalid" } },
+      { "name": "dynamic: empty list", "specs": { "accessories": [] }, "errors": {} },
+      { "name": "dynamic: number out of range", "specs": { "batteryHealth": 101 }, "errors": { "specs.batteryHealth": "out_of_range" } },
+      { "name": "dynamic: number as text", "specs": { "batteryHealth": "88" }, "errors": { "specs.batteryHealth": "invalid" } },
+      {
+        "name": "dynamic: used-only fields with a new item",
+        "set": { "condition": "new" },
+        "errors": { "specs.batteryHealth": "not_applicable", "specs.screenState": "not_applicable", "specs.bodyState": "not_applicable", "specs.opened": "not_applicable" }
+      },
+      { "name": "dynamic: a new item needs no used-only fields", "set": { "condition": "new", "specs": { "storageGb": "256" } }, "errors": {} },
+      { "name": "dynamic: text and switch", "category": "audio", "set": { "subcategoryId": "earbuds", "specs": { "connection": "bluetooth", "noiseCancel": false, "batteryHours": 6.5 } }, "errors": {} },
+      { "name": "dynamic: switch of another type", "category": "audio", "set": { "subcategoryId": "earbuds", "specs": { "connection": "bluetooth", "noiseCancel": "yes" } }, "errors": { "specs.noiseCancel": "invalid" } },
+      {
+        "name": "dynamic: text too long",
+        "category": "computers",
+        "set": { "subcategoryId": "laptops", "specs": { "cpu": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ramGb": "16", "storageGb": "512" } },
+        "errors": { "specs.cpu": "too_long" }
+      },
+      { "name": "dynamic: a projector has no screen size", "category": "tvs", "setBrand": { "id": "epson", "categoryIds": [ "tvs" ] }, "set": { "brandId": "epson", "subcategoryId": "projectors", "specs": { "resolution": "fhd" } }, "errors": {} },
+      {
+        "name": "edit: price only, after a required field was added",
+        "set": { "price": 3000 },
+        "addField": { "key": "color", "type": "select", "labelAr": "اللون", "labelEn": "Colour", "required": true, "options": [ { "id": "black", "ar": "أسود", "en": "Black" } ] },
+        "stored": {},
+        "errors": {}
+      },
+      {
+        "name": "edit: a new listing needs the added field",
+        "addField": { "key": "color", "type": "select", "labelAr": "اللون", "labelEn": "Colour", "required": true, "options": [ { "id": "black", "ar": "أسود", "en": "Black" } ] },
+        "errors": { "specs.color": "required" }
+      },
+      { "name": "edit: price only, after the category, brand and option were turned off", "set": { "price": 3000 }, "setCategory": { "active": false }, "setBrand": { "active": false }, "optionOff": [ "storageGb", "256" ], "stored": {}, "errors": {} },
+      { "name": "edit: moving to an option that was turned off", "specs": { "storageGb": "128" }, "optionOff": [ "storageGb", "128" ], "stored": {}, "errors": { "specs.storageGb": "invalid" } },
+      { "name": "edit: adding to a list keeps an old option", "specs": { "accessories": [ "box", "charger", "cable" ] }, "optionOff": [ "accessories", "box" ], "stored": {}, "errors": {} },
+      { "name": "edit: a new list with an option that was turned off", "optionOff": [ "accessories", "box" ], "errors": { "specs.accessories": "invalid" } },
+      { "name": "edit: price only, after a field was turned off", "set": { "price": 3000 }, "fieldOff": "batteryHealth", "stored": {}, "errors": {} },
+      {
+        "name": "edit: another condition is checked in full",
+        "addField": { "key": "color", "type": "select", "labelAr": "اللون", "labelEn": "Colour", "required": true, "options": [ { "id": "black", "ar": "أسود", "en": "Black" } ] },
+        "stored": { "condition": "new", "specs": { "storageGb": "256" } },
+        "errors": { "specs.color": "required" }
+      },
+      { "name": "edit: emptying a required field", "specs": { "storageGb": null }, "stored": {}, "errors": { "specs.storageGb": "required" } },
+      { "name": "edit: another brand must be active", "setBrand": { "active": false }, "stored": { "brandId": "samsung" }, "errors": { "brandId": "invalid" } },
+      {
+        "name": "IMEI in every public text",
+        "set": { "title": "آيفون 490154203237518", "description": "الرقم 49-015420-323751-8 على العلبة", "model": "490154203237518", "district": "٤٩٠١٥٤٢٠٣٢٣٧٥١٨" },
+        "errors": { "title": "contains_imei", "description": "contains_imei", "model": "contains_imei", "district": "contains_imei" }
+      },
+      {
+        "name": "IMEI in the brand name and a dynamic text",
+        "category": "computers",
+        "noBrand": true,
+        "set": { "brandId": "other", "brandText": "490154203237518", "subcategoryId": "laptops", "specs": { "cpu": "i7 490154203237518", "ramGb": "16", "storageGb": "512" } },
+        "errors": { "brandText": "contains_imei", "specs.cpu": "contains_imei" }
+      },
+      { "name": "the given serial number in a public text", "set": { "serial": "F2LXK0ABCD", "description": "الجهاز f2lxk0-abcd نظيف جداً" }, "errors": { "description": "contains_serial" } },
+      { "name": "a short serial number is not searched for", "set": { "serial": "13", "description": "آيفون 13 نظيف جداً" }, "errors": {} },
+      { "name": "a serial number cleared in the edit is still not public", "set": { "serial": "", "title": "آيفون F2LXK0ABCD" }, "stored": { "serial": "F2LXK0ABCD" }, "errors": { "title": "contains_serial" } },
+      { "name": "IMEI in a dynamic number", "addField": { "key": "code", "type": "number", "labelAr": "رمز", "labelEn": "Code" }, "specs": { "code": 490154203237518 }, "errors": { "specs.code": "contains_imei" } },
+      { "name": "edit: a brand id with spaces is not the stored one", "set": { "brandId": " apple " }, "stored": {}, "errors": { "brandId": "invalid" } },
+      { "name": "edit: the brand document is gone", "set": { "price": 3000 }, "noBrand": true, "stored": {}, "errors": {} },
+      { "name": "dynamic: an uncommon size", "category": "computers", "set": { "subcategoryId": "laptops", "specs": { "cpu": "i3", "ramGb": "6", "storageGb": "500" } }, "errors": {} },
+      {
+        "name": "a hidden number in the public texts",
+        "set": { "contact": { "phone": false, "whatsapp": false }, "title": "آيفون 13 للتواصل 0912345678", "description": "اتصل ٠٠٢١٨ ٩١-٢٣٤-٥٦٧٨ الآن", "model": "(091) 234.56.78", "district": "218912345678" },
+        "errors": { "title": "contains_phone", "description": "contains_phone", "model": "contains_phone", "district": "contains_phone" }
+      },
+      {
+        "name": "a hidden number in a dynamic text",
+        "category": "computers",
+        "set": { "contact": { "phone": false, "whatsapp": false }, "subcategoryId": "laptops", "specs": { "cpu": "i7 0912345678", "ramGb": "16", "storageGb": "512" } },
+        "errors": { "specs.cpu": "contains_phone" }
+      },
+      { "name": "a number that is shown may be in the text", "set": { "description": "اتصل 0912345678 في أي وقت" }, "errors": {} },
+      { "name": "a number shown on whatsapp may be in the text", "set": { "contact": { "phone": false, "whatsapp": true }, "description": "واتساب 0912345678 في أي وقت" }, "errors": {} },
+      { "name": "a hidden number that is not in the text", "set": { "contact": { "phone": false, "whatsapp": false }, "description": "بطارية 5000 وذاكرة 256 والسعر 3200 نهائي" }, "errors": {} },
+      { "name": "contact left out hides the number", "unset": [ "contact" ], "set": { "title": "آيفون 0912345678" }, "errors": { "title": "contains_phone" } },
+      {
+        "name": "edit: hiding a number that the text shows",
+        "set": { "contact": { "phone": false, "whatsapp": false }, "description": "اتصل 0912345678 في أي وقت" },
+        "stored": { "description": "اتصل 0912345678 في أي وقت" },
+        "errors": { "description": "contains_phone" }
+      },
+      { "name": "edit: a number cleared while hidden is still not public", "set": { "contact": { "phone": false, "whatsapp": false }, "contactPhone": "", "title": "آيفون 0912345678" }, "stored": {}, "errors": { "title": "contains_phone" } }
+    ],
+    "leakCases": [
+      { "name": "plain", "text": "IMEI: 490154203237518", "expect": "contains_imei" },
+      { "name": "Arabic digits", "text": "٤٩٠١٥٤٢٠٣٢٣٧٥١٨", "expect": "contains_imei" },
+      { "name": "Persian digits", "text": "۴۹۰۱۵۴۲۰۳۲۳۷۵۱۸", "expect": "contains_imei" },
+      { "name": "groups with spaces", "text": "49 015420 323751 8", "expect": "contains_imei" },
+      { "name": "groups with slashes", "text": "490154/20/323751/8", "expect": "contains_imei" },
+      { "name": "after another number", "text": "1 490154203237518", "expect": "contains_imei" },
+      { "name": "fifteen digits that are not an IMEI", "text": "490154203237519", "expect": null },
+      { "name": "two phone numbers", "text": "0912345678 0923456789", "expect": null },
+      { "name": "longer number", "text": "4901542032375180", "expect": null },
+      { "name": "specifications", "text": "256 GB 8 GB 5000 mAh 120 Hz", "expect": null },
+      { "name": "serial in another case and split", "text": "SN f2lx-k0ab", "serial": "F2LXK0AB", "expect": "contains_serial" },
+      { "name": "serial of another device", "text": "SN AAAAAA", "serial": "F2LXK0AB", "expect": null },
+      { "name": "many spaces", "text": "490154    203237518", "expect": "contains_imei" },
+      { "name": "spaces and dashes", "text": "490154 -- 203237518", "expect": "contains_imei" },
+      { "name": "non-breaking hyphen", "text": "490154‑203237518", "expect": "contains_imei" },
+      { "name": "minus sign", "text": "490154−203237518", "expect": "contains_imei" },
+      { "name": "zero-width characters", "text": "490154​203‌237؜518", "expect": "contains_imei" },
+      { "name": "direction isolates", "text": "⁦490154⁩ ⁦203237518⁩", "expect": "contains_imei" },
+      { "name": "tatweel", "text": "490154ـ203237518", "expect": "contains_imei" },
+      { "name": "full-width digits", "text": "４９０１５４２０３２３７５１８", "expect": "contains_imei" },
+      { "name": "two phone numbers in groups", "text": "+218 91 234 5678 / 092 345 6789", "expect": null },
+      { "name": "phone number and a percentage", "text": "+218912345678 - 100% أصلي", "expect": null },
+      { "name": "phone number in Arabic digits and sizes", "text": "٠٩١٢٣٤٥٦٧٨ - 64 128", "expect": null },
+      { "name": "phone number next to an IMEI", "text": "0912345678 490154203237518", "expect": "contains_imei" },
+      { "name": "nothing", "text": "", "expect": null }
+    ],
+    "tokenCases": [
+      { "parts": [ "Apple", "iPhone 13 Pro", "آيفون 13 برو بحالةٍ ممتازة" ], "tokens": [ "apple", "iphone", "13", "pro", "ايفون", "برو", "بحاله", "ممتازه" ] },
+      { "parts": [ "سامسونج", "گالاكسي ٢٤", "a - b" ], "tokens": [ "سامسونج", "گالاكسي", "24" ] },
+      {
+        "parts": [ "w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44" ],
+        "tokens": [ "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21", "w22", "w23", "w24", "w25", "w26", "w27", "w28", "w29", "w30", "w31", "w32", "w33", "w34", "w35", "w36", "w37", "w38", "w39" ]
+      },
+      { "parts": [ "", "  " ], "tokens": [] },
+      { "parts": [ "آيفون للتواصل 0912345678" ], "tokens": [ "ايفون", "للتواصل" ] }
+    ],
+    "queryCases": [
+      { "text": "آيفون 13 برو", "expect": "ايفون" },
+      { "text": "ps5 pro", "expect": "ps5" },
+      { "text": "!", "expect": null },
+      { "text": "", "expect": null }
+    ],
+    "search": {
+      "note": "One link gives the same list in the app and on the website: /electronics/list?<params>. What cannot be right in a link is ignored. equality: link name -> Firestore field; q and model give one word for searchTokens (array-contains), the rest is checked after reading. A range is on the server only for the field of the order. store = the products of one seller: then only its field is asked for on the server, with the order, and every other filter is checked after reading. linkCases: link params, what is kept, and the server part; matchCases: validListing + set, does it fit the params?",
+      "path": "/electronics/list",
+      "equality": {"category":"categoryId","subcategory":"subcategoryId","brand":"brandId","city":"city","condition":"condition","seller":"sellerType","warranty":"hasWarranty","tradeIn":"acceptsTradeIn"},
+      "store": "ownerId",
+      "textField": "searchTokens",
+      "sorts": {"newest":["publishedAt","desc"],"cheapest":["price","asc"],"dearest":["price","desc"],"featured":["publishedAt","desc"]},
+      "days": [1,7,30],
+      "warranty": ["any","store","agent"],
+      "months": [3,6,12,24],
+      "textMax": 60,
+      "specsMax": 25,
+      "linkCases": [
+        {"name":"nothing","link":{},"params":{},"where":{},"word":null},
+        {"name":"products of one store","link":{"store":"AbC_12-3","q":"iphone","category":"phones","city":"طرابلس","tradeIn":"1","sort":"cheapest"},"params":{"store":"AbC_12-3","q":"iphone","category":"phones","city":"طرابلس","tradeIn":"1","sort":"cheapest"},"where":{"ownerId":"AbC_12-3"},"word":null},
+        {"name":"a store that cannot be an account","link":{"store":"a/b"},"params":{},"where":{},"word":null},
+        {"name":"every filter","link":{"q":" آيفون   13 ","category":"phones","subcategory":"smartphones","brand":"apple","model":"iPhone 13 Pro","city":"طرابلس","condition":"used","seller":"store","warranty":"store","months":"6","tradeIn":"1","priceMin":"100","priceMax":"5000","days":"7","s.storageGb":"256,128,256","s.batteryHealth":"80..","sort":"cheapest"},"params":{"q":"آيفون 13","category":"phones","subcategory":"smartphones","brand":"apple","model":"iPhone 13 Pro","city":"طرابلس","condition":"used","seller":"store","warranty":"store","months":"6","tradeIn":"1","priceMin":"100","priceMax":"5000","days":"7","s.storageGb":"128,256","s.batteryHealth":"80..","sort":"cheapest"},"where":{"categoryId":"phones","subcategoryId":"smartphones","brandId":"apple","city":"طرابلس","condition":"used","sellerType":"store","hasWarranty":true,"acceptsTradeIn":true},"word":"iphone"},
+        {"name":"values of another shape are ignored","link":{"q":"!","category":"a/b","brand":"","model":"x","city":"<b>","condition":"broken","seller":"me","warranty":"yes","tradeIn":"0","priceMin":"-5","priceMax":"1e9","days":"3","sort":"y","other":"1"},"params":{},"where":{},"word":null},
+        {"name":"a subcategory and dynamic fields need their category, months need a warranty","link":{"subcategory":"tablets","s.ramGb":"8","months":"6"},"params":{},"where":{},"word":null},
+        {"name":"the least over the most: neither","link":{"category":"phones","priceMin":"900","priceMax":"100","s.batteryHealth":"90..80","s.ramGb":"..","s.a b":"1","s.opened":"a b"},"params":{"category":"phones"},"where":{"categoryId":"phones"},"word":null},
+        {"name":"a price over the limit becomes the limit","link":{"priceMin":"0","priceMax":"999999999"},"params":{"priceMax":"1000000"},"where":{},"word":null},
+        {"name":"a phone number is not a word","link":{"q":"0912345678"},"params":{},"where":{},"word":null},
+        {"name":"a range with decimals","link":{"category":"tvs","s.screenInch":"31.5..55"},"params":{"category":"tvs","s.screenInch":"31.5..55"},"where":{"categoryId":"tvs"},"word":null}
+      ],
+      "matchCases": [
+        {"name":"no filter","set":{},"params":{},"expect":true},
+        {"name":"all words, any spelling and order","set":{"searchTokens":["apple","ابل","iphone","13","pro","ايفون","برو","بحاله","ممتازه"]},"params":{"q":"برو آيفون"},"expect":true},
+        {"name":"one word is missing","set":{"searchTokens":["apple","ابل","iphone","13","pro","ايفون","برو","بحاله","ممتازه"]},"params":{"q":"ايفون 14"},"expect":false},
+        {"name":"a part of a word is not the word","set":{"searchTokens":["apple","ابل","iphone","13","pro","ايفون","برو","بحاله","ممتازه"]},"params":{"q":"ايف"},"expect":false},
+        {"name":"model by whole words","set":{},"params":{"model":"iphone 13"},"expect":true},
+        {"name":"another model","set":{},"params":{"model":"iphone 12"},"expect":false},
+        {"name":"words of the title are not the model","set":{"searchTokens":["apple","ابل","iphone","13","pro","ايفون","برو","بحاله","ممتازه"]},"params":{"model":"ايفون"},"expect":false},
+        {"name":"price inside","set":{},"params":{"priceMin":"3200","priceMax":"3200"},"expect":true},
+        {"name":"price above","set":{},"params":{"priceMax":"3199"},"expect":false},
+        {"name":"no warranty","set":{},"params":{"warranty":"any"},"expect":false},
+        {"name":"any warranty","set":{"warranty":{"type":"agent","months":6}},"params":{"warranty":"any","months":"6"},"expect":true},
+        {"name":"another kind of warranty","set":{"warranty":{"type":"agent","months":6}},"params":{"warranty":"store"},"expect":false},
+        {"name":"a shorter warranty","set":{"warranty":{"type":"store","months":3}},"params":{"warranty":"store","months":"6"},"expect":false},
+        {"name":"a warranty without a length","set":{"warranty":{"type":"store","months":null}},"params":{"warranty":"store","months":"3"},"expect":false},
+        {"name":"trade-in","set":{},"params":{"tradeIn":"1"},"expect":false},
+        {"name":"one of several options","set":{},"params":{"category":"phones","s.storageGb":"128,256"},"expect":true},
+        {"name":"another option","set":{},"params":{"category":"phones","s.storageGb":"128"},"expect":false},
+        {"name":"a number in the range","set":{},"params":{"category":"phones","s.batteryHealth":"80..90"},"expect":true},
+        {"name":"a number outside it","set":{},"params":{"category":"phones","s.batteryHealth":"90.."},"expect":false},
+        {"name":"one number","set":{},"params":{"category":"phones","s.batteryHealth":"88"},"expect":true},
+        {"name":"decimals in a range","set":{"categoryId":"tvs","specs":{"screenInch":31.5}},"params":{"category":"tvs","s.screenInch":"31.5..32"},"expect":true},
+        {"name":"a field the listing does not have","set":{},"params":{"category":"phones","s.ramGb":"8"},"expect":false},
+        {"name":"a list with one of the options","set":{},"params":{"category":"phones","s.accessories":"box,case"},"expect":true},
+        {"name":"yes","set":{"categoryId":"audio","specs":{"noiseCancel":true}},"params":{"category":"audio","s.noiseCancel":"1"},"expect":true},
+        {"name":"no is not yes","set":{"categoryId":"audio","specs":{"noiseCancel":false}},"params":{"category":"audio","s.noiseCancel":"1"},"expect":false},
+        {"name":"another city","set":{},"params":{"city":"بنغازي"},"expect":false},
+        {"name":"another seller type","set":{},"params":{"seller":"store"},"expect":false}
+      ]
+    },
+    "editCases": [
+      { "status": "approved", "changed": [ "price" ], "expect": "approved" },
+      { "status": "approved", "changed": [ "city", "contact", "contactPhone" ], "expect": "approved" },
+      { "status": "approved", "changed": [ "negotiable", "acceptsTradeIn" ], "expect": "approved" },
+      { "status": "approved", "changed": [ "title" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "description" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "images" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "categoryId" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "subcategoryId" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "brandId" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "brandText" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "model" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "condition" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "warranty" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "hasInvoice" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "specs" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "district" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "imei" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "serial" ], "expect": "pending" },
+      { "status": "approved", "changed": [ "invoicePaths" ], "expect": "pending" },
+      { "status": "paused", "changed": [ "price" ], "expect": "paused" },
+      { "status": "paused", "changed": [ "title" ], "expect": "pending" },
+      { "status": "expired", "changed": [ "price" ], "expect": "expired" },
+      { "status": "expired", "changed": [ "images" ], "expect": "pending" },
+      { "status": "pending", "changed": [ "price" ], "expect": "pending" },
+      { "status": "changesRequested", "changed": [ "price" ], "expect": "pending" },
+      { "status": "rejected", "changed": [ "price" ], "expect": "pending" },
+      { "status": "rejected", "changed": [], "expect": "rejected" },
+      { "status": "approved", "changed": [], "expect": "approved" },
+      { "status": "sold", "changed": [ "price" ], "expect": null },
+      { "status": "sold", "changed": [], "expect": null },
+      { "status": "removed", "changed": [ "price" ], "expect": null },
+      { "status": "archived", "changed": [ "price" ], "expect": null }
+    ],
+    "store": {
+      "note": "validateStore(doc) returns {field: code}. phone, whatsapp, bio, address, hours, logo and cover are optional and public. The server adds slug, status, needsRecheck, visible, verified, review, counters and dates.",
+      "statuses": [ "pending", "approved", "rejected", "suspended" ],
+      "recheckNote": "A shown store keeps the old recheckFields, and its badge, until a reviewer accepts the new ones. These wait in electronicsStoreChanges/{uid}: status pending or rejected, read by the owner and reviewers. needsRecheck = one is pending.",
+      "recheckFields": [ "name", "logo", "cover" ],
+      "list": { "note": "status == approved and visible == true, then these.", "equality": { "city": "city", "verified": "verified" }, "textField": "searchTokens", "sort": "productsCount" },
+      "slugsMax": 3,
+      "verification": { "note": "electronicsStoreApplications/{uid}. Only a reviewer gives the badge.", "statuses": [ "pending", "verified", "rejected", "suspended" ], "limits": { "documents": 5, "noteMax": 500 } },
+      "stats": {
+        "note": "recordElectronicsEvent({listingId | storeId, event}) adds one to the counter, once a day per viewer, never for the seller. The server itself counts favorites and shown numbers. days/{day}: the same counters and hours {\"00\"..\"23\": events}, time of Tripoli.",
+        "listingEvents": { "view": "views", "whatsapp": "whatsapps", "chat": "chats" },
+        "storeEvents": { "view": "storeViews", "whatsapp": "whatsapps", "call": "phones" },
+        "fields": [ "views", "storeViews", "favorites", "phones", "whatsapps", "chats" ]
+      },
+      "slugPattern": "^[a-z0-9-]{3,30}$",
+      "limits": { "nameMin": 2, "nameMax": 60, "bioMax": 500, "addressMax": 120, "hoursMax": 120 },
+      "valid": { "name": "متجر النور للإلكترونيات", "city": "بنغازي" },
+      "cases": [
+        { "name": "smallest", "set": {}, "errors": {} },
+        {
+          "name": "everything",
+          "set": { "bio": "هواتف وصيانة", "address": "شارع دبي", "hours": "السبت إلى الخميس 10:00 - 22:00", "phone": "+218912345678", "whatsapp": "0912345678", "logo": "https://example.com/l.jpg", "cover": "https://example.com/c.jpg" },
+          "errors": {}
+        },
+        { "name": "empty optional fields", "set": { "bio": "", "address": null, "phone": null, "whatsapp": null, "logo": null, "cover": null, "hours": "" }, "errors": {} },
+        { "name": "nothing", "set": { "name": " ", "city": null }, "errors": { "name": "required", "city": "required" } },
+        { "name": "name too short", "set": { "name": "م" }, "errors": { "name": "too_short" } },
+        {
+          "name": "limits",
+          "set": {
+            "name": "ممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممم",
+            "bio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "address": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "hours": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "errors": { "name": "too_long", "bio": "too_long", "address": "too_long", "hours": "too_long" }
+        },
+        { "name": "official name", "set": { "name": "براتشو كار الرسمي" }, "errors": { "name": "reserved" } },
+        { "name": "city outside the list", "set": { "city": "تونس" }, "errors": { "city": "invalid" } },
+        { "name": "numbers and links", "set": { "phone": "call", "whatsapp": 5, "logo": "http://example.com/a.jpg", "cover": "x" }, "errors": { "phone": "invalid", "whatsapp": "invalid", "logo": "invalid", "cover": "invalid" } },
+        {
+          "name": "IMEI in the public texts",
+          "set": { "name": "متجر 490154203237518", "bio": "490154203237518", "address": "490154203237518", "hours": "490154203237518" },
+          "errors": { "name": "contains_imei", "bio": "contains_imei", "address": "contains_imei", "hours": "contains_imei" }
+        },
+        { "name": "name of another type", "set": { "name": 5 }, "errors": { "name": "invalid" } },
+        { "name": "IMEI as a phone number", "set": { "phone": "490154203237518", "whatsapp": "490154203237518" }, "errors": { "phone": "contains_imei", "whatsapp": "contains_imei" } }
+      ],
+      "reservedNameCases": [
+        { "name": "Bratsho Car", "reserved": true },
+        { "name": "B r a t s h o", "reserved": true },
+        { "name": "براتشو كار", "reserved": true },
+        { "name": "بَراتشو", "reserved": true },
+        { "name": "Support", "reserved": true },
+        { "name": "الدعم الفني", "reserved": true },
+        { "name": "الإدارة", "reserved": true },
+        { "name": "Phone Support Tripoli", "reserved": false },
+        { "name": "Libra Solutions", "reserved": false },
+        { "name": "متجر النور", "reserved": false }
+      ],
+      "slugCases": [
+        { "slug": "alnoor-phones", "ok": true },
+        { "slug": "abc", "ok": true },
+        { "slug": "ab", "ok": false },
+        { "slug": "Al-Noor", "ok": false },
+        { "slug": "bratsho-car", "ok": false },
+        { "slug": "b-ratsho", "ok": false },
+        { "slug": "my-bratsho", "ok": false },
+        { "slug": "official-phones", "ok": false },
+        { "slug": "phones-support", "ok": false },
+        { "slug": "supporters", "ok": true },
+        { "slug": "support", "ok": false },
+        { "slug": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ok": false },
+        { "slug": "a_b_c", "ok": false }
+      ]
+    },
+    "cities": [
+      "طرابلس", "بنغازي", "مصراتة", "الزاوية", "زليتن", "سبها", "الخمس", "سرت", "البيضاء", "درنة",
+      "طبرق", "أجدابيا", "غريان", "صبراتة", "صرمان", "ترهونة", "الجفارة", "بني وليد", "الكفرة", "نالوت",
+      "يفرن", "غات", "أوباري", "مرزق", "هون", "ودان", "سوكنة", "المرج", "شحات", "القيقب",
+      "رأس لانوف", "البريقة", "راس اجدير", "زوارة", "العجيلات", "جنزور", "تاجوراء", "عين زارة", "قصر بن غشير", "السواني",
+      "ورشفانة", "مسلاتة", "سلوق", "توكرة", "قمينس", "القلعة", "الأصابعة", "الرياينة", "مزدة", "العربان",
+      "الجميل", "رقدالين", "الماية"
+    ],
+    "seedNote": "Written once by an admin function that creates only what is missing; after that Firestore is the source. Missing boolean = false, missing active = true. A field with options takes their ids.",
+    "categories": [
+      {
+        "id": "phones",
+        "nameAr": "الهواتف الذكية",
+        "nameEn": "Smartphones",
+        "icon": "smartphone",
+        "order": 1,
+        "active": true,
+        "version": 1,
+        "subcategories": [ { "id": "smartphones", "nameAr": "هواتف", "nameEn": "Phones" }, { "id": "tablets", "nameAr": "أجهزة لوحية", "nameEn": "Tablets" } ],
+        "fields": [
+          {
+            "key": "storageGb",
+            "type": "select",
+            "labelAr": "سعة التخزين",
+            "labelEn": "Storage",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "priceKey": true,
+            "options": [
+              { "id": "4", "ar": "4 جيجابايت", "en": "4 GB" },
+              { "id": "8", "ar": "8 جيجابايت", "en": "8 GB" },
+              { "id": "16", "ar": "16 جيجابايت", "en": "16 GB" },
+              { "id": "32", "ar": "32 جيجابايت", "en": "32 GB" },
+              { "id": "64", "ar": "64 جيجابايت", "en": "64 GB" },
+              { "id": "128", "ar": "128 جيجابايت", "en": "128 GB" },
+              { "id": "256", "ar": "256 جيجابايت", "en": "256 GB" },
+              { "id": "512", "ar": "512 جيجابايت", "en": "512 GB" },
+              { "id": "1024", "ar": "1 تيرابايت", "en": "1 TB" },
+              { "id": "2048", "ar": "2 تيرابايت", "en": "2 TB" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "ramGb",
+            "type": "select",
+            "labelAr": "الذاكرة العشوائية",
+            "labelEn": "RAM",
+            "filterable": true,
+            "options": [
+              { "id": "2", "ar": "2 جيجابايت", "en": "2 GB" },
+              { "id": "3", "ar": "3 جيجابايت", "en": "3 GB" },
+              { "id": "4", "ar": "4 جيجابايت", "en": "4 GB" },
+              { "id": "6", "ar": "6 جيجابايت", "en": "6 GB" },
+              { "id": "8", "ar": "8 جيجابايت", "en": "8 GB" },
+              { "id": "12", "ar": "12 جيجابايت", "en": "12 GB" },
+              { "id": "16", "ar": "16 جيجابايت", "en": "16 GB" },
+              { "id": "24", "ar": "24 جيجابايت", "en": "24 GB" }
+            ]
+          },
+          { "key": "batteryHealth", "type": "number", "labelAr": "صحة البطارية", "labelEn": "Battery health", "usedOnly": true, "filterable": true, "onCard": true, "min": 1, "max": 100, "unit": "%" },
+          {
+            "key": "screenState",
+            "type": "select",
+            "labelAr": "حالة الشاشة",
+            "labelEn": "Screen condition",
+            "required": true,
+            "usedOnly": true,
+            "filterable": true,
+            "options": [ { "id": "clean", "ar": "سليمة بلا خدوش", "en": "Clean" }, { "id": "light_marks", "ar": "خدوش خفيفة", "en": "Light marks" }, { "id": "cracked", "ar": "مكسورة", "en": "Cracked" }, { "id": "replaced", "ar": "مستبدلة", "en": "Replaced" } ]
+          },
+          {
+            "key": "bodyState",
+            "type": "select",
+            "labelAr": "حالة الهيكل",
+            "labelEn": "Body condition",
+            "required": true,
+            "usedOnly": true,
+            "options": [ { "id": "clean", "ar": "سليم بلا خدوش", "en": "Clean" }, { "id": "light_marks", "ar": "خدوش خفيفة", "en": "Light marks" }, { "id": "dented", "ar": "به انبعاج أو كسر", "en": "Dented or broken" } ]
+          },
+          {
+            "key": "opened",
+            "type": "select",
+            "labelAr": "هل فُتح الجهاز؟",
+            "labelEn": "Has it been opened?",
+            "required": true,
+            "usedOnly": true,
+            "filterable": true,
+            "options": [ { "id": "never", "ar": "لم يُفتح", "en": "Never opened" }, { "id": "opened", "ar": "فُتح دون تبديل قطع", "en": "Opened, no parts replaced" }, { "id": "repaired", "ar": "خضع للصيانة", "en": "Repaired" } ]
+          },
+          {
+            "key": "accessories",
+            "type": "multi",
+            "labelAr": "الملحقات",
+            "labelEn": "Accessories",
+            "options": [ { "id": "box", "ar": "العلبة", "en": "Box" }, { "id": "charger", "ar": "الشاحن", "en": "Charger" }, { "id": "cable", "ar": "الكابل", "en": "Cable" }, { "id": "earphones", "ar": "السماعات", "en": "Earphones" }, { "id": "case", "ar": "حافظة", "en": "Case" } ]
+          },
+          {
+            "key": "simType",
+            "type": "select",
+            "labelAr": "نوع الشريحة",
+            "labelEn": "SIM type",
+            "options": [ { "id": "single", "ar": "شريحة واحدة", "en": "Single SIM" }, { "id": "dual", "ar": "شريحتان", "en": "Dual SIM" }, { "id": "esim", "ar": "شريحة إلكترونية فقط", "en": "eSIM only" }, { "id": "sim_esim", "ar": "شريحة مع إلكترونية", "en": "SIM and eSIM" } ]
+          }
+        ],
+        "checklist": [
+          { "id": "imei", "textAr": "اطلب ‎*#06#‎ وطابق رقم IMEI مع العلبة", "textEn": "Dial *#06# and match the IMEI with the box" },
+          { "id": "account", "textAr": "تأكد من إزالة حساب iCloud أو Google", "textEn": "Check that the iCloud or Google account is removed" },
+          { "id": "battery", "textAr": "راجع صحة البطارية من الإعدادات", "textEn": "Check the battery health in settings" },
+          { "id": "camera", "textAr": "جرّب الكاميرا والميكروفون والسماعة", "textEn": "Try the camera, microphone and speaker" },
+          { "id": "network", "textAr": "أدخل شريحتك وجرّب مكالمة وبيانات", "textEn": "Insert your SIM and try a call and data" },
+          { "id": "touch", "textAr": "جرّب اللمس في كل أجزاء الشاشة", "textEn": "Try touch across the whole screen" }
+        ]
+      },
+      {
+        "id": "computers",
+        "nameAr": "الكمبيوتر واللابتوب",
+        "nameEn": "Computers and laptops",
+        "icon": "laptop",
+        "order": 2,
+        "active": true,
+        "version": 1,
+        "subcategories": [ { "id": "laptops", "nameAr": "لابتوب", "nameEn": "Laptops" }, { "id": "desktops", "nameAr": "كمبيوتر مكتبي", "nameEn": "Desktops" }, { "id": "all_in_one", "nameAr": "الكل في واحد", "nameEn": "All-in-one" } ],
+        "fields": [
+          { "key": "cpu", "type": "text", "labelAr": "المعالج", "labelEn": "Processor", "required": true, "onCard": true },
+          {
+            "key": "ramGb",
+            "type": "select",
+            "labelAr": "الذاكرة العشوائية",
+            "labelEn": "RAM",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "priceKey": true,
+            "options": [
+              { "id": "2", "ar": "2 جيجابايت", "en": "2 GB" },
+              { "id": "3", "ar": "3 جيجابايت", "en": "3 GB" },
+              { "id": "4", "ar": "4 جيجابايت", "en": "4 GB" },
+              { "id": "6", "ar": "6 جيجابايت", "en": "6 GB" },
+              { "id": "8", "ar": "8 جيجابايت", "en": "8 GB" },
+              { "id": "12", "ar": "12 جيجابايت", "en": "12 GB" },
+              { "id": "16", "ar": "16 جيجابايت", "en": "16 GB" },
+              { "id": "20", "ar": "20 جيجابايت", "en": "20 GB" },
+              { "id": "24", "ar": "24 جيجابايت", "en": "24 GB" },
+              { "id": "32", "ar": "32 جيجابايت", "en": "32 GB" },
+              { "id": "48", "ar": "48 جيجابايت", "en": "48 GB" },
+              { "id": "64", "ar": "64 جيجابايت", "en": "64 GB" },
+              { "id": "96", "ar": "96 جيجابايت", "en": "96 GB" },
+              { "id": "128", "ar": "128 جيجابايت", "en": "128 GB" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          { "key": "gpu", "type": "text", "labelAr": "كرت الشاشة", "labelEn": "Graphics card" },
+          {
+            "key": "storageGb",
+            "type": "select",
+            "labelAr": "سعة التخزين",
+            "labelEn": "Storage",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "32", "ar": "32 جيجابايت", "en": "32 GB" },
+              { "id": "64", "ar": "64 جيجابايت", "en": "64 GB" },
+              { "id": "120", "ar": "120 جيجابايت", "en": "120 GB" },
+              { "id": "128", "ar": "128 جيجابايت", "en": "128 GB" },
+              { "id": "240", "ar": "240 جيجابايت", "en": "240 GB" },
+              { "id": "250", "ar": "250 جيجابايت", "en": "250 GB" },
+              { "id": "256", "ar": "256 جيجابايت", "en": "256 GB" },
+              { "id": "320", "ar": "320 جيجابايت", "en": "320 GB" },
+              { "id": "480", "ar": "480 جيجابايت", "en": "480 GB" },
+              { "id": "500", "ar": "500 جيجابايت", "en": "500 GB" },
+              { "id": "512", "ar": "512 جيجابايت", "en": "512 GB" },
+              { "id": "1024", "ar": "1 تيرابايت", "en": "1 TB" },
+              { "id": "2048", "ar": "2 تيرابايت", "en": "2 TB" },
+              { "id": "4096", "ar": "4 تيرابايت", "en": "4 TB" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "storageType",
+            "type": "select",
+            "labelAr": "نوع التخزين",
+            "labelEn": "Storage type",
+            "filterable": true,
+            "options": [ { "id": "ssd", "ar": "SSD", "en": "SSD" }, { "id": "hdd", "ar": "HDD", "en": "HDD" }, { "id": "ssd_hdd", "ar": "SSD مع HDD", "en": "SSD and HDD" }, { "id": "emmc", "ar": "eMMC", "en": "eMMC" } ]
+          },
+          { "key": "screenInch", "type": "number", "labelAr": "مقاس الشاشة", "labelEn": "Screen size", "min": 7, "max": 60, "unit": "inch" },
+          {
+            "key": "os",
+            "type": "select",
+            "labelAr": "نظام التشغيل",
+            "labelEn": "Operating system",
+            "filterable": true,
+            "options": [ { "id": "windows", "ar": "Windows", "en": "Windows" }, { "id": "macos", "ar": "macOS", "en": "macOS" }, { "id": "linux", "ar": "Linux", "en": "Linux" }, { "id": "chromeos", "ar": "ChromeOS", "en": "ChromeOS" }, { "id": "none", "ar": "بدون نظام", "en": "No system" } ]
+          },
+          {
+            "key": "batteryState",
+            "type": "select",
+            "labelAr": "حالة البطارية",
+            "labelEn": "Battery condition",
+            "usedOnly": true,
+            "options": [ { "id": "good", "ar": "جيدة", "en": "Good" }, { "id": "weak", "ar": "ضعيفة", "en": "Weak" }, { "id": "dead", "ar": "لا تعمل", "en": "Dead" }, { "id": "none", "ar": "لا توجد", "en": "None" } ]
+          }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "specs", "textAr": "راجع المعالج والذاكرة من إعدادات النظام", "textEn": "Check the processor and RAM in system settings" },
+          { "id": "ports", "textAr": "جرّب المنافذ والواي فاي", "textEn": "Try the ports and Wi-Fi" },
+          { "id": "keyboard", "textAr": "جرّب كل أزرار لوحة المفاتيح", "textEn": "Try every key" },
+          { "id": "heat", "textAr": "اتركه يعمل عشر دقائق وراقب الحرارة", "textEn": "Run it for ten minutes and watch the heat" },
+          { "id": "serial", "textAr": "طابق الرقم التسلسلي على الجهاز مع العلبة والفاتورة", "textEn": "Match the serial number on the device with the box and the invoice" }
+        ]
+      },
+      {
+        "id": "tvs",
+        "nameAr": "التلفزيونات والشاشات",
+        "nameEn": "TVs and screens",
+        "icon": "tv",
+        "order": 3,
+        "active": true,
+        "version": 1,
+        "subcategories": [ { "id": "tvs", "nameAr": "تلفزيون", "nameEn": "TVs" }, { "id": "monitors", "nameAr": "شاشة كمبيوتر", "nameEn": "Monitors" }, { "id": "projectors", "nameAr": "بروجكتر", "nameEn": "Projectors" } ],
+        "fields": [
+          { "key": "screenInch", "type": "number", "labelAr": "مقاس الشاشة", "labelEn": "Screen size", "filterable": true, "onCard": true, "priceKey": true, "min": 10, "max": 120, "unit": "inch" },
+          {
+            "key": "resolution",
+            "type": "select",
+            "labelAr": "الدقة",
+            "labelEn": "Resolution",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "options": [ { "id": "hd", "ar": "HD", "en": "HD" }, { "id": "fhd", "ar": "Full HD", "en": "Full HD" }, { "id": "qhd", "ar": "QHD 2K", "en": "QHD 2K" }, { "id": "uhd4k", "ar": "4K", "en": "4K" }, { "id": "uhd8k", "ar": "8K", "en": "8K" }, { "id": "other", "ar": "أخرى", "en": "Other" } ]
+          },
+          {
+            "key": "panel",
+            "type": "select",
+            "labelAr": "نوع اللوحة",
+            "labelEn": "Panel type",
+            "filterable": true,
+            "options": [
+              { "id": "led", "ar": "LED", "en": "LED" },
+              { "id": "qled", "ar": "QLED", "en": "QLED" },
+              { "id": "oled", "ar": "OLED", "en": "OLED" },
+              { "id": "miniled", "ar": "Mini LED", "en": "Mini LED" },
+              { "id": "ips", "ar": "IPS", "en": "IPS" },
+              { "id": "va", "ar": "VA", "en": "VA" },
+              { "id": "tn", "ar": "TN", "en": "TN" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "os",
+            "type": "select",
+            "labelAr": "نظام التشغيل",
+            "labelEn": "Operating system",
+            "options": [
+              { "id": "google_tv", "ar": "Google TV / Android", "en": "Google TV / Android" },
+              { "id": "tizen", "ar": "Tizen", "en": "Tizen" },
+              { "id": "webos", "ar": "webOS", "en": "webOS" },
+              { "id": "roku", "ar": "Roku", "en": "Roku" },
+              { "id": "vidaa", "ar": "VIDAA", "en": "VIDAA" },
+              { "id": "none", "ar": "بدون نظام ذكي", "en": "Not smart" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "refreshHz",
+            "type": "select",
+            "labelAr": "معدل التحديث",
+            "labelEn": "Refresh rate",
+            "options": [
+              { "id": "60", "ar": "60 Hz", "en": "60 Hz" },
+              { "id": "75", "ar": "75 Hz", "en": "75 Hz" },
+              { "id": "100", "ar": "100 Hz", "en": "100 Hz" },
+              { "id": "120", "ar": "120 Hz", "en": "120 Hz" },
+              { "id": "144", "ar": "144 Hz", "en": "144 Hz" },
+              { "id": "165", "ar": "165 Hz", "en": "165 Hz" },
+              { "id": "240", "ar": "240 Hz", "en": "240 Hz" },
+              { "id": "360", "ar": "360 Hz", "en": "360 Hz" }
+            ]
+          }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "pixels", "textAr": "اعرض صورة بيضاء ثم سوداء وابحث عن بقع أو خطوط", "textEn": "Show a white then a black picture and look for spots or lines" },
+          { "id": "ports", "textAr": "جرّب منافذ HDMI والصوت", "textEn": "Try the HDMI ports and the sound" },
+          { "id": "remote", "textAr": "جرّب جهاز التحكم", "textEn": "Try the remote" }
+        ]
+      },
+      {
+        "id": "gaming",
+        "nameAr": "الألعاب الإلكترونية",
+        "nameEn": "Gaming",
+        "icon": "gamepad-2",
+        "order": 4,
+        "active": true,
+        "version": 1,
+        "subcategories": [ { "id": "consoles", "nameAr": "منصات", "nameEn": "Consoles" }, { "id": "games", "nameAr": "ألعاب", "nameEn": "Games" }, { "id": "controllers", "nameAr": "أذرع وملحقات", "nameEn": "Controllers and accessories" } ],
+        "fields": [
+          {
+            "key": "platform",
+            "type": "select",
+            "labelAr": "المنصة",
+            "labelEn": "Platform",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "ps5", "ar": "PlayStation 5", "en": "PlayStation 5" },
+              { "id": "ps4", "ar": "PlayStation 4", "en": "PlayStation 4" },
+              { "id": "ps3", "ar": "PlayStation 3", "en": "PlayStation 3" },
+              { "id": "xbox_series", "ar": "Xbox Series X/S", "en": "Xbox Series X/S" },
+              { "id": "xbox_one", "ar": "Xbox One", "en": "Xbox One" },
+              { "id": "switch", "ar": "Nintendo Switch", "en": "Nintendo Switch" },
+              { "id": "switch2", "ar": "Nintendo Switch 2", "en": "Nintendo Switch 2" },
+              { "id": "pc", "ar": "كمبيوتر", "en": "PC" },
+              { "id": "handheld", "ar": "جهاز ألعاب محمول", "en": "Handheld" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "storageGb",
+            "type": "select",
+            "labelAr": "سعة التخزين",
+            "labelEn": "Storage",
+            "options": [
+              { "id": "32", "ar": "32 جيجابايت", "en": "32 GB" },
+              { "id": "64", "ar": "64 جيجابايت", "en": "64 GB" },
+              { "id": "128", "ar": "128 جيجابايت", "en": "128 GB" },
+              { "id": "256", "ar": "256 جيجابايت", "en": "256 GB" },
+              { "id": "500", "ar": "500 جيجابايت", "en": "500 GB" },
+              { "id": "512", "ar": "512 جيجابايت", "en": "512 GB" },
+              { "id": "825", "ar": "825 جيجابايت", "en": "825 GB" },
+              { "id": "1024", "ar": "1 تيرابايت", "en": "1 TB" },
+              { "id": "2048", "ar": "2 تيرابايت", "en": "2 TB" }
+            ]
+          },
+          { "key": "edition", "type": "select", "labelAr": "الإصدار", "labelEn": "Edition", "options": [ { "id": "disc", "ar": "بقارئ أقراص", "en": "Disc" }, { "id": "digital", "ar": "رقمي", "en": "Digital" } ] },
+          { "key": "controllers", "type": "number", "labelAr": "عدد الأذرع", "labelEn": "Controllers", "min": 0, "max": 10 },
+          {
+            "key": "region",
+            "type": "select",
+            "labelAr": "المنطقة",
+            "labelEn": "Region",
+            "options": [ { "id": "eu", "ar": "أوروبا", "en": "Europe" }, { "id": "us", "ar": "أمريكا", "en": "America" }, { "id": "me", "ar": "الشرق الأوسط", "en": "Middle East" }, { "id": "jp", "ar": "اليابان", "en": "Japan" }, { "id": "free", "ar": "كل المناطق", "en": "Region free" } ]
+          }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "disc", "textAr": "جرّب قارئ الأقراص بلعبة", "textEn": "Try the disc drive with a game" },
+          { "id": "controller", "textAr": "جرّب كل أزرار الذراع", "textEn": "Try every controller button" },
+          { "id": "ban", "textAr": "تأكد أن الجهاز غير محظور من اللعب عبر الإنترنت", "textEn": "Check that the console is not banned online" }
+        ]
+      },
+      {
+        "id": "appliances",
+        "nameAr": "الأجهزة المنزلية",
+        "nameEn": "Home appliances",
+        "icon": "refrigerator",
+        "order": 5,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "fridges", "nameAr": "ثلاجات", "nameEn": "Fridges" },
+          { "id": "washers", "nameAr": "غسالات", "nameEn": "Washing machines" },
+          { "id": "ac", "nameAr": "مكيفات", "nameEn": "Air conditioners" },
+          { "id": "ovens", "nameAr": "أفران", "nameEn": "Ovens" },
+          { "id": "other", "nameAr": "أخرى", "nameEn": "Other" }
+        ],
+        "fields": [
+          { "key": "capacity", "type": "number", "labelAr": "السعة", "labelEn": "Capacity", "onCard": true, "min": 0.1, "max": 100000 },
+          { "key": "capacityUnit", "type": "select", "labelAr": "وحدة السعة", "labelEn": "Capacity unit", "onCard": true, "options": [ { "id": "liter", "ar": "لتر", "en": "Litre" }, { "id": "kg", "ar": "كيلوغرام", "en": "kg" }, { "id": "btu", "ar": "BTU", "en": "BTU" } ] },
+          { "key": "powerW", "type": "number", "labelAr": "القدرة", "labelEn": "Power", "min": 1, "max": 100000, "unit": "W" },
+          {
+            "key": "energyClass",
+            "type": "select",
+            "labelAr": "كفاءة الطاقة",
+            "labelEn": "Energy class",
+            "filterable": true,
+            "options": [
+              { "id": "a3", "ar": "A+++", "en": "A+++" },
+              { "id": "a2", "ar": "A++", "en": "A++" },
+              { "id": "a1", "ar": "A+", "en": "A+" },
+              { "id": "a", "ar": "A", "en": "A" },
+              { "id": "b", "ar": "B", "en": "B" },
+              { "id": "c", "ar": "C", "en": "C" },
+              { "id": "d", "ar": "D", "en": "D" },
+              { "id": "e", "ar": "E", "en": "E" },
+              { "id": "f", "ar": "F", "en": "F" },
+              { "id": "g", "ar": "G", "en": "G" }
+            ]
+          },
+          {
+            "key": "working",
+            "type": "select",
+            "labelAr": "حالة التشغيل",
+            "labelEn": "Working state",
+            "required": true,
+            "usedOnly": true,
+            "filterable": true,
+            "options": [ { "id": "works", "ar": "يعمل بلا أعطال", "en": "Works" }, { "id": "minor", "ar": "يعمل مع عيب بسيط", "en": "Works with a small fault" }, { "id": "not_working", "ar": "لا يعمل", "en": "Not working" } ]
+          }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "noise", "textAr": "استمع إلى صوت المحرك أثناء التشغيل", "textEn": "Listen to the motor while it runs" },
+          { "id": "leak", "textAr": "ابحث عن تسريب ماء أو غاز", "textEn": "Look for a water or gas leak" },
+          { "id": "rust", "textAr": "افحص الصدأ والأبواب والمطاط", "textEn": "Check for rust, and the doors and seals" }
+        ]
+      },
+      {
+        "id": "audio",
+        "nameAr": "السماعات والصوتيات",
+        "nameEn": "Audio",
+        "icon": "headphones",
+        "order": 6,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "headphones", "nameAr": "سماعات رأس", "nameEn": "Headphones" },
+          { "id": "earbuds", "nameAr": "سماعات لاسلكية صغيرة", "nameEn": "Earbuds" },
+          { "id": "speakers", "nameAr": "مكبرات صوت", "nameEn": "Speakers" },
+          { "id": "systems", "nameAr": "أنظمة صوت", "nameEn": "Sound systems" }
+        ],
+        "fields": [
+          {
+            "key": "connection",
+            "type": "select",
+            "labelAr": "نوع الاتصال",
+            "labelEn": "Connection",
+            "required": true,
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "bluetooth", "ar": "بلوتوث", "en": "Bluetooth" },
+              { "id": "wired", "ar": "سلكي", "en": "Wired" },
+              { "id": "both", "ar": "بلوتوث وسلكي", "en": "Bluetooth and wired" },
+              { "id": "wifi", "ar": "واي فاي", "en": "Wi-Fi" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          { "key": "noiseCancel", "type": "bool", "labelAr": "عزل الضوضاء", "labelEn": "Noise cancelling", "filterable": true },
+          { "key": "batteryHours", "type": "number", "labelAr": "مدة البطارية", "labelEn": "Battery life", "min": 1, "max": 200, "unit": "hour" },
+          { "key": "powerW", "type": "number", "labelAr": "القدرة", "labelEn": "Power", "min": 1, "max": 100000, "unit": "W" }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "sides", "textAr": "جرّب الصوت في الجهتين", "textEn": "Try the sound on both sides" },
+          { "id": "mic", "textAr": "جرّب الميكروفون بمكالمة", "textEn": "Try the microphone in a call" },
+          { "id": "original", "textAr": "تأكد أن المنتج أصلي", "textEn": "Check that the product is genuine" }
+        ]
+      },
+      {
+        "id": "cameras",
+        "nameAr": "الكاميرات والتصوير",
+        "nameEn": "Cameras",
+        "icon": "camera",
+        "order": 7,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "cameras", "nameAr": "كاميرات", "nameEn": "Cameras" },
+          { "id": "lenses", "nameAr": "عدسات", "nameEn": "Lenses" },
+          { "id": "drones", "nameAr": "درون", "nameEn": "Drones" },
+          { "id": "security", "nameAr": "كاميرات مراقبة", "nameEn": "Security cameras" },
+          { "id": "accessories", "nameAr": "ملحقات تصوير", "nameEn": "Accessories" }
+        ],
+        "fields": [
+          {
+            "key": "cameraType",
+            "type": "select",
+            "labelAr": "نوع الكاميرا",
+            "labelEn": "Camera type",
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "mirrorless", "ar": "بدون مرآة", "en": "Mirrorless" },
+              { "id": "dslr", "ar": "DSLR", "en": "DSLR" },
+              { "id": "compact", "ar": "مدمجة", "en": "Compact" },
+              { "id": "action", "ar": "كاميرا حركة", "en": "Action" },
+              { "id": "instant", "ar": "فورية", "en": "Instant" },
+              { "id": "video", "ar": "كاميرا فيديو", "en": "Video camera" },
+              { "id": "ip", "ar": "مراقبة عبر الشبكة", "en": "IP camera" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          { "key": "megapixels", "type": "number", "labelAr": "الدقة", "labelEn": "Resolution", "min": 0.1, "max": 500, "unit": "MP" },
+          { "key": "mount", "type": "text", "labelAr": "نوع قاعدة العدسة", "labelEn": "Lens mount" },
+          { "key": "shutterCount", "type": "number", "labelAr": "عدد اللقطات", "labelEn": "Shutter count", "usedOnly": true, "min": 0, "max": 5000000 },
+          {
+            "key": "video",
+            "type": "select",
+            "labelAr": "دقة الفيديو",
+            "labelEn": "Video resolution",
+            "options": [ { "id": "fhd", "ar": "Full HD", "en": "Full HD" }, { "id": "uhd4k", "ar": "4K", "en": "4K" }, { "id": "uhd6k", "ar": "6K", "en": "6K" }, { "id": "uhd8k", "ar": "8K", "en": "8K" }, { "id": "none", "ar": "بدون فيديو", "en": "No video" } ]
+          }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "shutter", "textAr": "راجع عدد اللقطات", "textEn": "Check the shutter count" },
+          { "id": "lens", "textAr": "افحص العدسة من الفطريات والخدوش", "textEn": "Check the lens for fungus and scratches" },
+          { "id": "sensor", "textAr": "التقط صورة لسطح أبيض وابحث عن بقع", "textEn": "Photograph a white surface and look for spots" }
+        ]
+      },
+      {
+        "id": "watches",
+        "nameAr": "الساعات الذكية",
+        "nameEn": "Smart watches",
+        "icon": "watch",
+        "order": 8,
+        "active": true,
+        "version": 1,
+        "subcategories": [ { "id": "watches", "nameAr": "ساعات", "nameEn": "Watches" }, { "id": "bands", "nameAr": "أساور رياضية", "nameEn": "Fitness bands" } ],
+        "fields": [
+          {
+            "key": "sizeMm",
+            "type": "select",
+            "labelAr": "المقاس",
+            "labelEn": "Size",
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "38", "ar": "38 mm", "en": "38 mm" },
+              { "id": "40", "ar": "40 mm", "en": "40 mm" },
+              { "id": "41", "ar": "41 mm", "en": "41 mm" },
+              { "id": "42", "ar": "42 mm", "en": "42 mm" },
+              { "id": "43", "ar": "43 mm", "en": "43 mm" },
+              { "id": "44", "ar": "44 mm", "en": "44 mm" },
+              { "id": "45", "ar": "45 mm", "en": "45 mm" },
+              { "id": "46", "ar": "46 mm", "en": "46 mm" },
+              { "id": "47", "ar": "47 mm", "en": "47 mm" },
+              { "id": "49", "ar": "49 mm", "en": "49 mm" }
+            ]
+          },
+          {
+            "key": "connectivity",
+            "type": "select",
+            "labelAr": "الاتصال",
+            "labelEn": "Connectivity",
+            "filterable": true,
+            "options": [ { "id": "gps", "ar": "GPS", "en": "GPS" }, { "id": "cellular", "ar": "GPS مع شريحة", "en": "GPS and cellular" }, { "id": "bluetooth", "ar": "بلوتوث فقط", "en": "Bluetooth only" } ]
+          },
+          { "key": "batteryHealth", "type": "number", "labelAr": "صحة البطارية", "labelEn": "Battery health", "usedOnly": true, "filterable": true, "onCard": true, "min": 1, "max": 100, "unit": "%" },
+          { "key": "compatible", "type": "multi", "labelAr": "متوافقة مع", "labelEn": "Works with", "filterable": true, "options": [ { "id": "ios", "ar": "iPhone", "en": "iPhone" }, { "id": "android", "ar": "Android", "en": "Android" } ] }
+        ],
+        "checklist": [
+          { "id": "account", "textAr": "تأكد من فك ارتباط الساعة بحساب المالك", "textEn": "Check that the watch is unpaired from the owner's account" },
+          { "id": "pair", "textAr": "اربطها بهاتفك قبل الدفع", "textEn": "Pair it with your phone before you pay" },
+          { "id": "charge", "textAr": "جرّب الشحن", "textEn": "Try charging it" },
+          { "id": "sensors", "textAr": "جرّب قياس النبض واللمس", "textEn": "Try the heart rate sensor and touch" }
+        ]
+      },
+      {
+        "id": "networking",
+        "nameAr": "الشبكات والاتصالات",
+        "nameEn": "Networking",
+        "icon": "router",
+        "order": 9,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "routers", "nameAr": "راوترات", "nameEn": "Routers" },
+          { "id": "extenders", "nameAr": "مقويات", "nameEn": "Extenders" },
+          { "id": "switches", "nameAr": "سويتشات", "nameEn": "Switches" },
+          { "id": "modems", "nameAr": "مودم 4G و5G", "nameEn": "4G and 5G modems" }
+        ],
+        "fields": [
+          {
+            "key": "wifi",
+            "type": "select",
+            "labelAr": "معيار الواي فاي",
+            "labelEn": "Wi-Fi standard",
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "wifi4", "ar": "Wi-Fi 4", "en": "Wi-Fi 4" },
+              { "id": "wifi5", "ar": "Wi-Fi 5", "en": "Wi-Fi 5" },
+              { "id": "wifi6", "ar": "Wi-Fi 6", "en": "Wi-Fi 6" },
+              { "id": "wifi6e", "ar": "Wi-Fi 6E", "en": "Wi-Fi 6E" },
+              { "id": "wifi7", "ar": "Wi-Fi 7", "en": "Wi-Fi 7" },
+              { "id": "none", "ar": "بدون واي فاي", "en": "No Wi-Fi" }
+            ]
+          },
+          { "key": "speedMbps", "type": "number", "labelAr": "السرعة القصوى", "labelEn": "Top speed", "min": 1, "max": 400000, "unit": "Mbps" },
+          { "key": "ports", "type": "number", "labelAr": "عدد المنافذ", "labelEn": "Ports", "min": 0, "max": 96 },
+          { "key": "simSupport", "type": "bool", "labelAr": "يدعم الشريحة", "labelEn": "Takes a SIM card", "filterable": true },
+          { "key": "unlocked", "type": "bool", "labelAr": "مفتوح لكل الشبكات", "labelEn": "Unlocked", "filterable": true }
+        ],
+        "checklist": [
+          { "id": "power", "textAr": "شغّل الجهاز وتأكد أنه يعمل دون أعطال", "textEn": "Turn it on and check that it works" },
+          { "id": "reset", "textAr": "تأكد من إعادة ضبط المصنع", "textEn": "Check that it is reset to factory settings" },
+          { "id": "sim", "textAr": "جرّب شريحتك إن كان يدعمها", "textEn": "Try your SIM if it takes one" },
+          { "id": "ports", "textAr": "جرّب كل المنافذ", "textEn": "Try every port" }
+        ]
+      },
+      {
+        "id": "solar",
+        "nameAr": "الطاقة الشمسية والبطاريات",
+        "nameEn": "Solar and batteries",
+        "icon": "sun",
+        "order": 10,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "panels", "nameAr": "ألواح", "nameEn": "Panels" },
+          { "id": "batteries", "nameAr": "بطاريات", "nameEn": "Batteries" },
+          { "id": "inverters", "nameAr": "عواكس", "nameEn": "Inverters" },
+          { "id": "controllers", "nameAr": "منظمات شحن", "nameEn": "Charge controllers" },
+          { "id": "systems", "nameAr": "أنظمة كاملة", "nameEn": "Full systems" },
+          { "id": "generators", "nameAr": "مولدات", "nameEn": "Generators" }
+        ],
+        "fields": [
+          { "key": "powerW", "type": "number", "labelAr": "القدرة", "labelEn": "Power", "filterable": true, "onCard": true, "min": 1, "max": 1000000, "unit": "W" },
+          {
+            "key": "voltage",
+            "type": "select",
+            "labelAr": "الجهد",
+            "labelEn": "Voltage",
+            "filterable": true,
+            "onCard": true,
+            "options": [
+              { "id": "12", "ar": "12 V", "en": "12 V" },
+              { "id": "24", "ar": "24 V", "en": "24 V" },
+              { "id": "36", "ar": "36 V", "en": "36 V" },
+              { "id": "48", "ar": "48 V", "en": "48 V" },
+              { "id": "96", "ar": "96 V", "en": "96 V" },
+              { "id": "220", "ar": "220 V", "en": "220 V" },
+              { "id": "380", "ar": "380 V", "en": "380 V" }
+            ]
+          },
+          { "key": "capacityAh", "type": "number", "labelAr": "سعة البطارية", "labelEn": "Battery capacity", "onCard": true, "min": 1, "max": 20000, "unit": "Ah" },
+          { "key": "capacityKwh", "type": "number", "labelAr": "الطاقة المخزنة", "labelEn": "Stored energy", "min": 0.1, "max": 10000, "unit": "kWh" },
+          {
+            "key": "batteryType",
+            "type": "select",
+            "labelAr": "نوع البطارية",
+            "labelEn": "Battery type",
+            "filterable": true,
+            "options": [
+              { "id": "lifepo4", "ar": "ليثيوم LiFePO4", "en": "LiFePO4" },
+              { "id": "liion", "ar": "ليثيوم أيون", "en": "Li-ion" },
+              { "id": "gel", "ar": "جل", "en": "Gel" },
+              { "id": "agm", "ar": "AGM", "en": "AGM" },
+              { "id": "lead_acid", "ar": "رصاص حمضي", "en": "Lead-acid" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          {
+            "key": "inverterType",
+            "type": "select",
+            "labelAr": "نوع العاكس",
+            "labelEn": "Inverter type",
+            "filterable": true,
+            "options": [ { "id": "hybrid", "ar": "هجين", "en": "Hybrid" }, { "id": "off_grid", "ar": "مستقل عن الشبكة", "en": "Off-grid" }, { "id": "on_grid", "ar": "مرتبط بالشبكة", "en": "On-grid" }, { "id": "micro", "ar": "عاكس صغير", "en": "Micro" } ]
+          },
+          { "key": "cycles", "type": "number", "labelAr": "عدد دورات الشحن", "labelEn": "Charge cycles", "usedOnly": true, "min": 0, "max": 20000 }
+        ],
+        "checklist": [
+          { "id": "label", "textAr": "طابق القدرة والجهد مع ملصق الجهاز", "textEn": "Match the power and voltage with the label" },
+          { "id": "load", "textAr": "جرّبه على حمل حقيقي", "textEn": "Try it with a real load" },
+          { "id": "cells", "textAr": "افحص البطارية من الانتفاخ والتسريب", "textEn": "Check the battery for swelling and leaks" },
+          { "id": "glass", "textAr": "افحص زجاج اللوح وأسلاكه", "textEn": "Check the panel glass and wires" }
+        ]
+      },
+      {
+        "id": "accessories",
+        "nameAr": "الإكسسوارات",
+        "nameEn": "Accessories",
+        "icon": "cable",
+        "order": 11,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "chargers", "nameAr": "شواحن", "nameEn": "Chargers" },
+          { "id": "cables", "nameAr": "كابلات", "nameEn": "Cables" },
+          { "id": "cases", "nameAr": "حافظات", "nameEn": "Cases" },
+          { "id": "power_banks", "nameAr": "باور بانك", "nameEn": "Power banks" },
+          { "id": "other", "nameAr": "أخرى", "nameEn": "Other" }
+        ],
+        "fields": [
+          { "key": "compatibleWith", "type": "text", "labelAr": "متوافق مع", "labelEn": "Works with", "onCard": true },
+          { "key": "powerW", "type": "number", "labelAr": "القدرة", "labelEn": "Power", "min": 1, "max": 1000, "unit": "W" },
+          { "key": "capacityMah", "type": "number", "labelAr": "السعة", "labelEn": "Capacity", "onCard": true, "min": 100, "max": 200000, "unit": "mAh" }
+        ],
+        "checklist": [
+          { "id": "fit", "textAr": "جرّبه على جهازك قبل الدفع", "textEn": "Try it on your device before you pay" },
+          { "id": "original", "textAr": "تأكد أن المنتج أصلي", "textEn": "Check that the product is genuine" },
+          { "id": "damage", "textAr": "افحص الأسلاك والمنافذ من التلف", "textEn": "Check the wires and ports for damage" }
+        ]
+      },
+      {
+        "id": "pc_parts",
+        "nameAr": "قطع الكمبيوتر",
+        "nameEn": "PC parts",
+        "icon": "cpu",
+        "order": 12,
+        "active": true,
+        "version": 1,
+        "subcategories": [
+          { "id": "cpus", "nameAr": "معالجات", "nameEn": "Processors" },
+          { "id": "gpus", "nameAr": "كروت شاشة", "nameEn": "Graphics cards" },
+          { "id": "motherboards", "nameAr": "لوحات أم", "nameEn": "Motherboards" },
+          { "id": "ram", "nameAr": "ذاكرة", "nameEn": "Memory" },
+          { "id": "storage", "nameAr": "تخزين", "nameEn": "Storage" },
+          { "id": "psus", "nameAr": "مزودات طاقة", "nameEn": "Power supplies" },
+          { "id": "cases", "nameAr": "صناديق وتبريد", "nameEn": "Cases and cooling" }
+        ],
+        "fields": [
+          { "key": "specText", "type": "text", "labelAr": "المواصفة الرئيسية", "labelEn": "Main specification", "required": true, "onCard": true },
+          { "key": "capacityGb", "type": "number", "labelAr": "السعة", "labelEn": "Capacity", "filterable": true, "onCard": true, "min": 1, "max": 100000, "unit": "GB" },
+          {
+            "key": "memoryType",
+            "type": "select",
+            "labelAr": "نوع الذاكرة",
+            "labelEn": "Memory type",
+            "filterable": true,
+            "options": [
+              { "id": "ddr3", "ar": "DDR3", "en": "DDR3" },
+              { "id": "ddr4", "ar": "DDR4", "en": "DDR4" },
+              { "id": "ddr5", "ar": "DDR5", "en": "DDR5" },
+              { "id": "gddr6", "ar": "GDDR6", "en": "GDDR6" },
+              { "id": "gddr6x", "ar": "GDDR6X", "en": "GDDR6X" },
+              { "id": "gddr7", "ar": "GDDR7", "en": "GDDR7" },
+              { "id": "other", "ar": "أخرى", "en": "Other" }
+            ]
+          },
+          { "key": "socket", "type": "text", "labelAr": "المقبس", "labelEn": "Socket" },
+          { "key": "powerW", "type": "number", "labelAr": "القدرة", "labelEn": "Power", "min": 1, "max": 5000, "unit": "W" }
+        ],
+        "checklist": [
+          { "id": "test", "textAr": "جرّب القطعة على جهاز يعمل", "textEn": "Try the part in a working computer" },
+          { "id": "pins", "textAr": "افحص الأرجل والمنافذ", "textEn": "Check the pins and connectors" },
+          { "id": "mining", "textAr": "اسأل إن استُخدم الكرت في التعدين", "textEn": "Ask whether the card was used for mining" },
+          { "id": "serial", "textAr": "طابق الرقم التسلسلي على الجهاز مع العلبة والفاتورة", "textEn": "Match the serial number on the device with the box and the invoice" }
+        ]
+      }
+    ],
+    "brands": [
+      { "id": "apple", "nameAr": "آبل", "nameEn": "Apple", "categoryIds": [ "phones", "computers", "audio", "watches", "accessories" ], "order": 1, "active": true },
+      { "id": "samsung", "nameAr": "سامسونج", "nameEn": "Samsung", "categoryIds": [ "phones", "computers", "tvs", "appliances", "audio", "watches", "accessories", "pc_parts" ], "order": 2, "active": true },
+      { "id": "xiaomi", "nameAr": "شاومي", "nameEn": "Xiaomi", "categoryIds": [ "phones", "tvs", "appliances", "audio", "cameras", "watches", "networking", "accessories" ], "order": 3, "active": true },
+      { "id": "huawei", "nameAr": "هواوي", "nameEn": "Huawei", "categoryIds": [ "phones", "computers", "audio", "watches", "networking", "solar", "accessories" ], "order": 4, "active": true },
+      { "id": "honor", "nameAr": "هونر", "nameEn": "Honor", "categoryIds": [ "phones", "computers", "audio", "watches", "accessories" ], "order": 5, "active": true },
+      { "id": "oppo", "nameAr": "أوبو", "nameEn": "OPPO", "categoryIds": [ "phones", "audio", "watches" ], "order": 6, "active": true },
+      { "id": "vivo", "nameAr": "فيفو", "nameEn": "vivo", "categoryIds": [ "phones" ], "order": 7, "active": true },
+      { "id": "realme", "nameAr": "ريلمي", "nameEn": "realme", "categoryIds": [ "phones", "audio", "watches" ], "order": 8, "active": true },
+      { "id": "oneplus", "nameAr": "ون بلس", "nameEn": "OnePlus", "categoryIds": [ "phones", "audio", "watches" ], "order": 9, "active": true },
+      { "id": "google", "nameAr": "جوجل", "nameEn": "Google", "categoryIds": [ "phones", "audio", "watches", "networking" ], "order": 10, "active": true },
+      { "id": "infinix", "nameAr": "إنفينكس", "nameEn": "Infinix", "categoryIds": [ "phones", "computers" ], "order": 11, "active": true },
+      { "id": "tecno", "nameAr": "تكنو", "nameEn": "Tecno", "categoryIds": [ "phones", "computers" ], "order": 12, "active": true },
+      { "id": "itel", "nameAr": "آيتل", "nameEn": "itel", "categoryIds": [ "phones", "accessories" ], "order": 13, "active": true },
+      { "id": "nokia", "nameAr": "نوكيا", "nameEn": "Nokia", "categoryIds": [ "phones" ], "order": 14, "active": true },
+      { "id": "motorola", "nameAr": "موتورولا", "nameEn": "Motorola", "categoryIds": [ "phones" ], "order": 15, "active": true },
+      { "id": "hp", "nameAr": "إتش بي", "nameEn": "HP", "categoryIds": [ "computers", "tvs", "accessories" ], "order": 16, "active": true },
+      { "id": "dell", "nameAr": "ديل", "nameEn": "Dell", "categoryIds": [ "computers", "tvs", "accessories" ], "order": 17, "active": true },
+      { "id": "lenovo", "nameAr": "لينوفو", "nameEn": "Lenovo", "categoryIds": [ "phones", "computers", "tvs", "gaming", "audio", "accessories" ], "order": 18, "active": true },
+      { "id": "asus", "nameAr": "أسوس", "nameEn": "ASUS", "categoryIds": [ "computers", "tvs", "gaming", "networking", "pc_parts" ], "order": 19, "active": true },
+      { "id": "acer", "nameAr": "إيسر", "nameEn": "Acer", "categoryIds": [ "computers", "tvs" ], "order": 20, "active": true },
+      { "id": "msi", "nameAr": "إم إس آي", "nameEn": "MSI", "categoryIds": [ "computers", "tvs", "gaming", "pc_parts" ], "order": 21, "active": true },
+      { "id": "microsoft", "nameAr": "مايكروسوفت", "nameEn": "Microsoft", "categoryIds": [ "computers", "gaming" ], "order": 22, "active": true },
+      { "id": "toshiba", "nameAr": "توشيبا", "nameEn": "Toshiba", "categoryIds": [ "computers", "tvs", "appliances", "pc_parts" ], "order": 23, "active": true },
+      { "id": "lg", "nameAr": "إل جي", "nameEn": "LG", "categoryIds": [ "tvs", "appliances", "audio", "solar" ], "order": 24, "active": true },
+      { "id": "sony", "nameAr": "سوني", "nameEn": "Sony", "categoryIds": [ "phones", "tvs", "gaming", "audio", "cameras" ], "order": 25, "active": true },
+      { "id": "tcl", "nameAr": "تي سي إل", "nameEn": "TCL", "categoryIds": [ "phones", "tvs", "appliances" ], "order": 26, "active": true },
+      { "id": "hisense", "nameAr": "هايسنس", "nameEn": "Hisense", "categoryIds": [ "tvs", "appliances" ], "order": 27, "active": true },
+      { "id": "philips", "nameAr": "فيليبس", "nameEn": "Philips", "categoryIds": [ "tvs", "appliances", "audio" ], "order": 28, "active": true },
+      { "id": "panasonic", "nameAr": "باناسونيك", "nameEn": "Panasonic", "categoryIds": [ "tvs", "appliances", "audio", "cameras" ], "order": 29, "active": true },
+      { "id": "benq", "nameAr": "بينكيو", "nameEn": "BenQ", "categoryIds": [ "tvs" ], "order": 30, "active": true },
+      { "id": "epson", "nameAr": "إبسون", "nameEn": "Epson", "categoryIds": [ "tvs" ], "order": 31, "active": true },
+      { "id": "nintendo", "nameAr": "نينتندو", "nameEn": "Nintendo", "categoryIds": [ "gaming" ], "order": 32, "active": true },
+      { "id": "valve", "nameAr": "فالف", "nameEn": "Valve", "categoryIds": [ "gaming" ], "order": 33, "active": true },
+      { "id": "logitech", "nameAr": "لوجيتك", "nameEn": "Logitech", "categoryIds": [ "gaming", "audio", "accessories" ], "order": 34, "active": true },
+      { "id": "razer", "nameAr": "ريزر", "nameEn": "Razer", "categoryIds": [ "computers", "gaming", "audio" ], "order": 35, "active": true },
+      { "id": "beko", "nameAr": "بيكو", "nameEn": "Beko", "categoryIds": [ "appliances" ], "order": 36, "active": true },
+      { "id": "bosch", "nameAr": "بوش", "nameEn": "Bosch", "categoryIds": [ "appliances" ], "order": 37, "active": true },
+      { "id": "haier", "nameAr": "هاير", "nameEn": "Haier", "categoryIds": [ "tvs", "appliances" ], "order": 38, "active": true },
+      { "id": "midea", "nameAr": "ميديا", "nameEn": "Midea", "categoryIds": [ "appliances" ], "order": 39, "active": true },
+      { "id": "gree", "nameAr": "جري", "nameEn": "Gree", "categoryIds": [ "appliances" ], "order": 40, "active": true },
+      { "id": "whirlpool", "nameAr": "ويرلبول", "nameEn": "Whirlpool", "categoryIds": [ "appliances" ], "order": 41, "active": true },
+      { "id": "ariston", "nameAr": "أريستون", "nameEn": "Ariston", "categoryIds": [ "appliances" ], "order": 42, "active": true },
+      { "id": "daikin", "nameAr": "دايكن", "nameEn": "Daikin", "categoryIds": [ "appliances" ], "order": 43, "active": true },
+      { "id": "jbl", "nameAr": "جي بي إل", "nameEn": "JBL", "categoryIds": [ "audio" ], "order": 44, "active": true },
+      { "id": "bose", "nameAr": "بوز", "nameEn": "Bose", "categoryIds": [ "audio" ], "order": 45, "active": true },
+      { "id": "anker", "nameAr": "أنكر", "nameEn": "Anker", "categoryIds": [ "audio", "solar", "accessories" ], "order": 46, "active": true },
+      { "id": "marshall", "nameAr": "مارشال", "nameEn": "Marshall", "categoryIds": [ "audio" ], "order": 47, "active": true },
+      { "id": "sennheiser", "nameAr": "سنهايزر", "nameEn": "Sennheiser", "categoryIds": [ "audio" ], "order": 48, "active": true },
+      { "id": "canon", "nameAr": "كانون", "nameEn": "Canon", "categoryIds": [ "cameras" ], "order": 49, "active": true },
+      { "id": "nikon", "nameAr": "نيكون", "nameEn": "Nikon", "categoryIds": [ "cameras" ], "order": 50, "active": true },
+      { "id": "fujifilm", "nameAr": "فوجي فيلم", "nameEn": "Fujifilm", "categoryIds": [ "cameras" ], "order": 51, "active": true },
+      { "id": "dji", "nameAr": "دي جي آي", "nameEn": "DJI", "categoryIds": [ "cameras" ], "order": 52, "active": true },
+      { "id": "gopro", "nameAr": "جو برو", "nameEn": "GoPro", "categoryIds": [ "cameras" ], "order": 53, "active": true },
+      { "id": "hikvision", "nameAr": "هيك فيجن", "nameEn": "Hikvision", "categoryIds": [ "cameras" ], "order": 54, "active": true },
+      { "id": "dahua", "nameAr": "داهوا", "nameEn": "Dahua", "categoryIds": [ "cameras" ], "order": 55, "active": true },
+      { "id": "garmin", "nameAr": "جارمن", "nameEn": "Garmin", "categoryIds": [ "watches" ], "order": 56, "active": true },
+      { "id": "amazfit", "nameAr": "أمازفيت", "nameEn": "Amazfit", "categoryIds": [ "watches" ], "order": 57, "active": true },
+      { "id": "tp-link", "nameAr": "تي بي لينك", "nameEn": "TP-Link", "categoryIds": [ "cameras", "networking" ], "order": 58, "active": true },
+      { "id": "d-link", "nameAr": "دي لينك", "nameEn": "D-Link", "categoryIds": [ "networking" ], "order": 59, "active": true },
+      { "id": "mikrotik", "nameAr": "ميكروتك", "nameEn": "MikroTik", "categoryIds": [ "networking" ], "order": 60, "active": true },
+      { "id": "ubiquiti", "nameAr": "يوبيكويتي", "nameEn": "Ubiquiti", "categoryIds": [ "networking" ], "order": 61, "active": true },
+      { "id": "tenda", "nameAr": "تندا", "nameEn": "Tenda", "categoryIds": [ "networking" ], "order": 62, "active": true },
+      { "id": "zte", "nameAr": "زد تي إي", "nameEn": "ZTE", "categoryIds": [ "phones", "networking" ], "order": 63, "active": true },
+      { "id": "cisco", "nameAr": "سيسكو", "nameEn": "Cisco", "categoryIds": [ "networking" ], "order": 64, "active": true },
+      { "id": "jinko", "nameAr": "جينكو", "nameEn": "Jinko Solar", "categoryIds": [ "solar" ], "order": 65, "active": true },
+      { "id": "longi", "nameAr": "لونجي", "nameEn": "LONGi", "categoryIds": [ "solar" ], "order": 66, "active": true },
+      { "id": "ja-solar", "nameAr": "جي إيه سولار", "nameEn": "JA Solar", "categoryIds": [ "solar" ], "order": 67, "active": true },
+      { "id": "trina", "nameAr": "ترينا", "nameEn": "Trina Solar", "categoryIds": [ "solar" ], "order": 68, "active": true },
+      { "id": "canadian-solar", "nameAr": "كنديان سولار", "nameEn": "Canadian Solar", "categoryIds": [ "solar" ], "order": 69, "active": true },
+      { "id": "growatt", "nameAr": "جروات", "nameEn": "Growatt", "categoryIds": [ "solar" ], "order": 70, "active": true },
+      { "id": "deye", "nameAr": "دييه", "nameEn": "Deye", "categoryIds": [ "solar" ], "order": 71, "active": true },
+      { "id": "victron", "nameAr": "فيكترون", "nameEn": "Victron Energy", "categoryIds": [ "solar" ], "order": 72, "active": true },
+      { "id": "pylontech", "nameAr": "بايلونتك", "nameEn": "Pylontech", "categoryIds": [ "solar" ], "order": 73, "active": true },
+      { "id": "felicity", "nameAr": "فيليسيتي", "nameEn": "Felicity Solar", "categoryIds": [ "solar" ], "order": 74, "active": true },
+      { "id": "must", "nameAr": "ماست", "nameEn": "MUST", "categoryIds": [ "solar" ], "order": 75, "active": true },
+      { "id": "baseus", "nameAr": "بيسوس", "nameEn": "Baseus", "categoryIds": [ "audio", "accessories" ], "order": 76, "active": true },
+      { "id": "ugreen", "nameAr": "يوجرين", "nameEn": "UGREEN", "categoryIds": [ "networking", "accessories" ], "order": 77, "active": true },
+      { "id": "spigen", "nameAr": "سبيجن", "nameEn": "Spigen", "categoryIds": [ "accessories" ], "order": 78, "active": true },
+      { "id": "belkin", "nameAr": "بيلكن", "nameEn": "Belkin", "categoryIds": [ "networking", "accessories" ], "order": 79, "active": true },
+      { "id": "intel", "nameAr": "إنتل", "nameEn": "Intel", "categoryIds": [ "computers", "pc_parts" ], "order": 80, "active": true },
+      { "id": "amd", "nameAr": "إيه إم دي", "nameEn": "AMD", "categoryIds": [ "pc_parts" ], "order": 81, "active": true },
+      { "id": "nvidia", "nameAr": "إنفيديا", "nameEn": "NVIDIA", "categoryIds": [ "pc_parts" ], "order": 82, "active": true },
+      { "id": "gigabyte", "nameAr": "جيجابايت", "nameEn": "Gigabyte", "categoryIds": [ "computers", "tvs", "pc_parts" ], "order": 83, "active": true },
+      { "id": "corsair", "nameAr": "كورسير", "nameEn": "Corsair", "categoryIds": [ "gaming", "pc_parts" ], "order": 84, "active": true },
+      { "id": "kingston", "nameAr": "كينجستون", "nameEn": "Kingston", "categoryIds": [ "accessories", "pc_parts" ], "order": 85, "active": true },
+      { "id": "seagate", "nameAr": "سيجيت", "nameEn": "Seagate", "categoryIds": [ "pc_parts" ], "order": 86, "active": true },
+      { "id": "western-digital", "nameAr": "ويسترن ديجيتال", "nameEn": "Western Digital", "categoryIds": [ "pc_parts" ], "order": 87, "active": true },
+      { "id": "sandisk", "nameAr": "سانديسك", "nameEn": "SanDisk", "categoryIds": [ "accessories", "pc_parts" ], "order": 88, "active": true },
+      { "id": "crucial", "nameAr": "كروشال", "nameEn": "Crucial", "categoryIds": [ "pc_parts" ], "order": 89, "active": true }
+    ]
+  },
   "featureFlags": {
     "rule": "Every featureFlags/{key} name used by the app, its Cloud Functions or the website. The value is the state when the document is missing. The admin switch (POST /api/admin/features/{key}) answers 'Unknown flag' for any other name, so add a new flag here, in lib/features/types.ts (website) and in the app's admin screen in the same change, and deploy the website before the app build.",
     "defaults": {
@@ -1855,7 +3267,8 @@
       "vehicle_auction_history": false,
       "voiceVideoCalls": false,
       "globalvin_reports": false,
-      "real_estate": false
+      "real_estate": false,
+      "electronics": false
     }
   },
 

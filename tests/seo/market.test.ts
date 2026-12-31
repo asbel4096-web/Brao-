@@ -79,6 +79,7 @@ test("sitemap xml: escaped, https, unique, dated", () => {
 test("sitemap names", () => {
   assert.deepEqual(m.parseSitemapName("vehicles-2.xml"), { group: "vehicles", page: 2 });
   assert.deepEqual(m.parseSitemapName("static.xml"), { group: "static", page: 1 });
+  assert.deepEqual(m.parseSitemapName("electronics.xml"), { group: "electronics", page: 1 });
   for (const n of ["vehicles.xml", "vehicles-0.xml", "static-1.xml", "x.xml", "vehicles-1", "../static.xml"]) assert.equal(m.parseSitemapName(n), null, n);
 });
 

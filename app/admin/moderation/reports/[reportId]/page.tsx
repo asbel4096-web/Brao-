@@ -20,6 +20,7 @@ import {
   Gavel,
   Clapperboard,
   MessagesSquare,
+  Smartphone,
 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -40,6 +41,7 @@ import {
   isContentType,
 } from "@/lib/moderation/content";
 import { reportedPropertyPath } from "@/lib/real-estate/core";
+import { isElectronicsReport, reportedPath } from "@/lib/electronics/staff";
 
 /**
  * صفحة تفاصيل بلاغ + الإجراءات.
@@ -160,6 +162,9 @@ export default function ReportDetailPage() {
     // The decision is taken on the page itself; the report id goes along so that it closes the report.
     targetLink = reportedPropertyPath(report as never, isPending ? report.id : null);
     targetLinkLabel = "فتح العقار أو بطاقة المعلن للمراجعة";
+  } else if (isElectronicsReport(report.targetType)) {
+    targetLink = reportedPath(report as never, isPending ? report.id : null);
+    targetLinkLabel = "فتح المنتج أو المتجر للمراجعة";
   }
 
   // 2026-11-21: الإعلانات/المنشورات/القصص تُدار من «إدارة المحتوى» (حذف قابل للاستعادة/إيقاف مع السبب)،
@@ -248,6 +253,8 @@ export default function ReportDetailPage() {
       ? Clapperboard
       : contentType === "real_estate"
       ? Building2
+      : isElectronicsReport(contentType)
+      ? Smartphone
       : UserIcon;
 
   return (

@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "outDir": ".electronics-unit-build",
+    "rootDir": "."
+  },
+  "include": [
+    "lib/chat-listing-path.ts",
+    "lib/real-estate/core.ts",
+    "lib/electronics/core.ts",
+    "lib/electronics/access.ts",
+    "lib/electronics/deals.ts",
+    "lib/electronics/form.ts",
+    "lib/electronics/qr.ts",
+    "lib/electronics/query.ts",
+    "lib/electronics/staff.ts",
+    "lib/electronics/stats.ts",
+    "lib/electronics/text.ts",
+    "tests/electronics/deals.test.ts",
+    "tests/electronics/electronics.test.ts",
+    "tests/electronics/pages.test.ts",
+    "tests/electronics/staff.test.ts"
+  ]
+}

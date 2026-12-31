@@ -65,6 +65,7 @@ export const FEATURE_FLAGS = {
   VOICE_VIDEO_CALLS: "voiceVideoCalls",
   GLOBALVIN_REPORTS: "globalvin_reports",
   REAL_ESTATE: "real_estate",
+  ELECTRONICS: "electronics",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -215,6 +216,11 @@ export const FLAG_METADATA: Record<
   real_estate: {
     label: "قسم العقارات",
     description: "بيع وإيجار العقارات في التطبيق والموقع",
+    defaultEnabled: false,
+  },
+  electronics: {
+    label: "قسم الإلكترونيات",
+    description: "بيع وشراء الإلكترونيات في التطبيق والموقع",
     defaultEnabled: false,
   },
 };

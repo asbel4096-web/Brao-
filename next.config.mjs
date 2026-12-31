@@ -3,11 +3,13 @@
  * Everything a guest cannot open according to lib/guest-access.ts is here; tests/seo checks it.
  */
 const NOINDEX_SECTIONS = [
-  "add-listing", "admin", "ads-manager", "alerts", "dealer-verification", "favorites", "friday-market", "login",
+  "add-listing", "admin", "ads-manager", "alerts", "chat", "dealer-verification", "electronics-plans", "electronics-promote", "favorites", "friday-market", "login",
   "messages", "moderation", "my-listings", "my-store", "notifications", "ownership-proof", "p", "part-requests",
   "parts-finder", "pricing", "profile", "promote-property", "real-estate", "settings", "tow-trucks", "vehicle-report",
   "verification", "verify-phone", "wallet",
 ];
+/** The same inside /electronics, whose other pages are public (lib/electronics/access.ts). */
+const NOINDEX_ELECTRONICS = ["add", "edit", "mine", "favorites", "my-store", "stats", "deals"];
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex" }];
 
 /** @type {import('next').NextConfig} */
@@ -95,6 +97,7 @@ const nextConfig = {
         ],
       },
       { source: `/:section(${NOINDEX_SECTIONS.join("|")})/:path*`, headers: NOINDEX },
+      { source: `/electronics/:section(${NOINDEX_ELECTRONICS.join("|")})/:path*`, headers: NOINDEX },
       { source: "/service-providers/edit", headers: NOINDEX },
       // روابط الآيفون (Universal Links): الملف بلا امتداد، وApple تطلبه JSON.
       {

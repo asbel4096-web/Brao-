@@ -30,6 +30,7 @@
     "test:seller-verification": "tsc -p tsconfig.sellerver-unit.json && node --test .sellerver-unit-build/tests/seller-verification/",
     "test:features": "tsc -p tsconfig.features-unit.json && node --test .features-unit-build/tests/features/",
     "test:real-estate": "tsc -p tsconfig.realestate-unit.json && node --test .realestate-unit-build/tests/real-estate/",
+    "test:electronics": "tsc -p tsconfig.electronics-unit.json && node --test .electronics-unit-build/tests/electronics/",
     "test:whatsapp": "tsc -p tsconfig.whatsapp-unit.json && node --test .whatsapp-unit-build/tests/whatsapp/",
     "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/",
     "test:seo": "tsc -p tsconfig.seo-unit.json && node --test .seo-unit-build/tests/seo/",

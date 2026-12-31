@@ -51,11 +51,12 @@ import type {
   ChatThread,
   UserProfile,
 } from "@/lib/types";
-import { chatListingPath } from "@/lib/real-estate/core";
+import { chatListingPath } from "@/lib/chat-listing-path";
 import { onlineShortLabel } from "@/lib/online";
 import { ChatTipsBanner } from "@/components/chat/chat-tips-banner";
 import { AudioRecorder } from "@/components/chat/audio-recorder";
 import { ChatMessageBubble } from "@/components/chat/chat-message-bubble";
+import { ChatOffer } from "@/components/electronics/offers";
 import { cn } from "@/lib/utils";
 
 const QUICK_REPLIES = ["السلام عليكم", "مرحبا", "هلا"];
@@ -615,6 +616,14 @@ export default function ChatRoomPage() {
   const otherUid = thread.participants.find((p) => p !== user.uid) || "";
   const other = thread.participantsInfo?.[otherUid];
   const groupedMessages = groupMessagesByDay(messages);
+  // عرض السعر على منتج إلكترونيات: تظهر حالته الآن تحت آخر رسالة عنه.
+  const lastOfferMessage = new Map(
+    messages.flatMap((m) =>
+      typeof m.electronicsOfferId === "string" && m.electronicsOfferId
+        ? [[m.electronicsOfferId, m.id] as const]
+        : []
+    )
+  );
   // phone قد لا يكون موجوداً في participantsInfo حسب نوع ChatThread.
   // نقرؤه بطريقة آمنة في حال أضافه كود إنشاء المحادثة في المستقبل.
   const otherPhone =
@@ -775,7 +784,7 @@ export default function ChatRoomPage() {
                     const mine = m.senderId === user.uid;
                     const prev = group.items[idx - 1];
                     const isFirstOfRun = !prev || prev.senderId !== m.senderId;
-                    return (
+                    const bubble = (
                       <ChatMessageBubble
                         key={m.id}
                         message={m}
@@ -790,6 +799,14 @@ export default function ChatRoomPage() {
                         onLongPress={setActionSheetMsg}
                         onToggleReaction={handleToggleReaction}
                       />
+                    );
+                    const offerId = m.electronicsOfferId;
+                    if (typeof offerId !== "string" || lastOfferMessage.get(offerId) !== m.id) return bubble;
+                    return (
+                      <div key={m.id}>
+                        {bubble}
+                        <ChatOffer id={offerId} chatId={params.chatId} uid={user.uid} />
+                      </div>
                     );
                   })}
                 </div>
