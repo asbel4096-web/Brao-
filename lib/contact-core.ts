@@ -88,3 +88,10 @@ export async function loadedOnly<T>(reads: Promise<T>[]): Promise<T[]> {
   if (failed?.status === "rejected" && !ok.length) throw failed.reason;
   return ok;
 }
+
+/** WhatsApp after an edit. `sent` is undefined when the form has no such field: the saved number stays, or follows the phone if they were the same. */
+export function editedWhatsapp(saved: Contact, phone: string, sent: string | undefined): string {
+  if (sent !== undefined) return sent;
+  const same = (a: string, b: string) => normalizeLibyanPhone(a) === normalizeLibyanPhone(b);
+  return saved.whatsapp && same(saved.whatsapp, saved.phone) && !same(phone, saved.phone) ? phone : saved.whatsapp;
+}

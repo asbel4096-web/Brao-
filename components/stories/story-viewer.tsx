@@ -71,7 +71,10 @@ export function StoryViewer({
   const pages = useMemo(() => buildStoryPages(stories), [stories]);
   const [index, setIndex] = useState(startIndex);
   const [progress, setProgress] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [held, setPaused] = useState(false);
+  // القصة تنتظر تحميل الرقم، وإلا انتقلت وفُتح الاتصال بصاحب القصة السابقة.
+  const [loadingContact, setLoadingContact] = useState(false);
+  const paused = held || loadingContact;
   const [deleting, setDeleting] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   // نسبة الصورة/الفيديو (height / width). > 1 يعني طولية، < 1 عرضية.
@@ -193,6 +196,8 @@ export function StoryViewer({
 
     void recordView();
   }, [currentStory, onViewedStory, user]);
+
+  useEffect(() => setLoadingContact(false), [currentStory?.id]);
 
   // تقدّم
   useEffect(() => {
@@ -686,7 +691,7 @@ export function StoryViewer({
         style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
       >
         <div className="mx-auto w-full max-w-md">
-          <StoryInfoCard story={currentStory} />
+          <StoryInfoCard story={currentStory} onBusy={setLoadingContact} />
         </div>
       </div>
     </div>
@@ -937,7 +942,7 @@ function RailFavoriteButton({
    بطاقة المعلومات السفلية الاحترافية (Glassmorphism بهوية براتشو)
    ============================================================ */
 
-function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
+function StoryInfoCard({ story, onBusy }: { story: StoryDisplayItem; onBusy: (busy: boolean) => void }) {
   const typeBadge = {
     car: { label: "سيارة", icon: <Tag size={11} />, bg: "bg-brand-700" },
     service: {
@@ -961,6 +966,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
         }
         city={payload.city}
         story={story}
+        onBusy={onBusy}
         listingHref={
           payload.listingId ? `/listings/${payload.listingId}` : undefined
         }
@@ -976,6 +982,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
         title={payload.serviceName}
         city={payload.city}
         story={story}
+        onBusy={onBusy}
       />
     );
   }
@@ -988,6 +995,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
       price={payload.discount}
       city={payload.city}
       story={story}
+      onBusy={onBusy}
     />
   );
 }
@@ -998,6 +1006,7 @@ function InfoCardShell({
   price,
   city,
   story,
+  onBusy,
   listingHref,
 }: {
   badge: { label: string; icon: React.ReactNode; bg: string };
@@ -1005,9 +1014,10 @@ function InfoCardShell({
   price?: string;
   city?: string;
   story: StoryDisplayItem;
+  onBusy: (busy: boolean) => void;
   listingHref?: string;
 }) {
-  const contact = { kind: "story", id: story.id, numbers: story.numbers, path: usePathname() || "/" } as const;
+  const contact = { kind: "story", id: story.id, numbers: story.numbers, path: usePathname() || "/", onBusy } as const;
 
   return (
     <div

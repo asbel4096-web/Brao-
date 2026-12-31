@@ -9,11 +9,11 @@ import { tapResult, type Contact, type ContactKind, type PublicNumbers } from "@
 export type ContactChannel = "phone" | "whatsapp";
 export type ContactTarget = { kind: ContactKind; id: string; numbers: PublicNumbers };
 
-/** Reads the number after a tap, then opens the phone or WhatsApp. Does nothing if the person left the page meanwhile. */
+/** Reads the number after a tap, then opens the phone or WhatsApp. Does nothing if `place` (the page address) changed meanwhile. */
 export function useOpenContact() {
   const toast = useToast();
-  return useCallback(async ({ kind, id, numbers }: ContactTarget, channel: ContactChannel, onOpen?: () => void) => {
-    const result = await tapResult(() => loadContact(kind, id, numbers), kind, channel, () => window.location.pathname);
+  return useCallback(async ({ kind, id, numbers }: ContactTarget, channel: ContactChannel, onOpen?: () => void, place = () => window.location.pathname) => {
+    const result = await tapResult(() => loadContact(kind, id, numbers), kind, channel, place);
     if (!result) return;
     if ("notice" in result) {
       if (result.notice === "failed") toast.error("تعذّر تحميل الرقم. تحقّق من اتصالك ثم حاول مجدداً.");
