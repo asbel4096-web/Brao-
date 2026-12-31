@@ -140,3 +140,14 @@ html.dark :where(.text-slate-500) { color: #94a3b8; }
 html.dark :where(.border-slate-200) { border-color: #1e293b; }
 html.dark :where(.border-slate-100) { border-color: #172033; }
 html.dark :where(.divide-slate-200) > * + * { border-color: #1e293b; }
+
+/* شريط ثابت أسفل الشاشة يبقى زره فوق شريط التنقل على الهاتف.
+   72px = الشريط 56 + هامشه 8 + بروز زر الإضافة، مع هامش الزر نفسه. */
+.above-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 767px) {
+  .above-bottom-nav {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    transition: padding-bottom 0.25s ease;
+  }
+  html[data-bottom-nav="hidden"] .above-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+}
