@@ -21,9 +21,15 @@
     "lib/real-estate/query.ts",
     "lib/real-estate/map.ts",
     "lib/real-estate/form.ts",
+    "lib/real-estate/calendar.ts",
+    "lib/real-estate/zone.ts",
+    "lib/real-estate/requests.ts",
+    "lib/real-estate/projects.ts",
+    "lib/real-estate/packages.ts",
     "lib/moderation/report-owner.ts",
     "tests/real-estate/real-estate.test.ts",
     "tests/real-estate/web.test.ts",
+    "tests/real-estate/v2.test.ts",
     "tests/real-estate/report-owner.test.ts"
   ]
 }

@@ -15,6 +15,7 @@ const PUBLIC_SECTIONS = [
 const PRIVATE_SECTIONS = [
   "/service-providers/edit", "/friday-market/create-post", "/real-estate/mine", "/real-estate/card",
   "/real-estate/business", "/real-estate/edit", "/real-estate/favorites",
+  "/real-estate/requests", "/real-estate/package", "/real-estate/projects/new", "/real-estate/projects/edit",
   "/electronics/mine", "/electronics/my-store", "/electronics/edit", "/electronics/favorites", "/electronics/stats", "/electronics/deals",
 ];
 /** معاملات مغلقة القيم أو أرقام فلاتر. نص البحث (q) ورمز الإحالة (ref) ليسا منها. */

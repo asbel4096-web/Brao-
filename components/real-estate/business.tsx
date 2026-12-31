@@ -2,6 +2,7 @@
 
 /** Proof of business: an office or a company sends its commercial registry once; staff accept it before anything is published. */
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Ban, CheckCircle2, Clock, FileCheck2, FileUp, FileX, ImagePlus, Loader2, Lock, X, XCircle, type LucideIcon } from "lucide-react";
 import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-frame";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,6 +65,7 @@ export function BusinessNotice({ type, proof }: { type: unknown; proof: ReturnTy
 }
 
 export function BusinessPage() {
+  const asked = useSearchParams().get("type") ?? ""; // the projects page asks for a company
   const { user } = useAuth();
   const proof = useMyBusiness();
   const b = proof.value;
@@ -74,7 +76,7 @@ export function BusinessPage() {
         : proof.loading || !user ? <Loading /> : (
           <div className="mx-auto max-w-2xl space-y-5">
             <div className="card p-4"><State proof={b} /></div>
-            {canSend(b) ? <BusinessForm key={b?.revision} before={b} /> : <div className="card px-4"><BusinessRows proof={b!} /></div>}
+            {canSend(b) ? <BusinessForm key={b?.revision} before={b} type={BUSINESS_TYPES.includes(asked) ? asked : undefined} /> : <div className="card px-4"><BusinessRows proof={b!} /></div>}
           </div>
         )}
     </>

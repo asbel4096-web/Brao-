@@ -4,15 +4,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import Link from "next/link";
-import { LocateFixed, X } from "lucide-react";
+import { Check, CircleDashed, LocateFixed, X } from "lucide-react";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { useToast } from "@/contexts/ToastContext";
 import { fetchCell } from "@/lib/real-estate/client";
 import { isPropertyVisible, propertyPath, type Property } from "@/lib/real-estate/core";
 import { geohashCells, groupForMap } from "@/lib/real-estate/map";
 import { matches, type PropertyQuery } from "@/lib/real-estate/query";
+import { circleZone, drawnZone, zoneBounds, type Zone, type ZonePoint } from "@/lib/real-estate/zone";
 import { formatNumber, formatPrice } from "@/lib/utils";
 import { placeOf } from "./property-card";
+import { Chip } from "./ui";
 
 type L = typeof Leaflet;
 const TRIPOLI: [number, number] = [32.8872, 13.1913];
@@ -77,16 +79,29 @@ export function shortPrice(v: number): string {
 }
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** The listings of one query. Reads only the area on screen, and an area once. */
-export function BrowseMap({ query }: { query: PropertyQuery }) {
+const ZONE_RADII = [1, 2, 3, 5, 10, 15, 20, 30, 50];
+const ZONE_STYLE = { color: "#ea580c", weight: 2.5, fillColor: "#f97316", fillOpacity: 0.14, interactive: false };
+const boundsOf = (z: Zone): [[number, number], [number, number]] => {
+  const b = zoneBounds(z);
+  return [[b.south, b.west], [b.north, b.east]];
+};
+
+/** The listings of one query. Reads only the area on screen, and an area once. `onZone` gets the part of the map to search in. */
+export function BrowseMap({ query, onZone }: { query: PropertyQuery; onZone: (z: Zone | null) => void }) {
   const toast = useToast();
   const cells = useRef(new Map<string, { items: Property[]; complete: boolean }>());
   const pending = useRef(new Set<string>());
-  const live = useRef<{ L: L; map: Leaflet.Map; pins: Leaflet.LayerGroup } | null>(null);
+  const live = useRef<{ L: L; map: Leaflet.Map; pins: Leaflet.LayerGroup; shape: Leaflet.LayerGroup } | null>(null);
   const alive = useRef(true);
   const [, redraw] = useState(0);
   const [state, setState] = useState({ loading: true, failed: false, cut: false });
   const [selected, setSelected] = useState<Property[] | null>(null);
+  const [ready, setReady] = useState(false);
+  const [editing, setEditing] = useState<"circle" | "draw" | null>(null);
+  const [radius, setRadius] = useState(3); // index in ZONE_RADII
+  const [drawn, setDrawn] = useState<Zone | null>(null);
+  const line = useRef<ZonePoint[] | null>(null);
+  const zone = query.zone;
 
   const known = (cell: string) => {
     for (let n = 1; n < cell.length; n++) if (cells.current.get(cell.slice(0, n))?.complete) return true;
@@ -117,10 +132,12 @@ export function BrowseMap({ query }: { query: PropertyQuery }) {
   }, [report]);
 
   const box = useLeaflet((L, map) => {
-    live.current = { L, map, pins: L.layerGroup().addTo(map) };
+    live.current = { L, map, pins: L.layerGroup().addTo(map), shape: L.layerGroup().addTo(map) };
     map.on("moveend", load);
     map.on("click", () => setSelected(null));
+    if (query.zone) map.fitBounds(boundsOf(query.zone));
     load();
+    setReady(true);
   }, { center: TRIPOLI, zoom: 11 });
 
   useEffect(() => {
@@ -131,6 +148,61 @@ export function BrowseMap({ query }: { query: PropertyQuery }) {
     };
   }, []);
   useEffect(() => setSelected(null), [query]);
+
+  // The zone of the query, or the one being chosen: a circle stays in the middle while the map moves under it.
+  useEffect(() => {
+    const c = live.current;
+    if (!c || !ready) return;
+    const draw = () => {
+      const at = c.map.getCenter();
+      const z = editing === "circle" ? circleZone(at.lat, at.lng, ZONE_RADII[radius]) : editing === "draw" ? drawn : zone;
+      c.shape.clearLayers();
+      if (z?.km) c.L.circle([z.points[0].lat, z.points[0].lng], { ...ZONE_STYLE, radius: z.km * 1000 }).addTo(c.shape);
+      else if (z) c.L.polygon(z.points.map((p): [number, number] => [p.lat, p.lng]), ZONE_STYLE).addTo(c.shape);
+    };
+    draw();
+    if (editing !== "circle") return;
+    c.map.on("move", draw);
+    return () => void c.map.off("move", draw);
+  }, [ready, editing, radius, drawn, zone]);
+  const fitCircle = (km: number, at?: ZonePoint) => {
+    const map = live.current?.map, c = at ?? map?.getCenter();
+    if (map && c) map.fitBounds(boundsOf(circleZone(c.lat, c.lng, km)));
+  };
+  const startZone = () => {
+    const index = zone?.km ? Math.max(0, ZONE_RADII.findIndex((km) => km >= zone.km!)) : radius;
+    setSelected(null);
+    setDrawn(zone?.km === null ? zone : null);
+    setRadius(index);
+    setEditing(zone?.km === null ? "draw" : "circle");
+    if (zone?.km !== null) fitCircle(ZONE_RADII[index], zone?.points[0]);
+  };
+  const useZone = () => {
+    const at = live.current?.map.getCenter();
+    if (editing === "circle" && at) onZone(circleZone(at.lat, at.lng, ZONE_RADII[radius]));
+    else if (drawn) onZone(drawn);
+    setEditing(null);
+  };
+  /* A finger or the mouse draws on a sheet over the map, so the map stays still under it. */
+  const pointOf = (e: React.PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const p = live.current!.map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]);
+    return { lat: p.lat, lng: p.lng };
+  };
+  const drawLine = () => {
+    const c = live.current;
+    if (!c || !line.current) return;
+    c.shape.clearLayers();
+    c.L.polyline(line.current.map((p): [number, number] => [p.lat, p.lng]), { color: ZONE_STYLE.color, weight: 3, interactive: false }).addTo(c.shape);
+  };
+  const endLine = () => {
+    if (!line.current) return;
+    const z = drawnZone(line.current);
+    line.current = null;
+    if (!z) toast.info("المنطقة صغيرة جداً. ارسم حول مكان أوسع.");
+    setDrawn(z && { ...z }); // a new object, so the shape replaces the line even when it is the same
+    if (!z) live.current?.shape.clearLayers();
+  };
 
   // Drawn after every change of the area, the listings or the filters.
   useEffect(() => {
@@ -176,7 +248,56 @@ export function BrowseMap({ query }: { query: PropertyQuery }) {
         className="absolute right-3 top-3 z-[1000] grid h-11 w-11 place-items-center rounded-full bg-white text-brand-700 shadow-lg">
         <LocateFixed size={20} />
       </button>
-      {selected && (
+      {editing === null ? (
+        <div className="absolute left-3 top-3 z-[1000] flex flex-col items-end gap-2">
+          <button type="button" onClick={startZone} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-700 shadow-lg">
+            <CircleDashed size={18} /> حدّد منطقة
+          </button>
+          {zone && (
+            <button type="button" onClick={() => onZone(null)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-rose-600 shadow-lg">
+              <X size={15} /> إلغاء المنطقة
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {editing === "draw" && (
+            <div aria-hidden="true" className="absolute inset-0 z-[900] cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                line.current = [pointOf(e)];
+              }}
+              onPointerMove={(e) => {
+                if (!line.current) return;
+                line.current.push(pointOf(e));
+                drawLine();
+              }}
+              onPointerUp={endLine} onPointerCancel={endLine} />
+          )}
+          <div className="absolute inset-x-3 bottom-3 z-[1000] mx-auto max-w-lg space-y-3 rounded-3xl bg-white p-4 shadow-2xl dark:bg-slate-900">
+            <div className="flex flex-wrap gap-2">
+              <Chip selected={editing === "circle"} onClick={() => (setEditing("circle"), fitCircle(ZONE_RADII[radius]))}>دائرة</Chip>
+              <Chip selected={editing === "draw"} onClick={() => setEditing("draw")}>ارسم على الخريطة</Chip>
+            </div>
+            <p role="status" className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              {editing === "circle" ? "حرّك الخريطة لتضع الدائرة في المكان الذي تريده."
+                : drawn ? "المنطقة جاهزة. ارسم مرة أخرى لتغييرها." : "ارسم خطاً حول المنطقة التي تريدها. لتحريك الخريطة ارجع إلى «دائرة»."}
+            </p>
+            {editing === "circle" && (
+              <label className="flex items-center gap-3 text-sm font-black text-slate-900 dark:text-white">
+                <input type="range" min={0} max={ZONE_RADII.length - 1} value={radius} aria-label="نصف قطر الدائرة" aria-valuetext={`${ZONE_RADII[radius]} كم`}
+                  className="flex-1 accent-action-500" onChange={(e) => (setRadius(Number(e.target.value)), fitCircle(ZONE_RADII[Number(e.target.value)]))} />
+                <span className="w-14 text-left">{ZONE_RADII[radius]} كم</span>
+              </label>
+            )}
+            <div className="flex gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>إلغاء</button>
+              <button type="button" className="btn-action flex-1" disabled={editing === "draw" && !drawn} onClick={useZone}><Check size={17} /> ابحث في هذه المنطقة</button>
+            </div>
+          </div>
+        </>
+      )}
+      {selected && !editing && (
         <div className="absolute inset-x-3 bottom-3 z-[1000] mx-auto max-w-lg rounded-3xl bg-white p-3 shadow-2xl dark:bg-slate-900">
           <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق"
             className="absolute -top-3 left-3 grid h-8 w-8 place-items-center rounded-full bg-slate-900 text-white">

@@ -183,7 +183,8 @@ const filled = () => {
 test("a filled form has no problems in any step and sends the contract's draft", () => {
   const s = filled();
   for (let i = 0; i < f.FORM_STEPS; i++) assert.deepEqual(f.stepErrors(s, i), {}, `step ${i}`);
-  assert.deepEqual(f.formPayload(s), { ...c.validDraft, countryCode: "LY", images: ["https://e.com/1.jpg"] });
+  const unset = Object.fromEntries(c.keptWhenAbsent.map((k: string) => [k, null]));
+  assert.deepEqual(f.formPayload(s), { ...unset, ...c.validDraft, countryCode: "LY", images: ["https://e.com/1.jpg"] });
 });
 test("each problem belongs to one step", () => {
   const s = f.emptyForm("id-12345678", "LY");

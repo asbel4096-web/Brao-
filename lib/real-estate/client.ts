@@ -27,33 +27,40 @@ export const PAGE_SIZE = 20;
 const listings = () => collection(db, "real_estate_listings");
 const parse = (d: { id: string; data(): unknown }) => parseProperty(d.id, d.data() as Record<string, unknown>);
 /** The rules refuse what is hidden or does not exist; to the reader both mean "not there". */
-const refused = (e: unknown) => (e as { code?: string })?.code === "permission-denied";
+export const refused = (e: unknown) => (e as { code?: string })?.code === "permission-denied";
 
 /* ------------------------------ lists ------------------------------ */
 export type Cursor = QueryDocumentSnapshot | null;
-export interface PropertyPage {
-  items: Property[];
+export interface Page<T> {
+  items: T[];
   cursor: Cursor;
   hasMore: boolean;
 }
+export type PropertyPage = Page<Property>;
+type Read<T> = (d: { id: string; data(): unknown }) => T;
 
-async function page(constraints: QueryConstraint[], cursor: Cursor): Promise<PropertyPage> {
-  const snap = await getDocs(query(listings(), ...constraints, ...(cursor ? [startAfter(cursor)] : []), limit(PAGE_SIZE)));
-  return { items: snap.docs.map(parse), cursor: snap.docs[snap.docs.length - 1] ?? null, hasMore: snap.size === PAGE_SIZE };
+export async function pageOf<T>(name: string, read: Read<T>, constraints: QueryConstraint[], cursor: Cursor): Promise<Page<T>> {
+  const snap = await getDocs(query(collection(db, name), ...constraints, ...(cursor ? [startAfter(cursor)] : []), limit(PAGE_SIZE)));
+  return { items: snap.docs.map(read), cursor: snap.docs[snap.docs.length - 1] ?? null, hasMore: snap.size === PAGE_SIZE };
 }
+
+const page = (constraints: QueryConstraint[], cursor: Cursor) => pageOf("real_estate_listings", parse, constraints, cursor);
 
 export function fetchPage(q: PropertyQuery, cursor: Cursor): Promise<PropertyPage> {
   const c: QueryConstraint[] = Object.entries(equalityFilters(q, COUNTRY)).map(([k, v]) => where(k, "==", v));
   const [min, max] = serverPrice(q);
   if (min !== null) c.push(where("price", ">=", min));
   if (max !== null) c.push(where("price", "<=", max));
-  c.push(q.sort === "cheapest" ? orderBy("price", "asc") : orderBy("publishedAt", "desc"));
+  c.push(q.sort === "newest" ? orderBy("publishedAt", "desc") : orderBy(q.sort === "cheapest" ? "price" : "pricePerMeter", "asc"));
   return page(c, cursor);
 }
 
 export const fetchMine = (uid: string, cursor: Cursor) => page([where("ownerId", "==", uid), orderBy("createdAt", "desc")], cursor);
 export const fetchByAdvertiser = (uid: string, cursor: Cursor) =>
   page([where("ownerId", "==", uid), where("status", "==", "approved"), orderBy("publishedAt", "desc")], cursor);
+/** The published units of a project. */
+export const fetchUnits = (projectId: string, cursor: Cursor) =>
+  page([where("projectId", "==", projectId), where("status", "==", "approved"), orderBy("publishedAt", "desc")], cursor);
 /** For reviewers: oldest first. */
 export const fetchByStatus = (status: string, cursor: Cursor) =>
   page([where("status", "==", status), orderBy("createdAt", "asc")], cursor);
@@ -155,13 +162,14 @@ export async function openPropertyChat(me: Person, other: Person, p: Property): 
   return id;
 }
 
-/** About a listing, or without one about the advertiser's card. */
-export function sendReport(uid: string, r: { targetUserId: string; propertyId?: string; reason: string; description: string }) {
+/** About a listing or a project, or without one about the advertiser's card. */
+export function sendReport(uid: string, r: { targetUserId: string; propertyId?: string; projectId?: string; reason: string; description: string }) {
   return addDoc(collection(db, "reports"), {
     targetType: REPORT_TARGET,
     listingId: "",
     targetUserId: r.targetUserId,
     ...(r.propertyId ? { propertyId: r.propertyId } : {}),
+    ...(r.projectId ? { projectId: r.projectId } : {}),
     reason: r.reason,
     description: r.description.trim().slice(0, 2000),
     reporterId: uid,
@@ -182,7 +190,7 @@ export class PropertyCallError extends Error {
 const OWN_TEXT = [
   "invalid-argument", "not-found", "permission-denied", "failed-precondition", "resource-exhausted", "already-exists", "aborted", "unauthenticated",
 ];
-async function call<T = Record<string, unknown>>(name: string, data: Record<string, unknown>): Promise<T> {
+export async function call<T = Record<string, unknown>>(name: string, data: Record<string, unknown>): Promise<T> {
   try {
     return (await httpsCallable<unknown, T>(getFunctions(auth.app, "us-central1"), name)(data)).data;
   } catch (e) {
@@ -195,6 +203,8 @@ async function call<T = Record<string, unknown>>(name: string, data: Record<stri
 }
 
 export const ownerAction = (listingId: string, action: string) => call("realEstateOwnerAction", { listingId, action });
+/** Marks days of an own daily rental as booked, or frees them. */
+export const setBookedDays = (listingId: string, days: { book: string[]; free: string[] }) => call("setRealEstateBookedDays", { listingId, ...days });
 
 /** A reviewer's decision about the listing as they read it. */
 export const reviewListing = (

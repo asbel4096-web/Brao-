@@ -10,6 +10,8 @@ import { errorMessage, ownerAction, PropertyCallError } from "@/lib/real-estate/
 import { BUSINESS_ERROR, BUSINESS_PATH, isFeatured, isPropertyVisible, LIFETIME_DAYS, ownerActionsNow, promotePath, propertyStatusNow, type Property } from "@/lib/real-estate/core";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { cn } from "@/lib/utils";
+import { CalendarButton } from "./calendar";
+import { FeatureFromPackage } from "./package-use";
 
 export const formatDay = (ms: number) => {
   const d = new Date(ms);
@@ -57,7 +59,7 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon; done: string }>
   renew: { label: "تجديد", icon: RefreshCw, done: `جُدّد الإعلان ${LIFETIME_DAYS} يوماً` },
   delete: { label: "حذف", icon: Trash2, done: "حُذف الإعلان" },
 };
-const button =
+export const ownerButton =
   "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 transition hover:border-brand-300 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200";
 
 /** What the owner can do now. `onChanged` reads the listing again; awaited, so the bar stays busy until then. */
@@ -94,15 +96,17 @@ export function OwnerBar({ property: p, onChanged }: { property: Property; onCha
   return (
     <div className="flex flex-wrap gap-2">
       {can.includes("edit") && (
-        <Link href={`/real-estate/edit/${encodeURIComponent(p.id)}`} className={button}><Pencil size={15} /> تعديل</Link>
+        <Link href={`/real-estate/edit/${encodeURIComponent(p.id)}`} className={ownerButton}><Pencil size={15} /> تعديل</Link>
       )}
       {Object.entries(ACTIONS).filter(([a]) => can.includes(a)).map(([a, { label, icon: Icon }]) => (
-        <button key={a} type="button" disabled={busy} onClick={() => run(a)} className={cn(button, a === "delete" && "text-rose-600 dark:text-rose-400")}>
+        <button key={a} type="button" disabled={busy} onClick={() => run(a)} className={cn(ownerButton, a === "delete" && "text-rose-600 dark:text-rose-400")}>
           <Icon size={15} /> {label}
         </button>
       ))}
+      {p.daily && can.includes("edit") && <CalendarButton property={p} className={ownerButton} onSaved={onChanged} />}
+      {isPropertyVisible(p.status, p.expiresAt, now) && <FeatureFromPackage property={p} className={ownerButton} onDone={onChanged} />}
       {walletOn && isPropertyVisible(p.status, p.expiresAt, now) && (
-        <Link href={promotePath(p.id)} className={cn(button, "border-action-300 bg-action-50 text-action-700 dark:border-action-700 dark:bg-action-700/20 dark:text-action-200")}>
+        <Link href={promotePath(p.id)} className={cn(ownerButton, "border-action-300 bg-action-50 text-action-700 dark:border-action-700 dark:bg-action-700/20 dark:text-action-200")}>
           <Star size={15} /> {isFeatured(p, now) ? "تمديد التمييز" : "ميّز إعلانك"}
         </Link>
       )}

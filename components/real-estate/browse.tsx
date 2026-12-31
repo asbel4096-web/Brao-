@@ -3,19 +3,27 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, Building2, List, Map as MapIcon, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowUpDown, Building2, ChevronLeft, ClipboardList, List, Map as MapIcon, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useFeed, type Favorites } from "@/hooks/real-estate/use-real-estate";
 import { fetchFeatured, fetchPage } from "@/lib/real-estate/client";
 import { isPropertyVisible, PROPERTY_TYPES, PURPOSES, RENT_PERIODS, type Property } from "@/lib/real-estate/core";
-import { changeQuery, listPath, mapPath, matches, parseQuery, SORTS, type PropertyQuery } from "@/lib/real-estate/query";
+import { changeQuery, listPath, mapPath, matches, parseQuery, SORTS, sortsOf, type PropertyQuery } from "@/lib/real-estate/query";
+import { PROJECTS_PATH } from "@/lib/real-estate/projects";
+import { REQUESTS_PATH } from "@/lib/real-estate/requests";
+import { zoneText } from "@/lib/real-estate/zone";
 import { FilterChips, filterCount, FiltersSheet } from "./filters";
 import { PropertyCard } from "./property-card";
+import { FeaturedOffices } from "./package-use";
 import { BrowseMap } from "./property-map";
 import { Chips, FeedGrid, Message, SectionHead, TYPE_ICONS } from "./ui";
 
 const ALL = parseQuery({});
-const Empty = () => <Message icon={Building2} text="لا توجد عقارات منشورة هنا حالياً" />;
+/** Offers to ask for what was not found, starting with the same choices. */
+const Empty = ({ query }: { query: PropertyQuery }) => (
+  <Message icon={Building2} text="لا توجد عقارات منشورة هنا حالياً"
+    action={<Link href={`${REQUESTS_PATH}/new${listPath(query).replace(/^[^?]*/, "")}`} className="btn-action">اطلب عقاراً</Link>} />
+);
 const tool =
   "inline-flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold text-brand-700 transition hover:border-brand-300 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300";
 
@@ -47,6 +55,19 @@ function Featured({ query, favorites }: { query: PropertyQuery; favorites: Favor
         ))}
       </div>
     </section>
+  );
+}
+
+function Entry({ href, icon: Icon, title, text }: { href: string; icon: LucideIcon; title: string; text: string }) {
+  return (
+    <Link href={href} className="card flex items-center gap-3 p-4 transition hover:border-brand-300">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"><Icon size={23} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-black text-slate-950 dark:text-white">{title}</span>
+        <span className="block text-xs leading-5 text-slate-500 dark:text-slate-400">{text}</span>
+      </span>
+      <ChevronLeft size={18} className="text-slate-400" />
+    </Link>
   );
 }
 
@@ -94,13 +115,18 @@ export function RealEstateHome() {
             })}
           </div>
         </section>
+        <section className="grid gap-3 sm:grid-cols-2">
+          <Entry href={PROJECTS_PATH} icon={Building2} title="المشاريع السكنية" text="مشاريع جديدة من الشركات العقارية" />
+          <Entry href={REQUESTS_PATH} icon={ClipboardList} title="اطلب عقاراً" text="اكتب ما تبحث عنه، وترد عليك المكاتب والشركات الموثقة" />
+        </section>
         <Featured query={ALL} favorites={favorites} />
+        <FeaturedOffices />
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-black text-slate-950 dark:text-white">أحدث العقارات</h2>
             <Link href={listPath(ALL)} className="text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">عرض الكل</Link>
           </div>
-          <FeedGrid feed={feed} favorites={favorites} empty={<Empty />} />
+          <FeedGrid feed={feed} favorites={favorites} empty={<Empty query={ALL} />} />
         </section>
       </div>
       <FiltersSheet open={searching} query={ALL} onClose={() => setSearching(false)} onApply={(q) => router.push(listPath(q))} />
@@ -134,7 +160,7 @@ function Tools({ query, setQuery, map }: { query: PropertyQuery; setQuery: (q: P
           <label className={tool}>
             <ArrowUpDown size={16} aria-hidden="true" />
             <select aria-label="الترتيب" value={query.sort} onChange={(e) => pick("sort")(e.target.value)} className="bg-transparent outline-none dark:bg-slate-900">
-              {Object.entries(SORTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              {sortsOf(query).map((s) => <option key={s} value={s}>{SORTS[s]}</option>)}
             </select>
           </label>
         )}
@@ -157,7 +183,7 @@ export function PropertyList() {
       <Tools query={query} setQuery={setQuery} />
       <div className="space-y-8">
         <Featured query={query} favorites={favorites} />
-        <FeedGrid feed={feed} favorites={favorites} empty={<Empty />} />
+        <FeedGrid feed={feed} favorites={favorites} empty={<Empty query={query} />} />
       </div>
     </>
   );
@@ -169,7 +195,7 @@ export function PropertyMapView() {
     <>
       <SectionHead title="خريطة العقارات" />
       <Tools query={query} setQuery={setQuery} map />
-      <BrowseMap query={query} />
+      <BrowseMap query={query} onZone={(z) => setQuery(changeQuery(query, { zone: z && zoneText(z) }))} />
     </>
   );
 }

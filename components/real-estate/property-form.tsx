@@ -16,7 +16,8 @@ import {
   COUNTRY, errorMessage, prepareVideo, PropertyCallError, readExactPoint, readProperty, submitProperty, type SendProgress,
 } from "@/lib/real-estate/client";
 import {
-  ADVERTISER_TYPES, AMENITIES, BUSINESS_ERROR, businessBlocks, LIFETIME_DAYS, LIMITS, ownerActionsNow, parseLocation, PROPERTY_TYPES, propertyPath, PURPOSES, RENT_PERIODS,
+  ADVERTISER_TYPES, AMENITIES, BUSINESS_ERROR, businessBlocks, FIELDS_BY_TYPE, INFRASTRUCTURE, INFRASTRUCTURE_AMENITIES, isDailyRent, LEGAL_STATUSES,
+  LIFETIME_DAYS, LIMITS, ownerActionsNow, parseLocation, PROPERTY_TYPES, propertyPath, PURPOSES, RENT_PERIODS,
 } from "@/lib/real-estate/core";
 import {
   changedFields, cleanPhone, emptyForm, errorText, FORM_STEPS, formOf, parseNumber, requiresField, setField, stepErrors, stepOf, takesField,
@@ -280,10 +281,25 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
       {problem(field)}
     </label>
   );
-  const byType = (field: "rooms" | "bathrooms" | "floor", label: string, hint?: string) =>
+  const byType = (field: keyof typeof FIELDS_BY_TYPE, label: string, hint?: string) =>
     takesField(f.propertyType, field) && number(field, requiresField(f.propertyType, field) ? label : `${label} (اختياري)`, hint);
 
-  const amenities = (f.amenities as string[] | undefined) ?? [];
+  const several = (field: "amenities" | "infrastructure", options: Record<string, string>, id: string) => {
+    const now = (f[field] as string[] | undefined) ?? [];
+    return (
+      <Chip key={id} selected={now.includes(id)} onClick={() => set(field, Object.keys(options).filter((a) => (a === id) !== now.includes(a)))}>
+        {options[id]}
+      </Chip>
+    );
+  };
+  const flag = (field: string, label: string) => <Chip selected={f[field] === true} onClick={() => set(field, f[field] !== true)}>{label}</Chip>;
+  const chips = (label: string, body: ReactNode) => (
+    <fieldset>
+      <legend className="label">{label}</legend>
+      <div className="flex flex-wrap gap-2">{body}</div>
+    </fieldset>
+  );
+  const daily = isDailyRent(f.purpose, f.rentPeriod);
   // Kept while the point is the same: the map moves back to a new object.
   const point = useMemo(() => parseLocation(f.location), [f.location]);
   const pins = useMemo(() => (point ? [{ id: "p", ...point, label: "موقع العقار" }] : []), [point]);
@@ -324,18 +340,34 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
           {byType("rooms", "عدد الغرف")}
           {byType("bathrooms", "عدد الحمامات")}
           {byType("floor", "الطابق", "0 للأرضي، وسالب لما تحته")}
+          {daily && number("maxGuests", "السعة (أشخاص) (اختياري)")}
+          {daily && number("deposit", `مبلغ التأمين (${CURRENCY}) (اختياري)`)}
+          {byType("parkingCapacity", "سعة الجراج (سيارات)")}
         </div>
-        <fieldset>
-          <legend className="label">المميزات</legend>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(AMENITIES).map(([id, label]) => (
-              <Chip key={id} selected={amenities.includes(id)}
-                onClick={() => set("amenities", Object.keys(AMENITIES).filter((a) => (a === id) !== amenities.includes(a)))}>
-                {label}
-              </Chip>
-            ))}
+        {daily && <p className="text-xs text-slate-500 dark:text-slate-400">حدّد الأيام المحجوزة بعد الإرسال من «تعديل التقويم» في «إعلاناتي العقارية».</p>}
+        {chips("المميزات", Object.keys(AMENITIES).filter((a) => a !== "parking" && !INFRASTRUCTURE_AMENITIES.includes(a)).map((a) => several("amenities", AMENITIES, a)))}
+        {chips("الكهرباء والمياه والتكييف والإنترنت", (
+          <>
+            {INFRASTRUCTURE_AMENITIES.map((a) => several("amenities", AMENITIES, a))}
+            {Object.keys(INFRASTRUCTURE).map((i) => several("infrastructure", INFRASTRUCTURE, i))}
+          </>
+        ))}
+        {chips("المواقف والمداخل", (
+          <>
+            {several("amenities", AMENITIES, "parking")}
+            {takesField(f.propertyType, "parkingCovered") && flag("parkingCovered", "موقف مغطى")}
+            {flag("truckEntrance", "مدخل سيارات كبيرة وشاحنات")}
+          </>
+        ))}
+        {chips("أوراق العقار (اختياري)", Object.entries(LEGAL_STATUSES).map(([id, label]) => (
+          <Chip key={id} selected={f.legalStatus === id} onClick={() => set("legalStatus", f.legalStatus === id ? null : id)}>{label}</Chip>
+        )))}
+        {!!f.legalStatus && (
+          <div>
+            {chips("هل الأوراق جاهزة للنقل؟", flag("papersReady", "أوراق جاهزة"))}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">يظهر للناس أن هذا حسب إفادتك. اختر ما تستطيع إثباته فقط.</p>
           </div>
-        </fieldset>
+        )}
       </>
     ),
     () => (

@@ -130,12 +130,25 @@ export function CardsSkeleton() {
   );
 }
 
-/** A feed as a grid that reads on while the reader scrolls. */
+/** Listings, as cards unless `card` draws them. */
 export function FeedGrid({ feed, favorites, empty, card }: {
   feed: Feed;
   favorites?: Favorites;
   empty: ReactNode;
   card?: (p: Property) => ReactNode;
+}) {
+  return (
+    <ListGrid feed={feed} empty={empty} failedText="تعذّر تحميل العقارات. تحقّق من اتصالك."
+      card={(p, i) => card?.(p) ?? <PropertyCard key={p.id} property={p} favorites={favorites} priority={i < 2} />} />
+  );
+}
+
+/** A feed as a grid that reads on while the reader scrolls. */
+export function ListGrid<T>({ feed, empty, card, failedText }: {
+  feed: Feed<T>;
+  empty: ReactNode;
+  card: (x: T, i: number) => ReactNode;
+  failedText: string;
 }) {
   const end = useRef<HTMLDivElement | null>(null);
   const { hasMore, loading, failed, paused, loadMore, items } = feed;
@@ -150,13 +163,13 @@ export function FeedGrid({ feed, favorites, empty, card }: {
   if (!items.length) {
     if (loading) return <CardsSkeleton />;
     if (failed)
-      return <Message icon={Building2} text="تعذّر تحميل العقارات. تحقّق من اتصالك." action={<Retry onClick={feed.refresh} />} />;
+      return <Message icon={Building2} text={failedText} action={<Retry onClick={feed.refresh} />} />;
     if (!paused) return <>{empty}</>;
   }
   return (
     <>
       <div className={GRID}>
-        {items.map((p, i) => card?.(p) ?? <PropertyCard key={p.id} property={p} favorites={favorites} priority={i < 2} />)}
+        {items.map(card)}
       </div>
       <div ref={end} className="flex min-h-16 flex-col items-center justify-center gap-3 py-6 text-center text-sm font-bold text-slate-500 dark:text-slate-400">
         {loading ? <Loader2 className="animate-spin" size={22} aria-label="جارٍ التحميل" />

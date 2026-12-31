@@ -11,7 +11,7 @@ export const PROPERTY_TYPES: Record<string, string> = {
   shop: "محل تجاري",
   office: "مكتب",
   warehouse: "مخزن",
-  tourist: "عقار سياحي",
+  tourist: "استراحة / سياحي",
   investment: "عقار استثماري",
 };
 export const PURPOSES: Record<string, string> = {
@@ -40,13 +40,32 @@ export const AMENITIES: Record<string, string> = {
   security: "حراسة",
   furnished: "مفروش",
 };
+/** Next to the amenities, which already have generator, water_well, ac and parking. */
+export const INFRASTRUCTURE: Record<string, string> = {
+  solar: "طاقة شمسية",
+  water_tank: "خزان مياه",
+  fiber: "ألياف بصرية / إنترنت",
+  central_ac: "تكييف مركزي",
+};
+/** Amenities shown and chosen together with the infrastructure. */
+export const INFRASTRUCTURE_AMENITIES = ["generator", "water_well", "ac"];
+/** Papers of the property, as the advertiser says. Nobody checked them. */
+export const LEGAL_STATUSES: Record<string, string> = {
+  certificate: "شهادة عقارية",
+  sharia_deed: "حجة شرعية",
+  preliminary_contract: "عقد بيع ابتدائي",
+  agricultural: "أرض زراعية",
+  other: "مستند آخر",
+};
+/** The server keeps the stored value of these when an edit does not name them; null clears one. */
+export const KEPT_WHEN_ABSENT = ["legalStatus", "papersReady", "infrastructure", "parkingCovered", "parkingCapacity", "truckEntrance", "maxGuests", "deposit"];
 
 export const LOCATION_PRECISIONS = ["exact", "approximate"];
 export const STATUSES = ["pending", "approved", "changesRequested", "rejected", "paused", "expired", "removed"];
 export const PUBLIC_STATUSES = ["approved"];
 export const QUOTA_STATUSES = ["pending", "approved", "paused", "changesRequested"];
 /** Changing one of these sends the listing back to review. */
-export const REVIEW_FIELDS = ["title", "price", "images", "video", "propertyType", "purpose", "rentPeriod", "advertiserType"];
+export const REVIEW_FIELDS = ["title", "price", "images", "video", "propertyType", "purpose", "rentPeriod", "advertiserType", "legalStatus", "papersReady", "deposit"];
 export const QUOTA_DEFAULT = 40;
 export const LIFETIME_DAYS = 60;
 /** One paid service: a featured listing. The price is config/app.promoPricing.featured, the same as cars. */
@@ -68,6 +87,8 @@ export const LIMITS = {
   bathroomsMax: 100,
   floorMin: -5,
   floorMax: 100,
+  parkingCapacityMax: 1000,
+  maxGuestsMax: 1000,
   maxImages: 20,
   videoMaxSeconds: 60,
   videoMaxBytes: 62914560,
@@ -76,8 +97,12 @@ export const LIMITS = {
 /** Limits of an advertiser card. */
 export const AGENT_LIMITS = { nameMin: 2, nameMax: 60, bioMax: 500, cityMax: 60 };
 
+const ALL_BUT_LAND = Object.keys(PROPERTY_TYPES).filter((t) => t !== "land");
+
 /** Fields that depend on the property type. A type in neither list does not take the field. */
-export const FIELDS_BY_TYPE: Record<"rooms" | "bathrooms" | "floor", { required: string[]; optional: string[] }> = {
+export const FIELDS_BY_TYPE: Record<
+  "rooms" | "bathrooms" | "floor" | "parkingCovered" | "parkingCapacity", { required: string[]; optional: string[] }
+> = {
   rooms: {
     required: ["apartment", "villa", "house"],
     optional: ["office", "tourist", "investment"],
@@ -90,6 +115,8 @@ export const FIELDS_BY_TYPE: Record<"rooms" | "bathrooms" | "floor", { required:
     required: [],
     optional: ["apartment", "shop", "office", "tourist", "investment"],
   },
+  parkingCovered: { required: [], optional: ALL_BUT_LAND },
+  parkingCapacity: { required: [], optional: ALL_BUT_LAND },
 };
 
 export const OWNER_ACTIONS: Record<string, { from: string[]; to: string }> = {
@@ -99,13 +126,17 @@ export const OWNER_ACTIONS: Record<string, { from: string[]; to: string }> = {
   delete: { from: ["pending", "approved", "changesRequested", "rejected", "paused", "expired"], to: "removed" },
 };
 
-type Doc = Record<string, unknown>;
-const has = (o: object, k: unknown) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
-const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
-const isHttps = (v: unknown) => typeof v === "string" && /^https:\/\/[^\s/]+\/\S+$/.test(v) && v.length <= 2000;
-const missing = (v: unknown) => v === undefined || v === null;
-const isPhone = (v: unknown) => typeof v === "string" && /^\+?[0-9]{6,15}$/.test(v);
+export type Doc = Record<string, unknown>;
+export const has = (o: object, k: unknown) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
+export const isHttps = (v: unknown) => typeof v === "string" && /^https:\/\/[^\s/]+\/\S+$/.test(v) && v.length <= 2000;
+export const isChoices = (v: unknown, known: object) => Array.isArray(v) && new Set(v).size === v.length && v.every((x) => has(known, x));
+export const missing = (v: unknown) => v === undefined || v === null;
+export const isPhone = (v: unknown) => typeof v === "string" && /^\+?[0-9]{6,15}$/.test(v);
+
+/** Rented by the day: only such a listing has maxGuests, deposit and booked days. */
+export const isDailyRent = (purpose: unknown, period: unknown) => purpose === "rent" && period === "daily";
 
 /** Problems of a listing form or payload: field → code. Empty = valid. Codes are listed in the contract. */
 export function validateProperty(d: Doc): Record<string, string> {
@@ -153,8 +184,9 @@ export function validateProperty(d: Doc): Record<string, string> {
       rooms: [0, LIMITS.roomsMax],
       bathrooms: [0, LIMITS.bathroomsMax],
       floor: [LIMITS.floorMin, LIMITS.floorMax],
+      parkingCapacity: [1, LIMITS.parkingCapacityMax],
     } as const;
-    for (const field of ["rooms", "bathrooms", "floor"] as const) {
+    for (const field of ["rooms", "bathrooms", "floor", "parkingCapacity"] as const) {
       const v = d[field];
       const rule = FIELDS_BY_TYPE[field];
       if (missing(v)) {
@@ -163,6 +195,18 @@ export function validateProperty(d: Doc): Record<string, string> {
       else if (!Number.isInteger(v)) errors[field] = "invalid";
       else if ((v as number) < ranges[field][0] || (v as number) > ranges[field][1]) errors[field] = "out_of_range";
     }
+    if (d.parkingCovered === true && !FIELDS_BY_TYPE.parkingCovered.optional.includes(type)) errors.parkingCovered = "not_applicable";
+  }
+  for (const f of ["papersReady", "parkingCovered", "truckEntrance"])
+    if (!missing(d[f]) && typeof d[f] !== "boolean") errors[f] = "invalid";
+  if (!missing(d.legalStatus) && !has(LEGAL_STATUSES, d.legalStatus)) errors.legalStatus = "invalid";
+  if (d.papersReady === true && missing(d.legalStatus)) errors.papersReady = "not_applicable";
+  for (const [f, max] of [["maxGuests", LIMITS.maxGuestsMax], ["deposit", LIMITS.priceMax]] as const) {
+    const v = d[f];
+    if (missing(v)) continue;
+    if (!isDailyRent(d.purpose, d.rentPeriod)) errors[f] = "not_applicable";
+    else if (f === "maxGuests" ? !Number.isInteger(v) : !isNum(v)) errors[f] = "invalid";
+    else if ((v as number) <= 0 || (v as number) > max) errors[f] = "out_of_range";
   }
 
   const images = d.images;
@@ -180,10 +224,8 @@ export function validateProperty(d: Doc): Record<string, string> {
     ) errors.video = "out_of_range";
   }
 
-  if (!missing(d.amenities)) {
-    const a = d.amenities;
-    if (!Array.isArray(a) || new Set(a).size !== a.length || !a.every((x) => has(AMENITIES, x))) errors.amenities = "invalid";
-  }
+  for (const [f, known] of [["amenities", AMENITIES], ["infrastructure", INFRASTRUCTURE]] as const)
+    if (!missing(d[f]) && !isChoices(d[f], known)) errors[f] = "invalid";
   if (!missing(d.location) && !parseLocation(d.location)) errors.location = "invalid";
   if (!missing(d.locationPrecision) && !LOCATION_PRECISIONS.includes(d.locationPrecision as string))
     errors.locationPrecision = "invalid";
@@ -302,8 +344,8 @@ export function ownerActionsNow(p: Property, nowMs: number): string[] {
 
 export type ReviewDecision = "approve" | "requestChanges" | "reject" | "remove" | "restore";
 
-/** What a reviewer can decide about a listing now. The server decides again. */
-export function reviewDecisions(p: Property): ReviewDecision[] {
+/** What a reviewer can decide about a listing or a project now. The server decides again. */
+export function reviewDecisions(p: { status: string; removedBy: string | null }): ReviewDecision[] {
   switch (p.status) {
     case "pending": return ["approve", "requestChanges", "reject", "remove"];
     case "changesRequested":
@@ -344,10 +386,10 @@ export function propertyIdOfChatSuffix(suffix: string): string | null {
 /** The same thread the app opens: sorted uids, then the property. The rules accept no other id. */
 export const propertyChatId = (a: string, b: string, listingId: string) => `${[a, b].sort().join("_")}_${propertyChatSuffix(listingId)}`;
 
-/** Where staff handle a report about a property or an advertiser card; null for other reports. */
-export function reportedPropertyPath(r: { targetType?: unknown; propertyId?: unknown; targetUserId?: unknown }, reportId?: string | null): string | null {
+/** Where staff handle a report about a property, a project or an advertiser card; null for other reports. */
+export function reportedPropertyPath(r: { targetType?: unknown; propertyId?: unknown; projectId?: unknown; targetUserId?: unknown }, reportId?: string | null): string | null {
   if (r.targetType !== REPORT_TARGET) return null;
-  const path = str(r.propertyId) ? propertyPath(str(r.propertyId)) : str(r.targetUserId) ? agentPath(str(r.targetUserId)) : null;
+  const path = str(r.propertyId) ? propertyPath(str(r.propertyId)) : str(r.projectId) ? projectPath(str(r.projectId)) : str(r.targetUserId) ? agentPath(str(r.targetUserId)) : null;
   return path && (reportId ? `${path}?report=${encodeURIComponent(reportId)}` : path);
 }
 
@@ -359,6 +401,10 @@ export function chatListingPath(listingId: string): string {
 
 export const propertyPath = (id: string) => `/real-estate/${encodeURIComponent(id)}`;
 export const agentPath = (uid: string) => `/real-estate/advertiser/${encodeURIComponent(uid)}`;
+export const projectPath = (id: string) => `/real-estate/projects/${encodeURIComponent(id)}`;
+export const requestPath = (id: string) => `/real-estate/requests/${encodeURIComponent(id)}`;
+/** The short link of an office page. */
+export const officePath = (handle: string) => `/real-estate/office/${encodeURIComponent(handle)}`;
 /** Kept out of /real-estate/: Android opens those addresses in the app, which must not sell anything. */
 export const promotePath = (id: string) => `/promote-property/${encodeURIComponent(id)}`;
 
@@ -370,6 +416,17 @@ export function whatsappDigits(raw: string | null, dialCode = "218"): string | n
   if (digits.startsWith("00")) return digits.slice(2);
   return dialCode + (digits.startsWith("0") ? digits.slice(1) : digits);
 }
+
+/** Price of one square metre, two decimals; null when it says nothing. Lists sort by the same value, stored by the server. */
+export function pricePerMeter(price: unknown, area: unknown): number | null {
+  return isNum(price) && isNum(area) && area > 0 ? Math.round((price / area) * 100) / 100 || null : null;
+}
+
+/** Does the listing offer this amenity, also when it says so in a newer field? */
+export const offers = (p: Property, amenity: string) =>
+  p.amenities.includes(amenity) ||
+  (amenity === "parking" && (p.parkingCovered || p.parkingCapacity !== null)) ||
+  (amenity === "ac" && p.infrastructure.includes("central_ac"));
 
 export interface Property {
   id: string;
@@ -387,6 +444,7 @@ export interface Property {
   currency: string;
   countryCode: string;
   area: number;
+  pricePerMeter: number | null;
   city: string;
   district: string;
   rooms: number | null;
@@ -394,6 +452,23 @@ export interface Property {
   floor: number | null;
   advertiserType: string;
   amenities: string[];
+  infrastructure: string[];
+  parkingCovered: boolean;
+  parkingCapacity: number | null;
+  truckEntrance: boolean;
+  /** What the advertiser says about the papers. */
+  legalStatus: string | null;
+  legalLabel: string | null;
+  papersReady: boolean;
+  /** Rented by the day; the four below belong to such listings only. */
+  daily: boolean;
+  maxGuests: number | null;
+  deposit: number | null;
+  /** YYYY-MM-DD. Without calendarUpdatedAt the days are not known, not free. */
+  bookedDays: string[];
+  calendarUpdatedAt: number | null;
+  /** The project this is a unit of. */
+  projectId: string | null;
   images: string[];
   video: { url: string; durationSec: number; sizeBytes: number } | null;
   location: { lat: number; lng: number } | null;
@@ -414,18 +489,18 @@ export interface Property {
   featuredWaiting: boolean;
 }
 
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-const int = (v: unknown) => (Number.isInteger(v) ? (v as number) : null);
-const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+export const str = (v: unknown) => (typeof v === "string" ? v : "");
+export const int = (v: unknown) => (Number.isInteger(v) ? (v as number) : null);
+export const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const label = (o: Record<string, string>, k: unknown) => (has(o, k) ? o[k as string] : null);
-const reviewText = (review: unknown) =>
+export const reviewText = (review: unknown) =>
   isObj(review) ? [str(review.reason), str(review.note)].filter(Boolean).join("\n") || null : null;
 function parseVideo(v: unknown): Property["video"] {
   return isObj(v) && str(v.url) && isNum(v.durationSec) && isNum(v.sizeBytes)
     ? { url: str(v.url), durationSec: v.durationSec, sizeBytes: v.sizeBytes }
     : null;
 }
-function millis(v: unknown): number | null {
+export function millis(v: unknown): number | null {
   if (isNum(v)) return v;
   if (!isObj(v)) return null;
   if (typeof v.toMillis === "function") return v.toMillis();
@@ -434,6 +509,8 @@ function millis(v: unknown): number | null {
 
 /** Reads any stored document. A broken or newer value falls back; it never throws. */
 export function parseProperty(id: string, d: Doc): Property {
+  const daily = isDailyRent(d.purpose, d.rentPeriod);
+  const some = (v: unknown) => (isNum(v) && v > 0 ? v : null);
   return {
     id,
     ownerId: str(d.ownerId),
@@ -450,6 +527,7 @@ export function parseProperty(id: string, d: Doc): Property {
     currency: str(d.currency) || "LYD",
     countryCode: str(d.countryCode) || "LY",
     area: isNum(d.area) ? d.area : 0,
+    pricePerMeter: pricePerMeter(d.price, d.area),
     city: str(d.city),
     district: str(d.district),
     rooms: int(d.rooms),
@@ -457,6 +535,19 @@ export function parseProperty(id: string, d: Doc): Property {
     floor: int(d.floor),
     advertiserType: str(d.advertiserType),
     amenities: strings(d.amenities),
+    infrastructure: strings(d.infrastructure),
+    parkingCovered: d.parkingCovered === true,
+    parkingCapacity: some(int(d.parkingCapacity)),
+    truckEntrance: d.truckEntrance === true,
+    legalStatus: str(d.legalStatus) || null,
+    legalLabel: label(LEGAL_STATUSES, d.legalStatus),
+    papersReady: d.papersReady === true && label(LEGAL_STATUSES, d.legalStatus) !== null,
+    daily,
+    maxGuests: daily ? some(int(d.maxGuests)) : null,
+    deposit: daily ? some(d.deposit) : null,
+    bookedDays: daily ? strings(d.bookedDays) : [],
+    calendarUpdatedAt: daily ? millis(d.calendarUpdatedAt) : null,
+    projectId: str(d.projectId) || null,
     images: strings(d.images),
     video: parseVideo(d.video),
     location: parseLocation(d.location),
@@ -483,6 +574,10 @@ export interface PropertyAgent {
   bio: string | null;
   phone: string | null;
   logo: string | null;
+  /** The short link of the page, and until when a package runs. */
+  handle: string | null;
+  packageUntil: number | null;
+  packagePriority: number;
   staffHidden: boolean;
   hiddenReason: string | null;
 }
@@ -533,6 +628,9 @@ export function parseAgent(uid: string, d: Doc): PropertyAgent {
     bio: str(d.bio).trim() || null,
     phone: str(d.phone) || null,
     logo: isHttps(d.logo) ? str(d.logo) : null,
+    handle: str(d.handle) || null,
+    packageUntil: millis(d.packageUntil),
+    packagePriority: int(d.packagePriority) ?? 0,
     staffHidden: d.staffHidden === true,
     hiddenReason: reviewText(d.review),
   };

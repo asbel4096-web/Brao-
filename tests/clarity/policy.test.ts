@@ -7,7 +7,7 @@ const u = (path: string) => new URL(path, O);
 
 test("public pages are recordable", () => {
   for (const p of ["/", "/listings", "/listings/abc", "/listings?category=cars&min=1000&max=20000", "/@showroom",
-    "/?fbclid=IwAR0123456789012", "/add-listing", "/cars/brand/toyota/camry", "/spare-parts/tripoli", "/car-services", "/guides/x", "/real-estate/list?purpose=rent", "/traders/uid1", "/privacy/"]) {
+    "/?fbclid=IwAR0123456789012", "/add-listing", "/cars/brand/toyota/camry", "/spare-parts/tripoli", "/car-services", "/guides/x", "/real-estate/list?purpose=rent", "/real-estate/projects/abc", "/real-estate/office/x", "/traders/uid1", "/privacy/"]) {
     assert.equal(isRecordable(u(p)), true, p);
   }
 });
@@ -15,7 +15,7 @@ test("public pages are recordable", () => {
 test("private and unknown pages are not", () => {
   for (const p of ["/messages", "/messages/a_b_c", "/login?redirect=/x", "/verify-phone", "/wallet", "/wallet/recharge", "/profile",
     "/profile/edit", "/settings", "/verification", "/ownership-proof/1", "/admin", "/admin/users/1", "/notifications", "/favorites",
-    "/delete-account", "/my-listings", "/real-estate/business", "/real-estate/edit/1", "/service-providers/edit",
+    "/delete-account", "/my-listings", "/real-estate/business", "/real-estate/requests", "/real-estate/requests/abc", "/real-estate/package", "/office-package", "/real-estate/projects/new", "/real-estate/projects/edit/1", "/real-estate/edit/1", "/service-providers/edit",
     "/electronics/mine", "/electronics/my-store/edit", "/electronics/edit/1", "/electronics/favorites", "/electronics/stats", "/electronics/deals", "/electronics-plans", "/electronics-promote/1",
     "/brand-new-page", "/listingsX", "/privacyx"]) {
     assert.equal(isRecordable(u(p)), false, p);

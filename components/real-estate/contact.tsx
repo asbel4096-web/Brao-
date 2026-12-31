@@ -48,19 +48,12 @@ export function AdvertiserTile({ uid, advertiser, advertiserType, line }: {
   );
 }
 
-/** Chat with an advertiser, and call and WhatsApp when they chose to show a number. */
-export function ContactBar({ ownerId, advertiser, property, phone }: {
-  ownerId: string;
-  advertiser: Advertiser;
-  /** The listing the chat is about; without one it is with the advertiser in general. */
-  property?: Property;
-  phone: string | null;
-}) {
+/** Opens a chat with an advertiser, about a listing when one is given. */
+function useChat(ownerId: string, advertiser: Advertiser, property?: Property) {
   const router = useRouter();
   const { user, profile } = useAuth();
   const toast = useToast();
   const [opening, setOpening] = useState(false);
-  const digits = whatsappDigits(phone);
   const chat = async () => {
     if (!user || user.uid === ownerId || opening) return;
     if (advertiser.account?.allowMessages === false) return toast.warning("هذا المعلن لا يستقبل رسائل حالياً");
@@ -74,14 +67,33 @@ export function ContactBar({ ownerId, advertiser, property, phone }: {
       setOpening(false);
     }
   };
+  return { opening, chat };
+}
+
+export function ChatButton({ ownerId, advertiser, property }: { ownerId: string; advertiser: Advertiser; property?: Property }) {
+  const { opening, chat } = useChat(ownerId, advertiser, property);
+  return (
+    <button type="button" onClick={chat} disabled={opening} className="btn-primary">
+      {opening ? <Loader2 size={18} className="animate-spin" /> : <MessagesSquare size={18} />} محادثة
+    </button>
+  );
+}
+
+/** Chat with an advertiser, and call and WhatsApp when they chose to show a number. */
+export function ContactBar({ ownerId, advertiser, property, phone }: {
+  ownerId: string;
+  advertiser: Advertiser;
+  /** The listing the chat is about; without one it is with the advertiser in general. */
+  property?: Property;
+  phone: string | null;
+}) {
+  const digits = whatsappDigits(phone);
   return (
     // On phones it stays above the bottom menu; the space it takes is kept at the end of the page.
     <>
     <div className="h-16 lg:hidden" aria-hidden="true" />
     <div className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 flex gap-2 rounded-3xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900 md:bottom-4 lg:static lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:dark:bg-transparent [&>*]:min-h-12 [&>*]:flex-1 [&>*]:px-2 [&>*]:py-2">
-      <button type="button" onClick={chat} disabled={opening} className="btn-primary">
-        {opening ? <Loader2 size={18} className="animate-spin" /> : <MessagesSquare size={18} />} محادثة
-      </button>
+      <ChatButton ownerId={ownerId} advertiser={advertiser} property={property} />
       {phone && <a href={`tel:${phone}`} className="btn-secondary"><Phone size={18} /> اتصال</a>}
       {digits && (
         <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="btn-secondary">
@@ -95,7 +107,12 @@ export function ContactBar({ ownerId, advertiser, property, phone }: {
 
 const REASONS = ["محتوى مسيء", "احتيال أو نصب", "إزعاج ورسائل متكررة", "حساب وهمي", "سبب آخر"];
 
-export function ReportLink({ label, targetUserId, propertyId }: { label: string; targetUserId: string; propertyId?: string }) {
+export function ReportLink({ label, targetUserId, propertyId, projectId }: {
+  label: string;
+  targetUserId: string;
+  propertyId?: string;
+  projectId?: string;
+}) {
   const { user } = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -106,7 +123,7 @@ export function ReportLink({ label, targetUserId, propertyId }: { label: string;
   const send = async () => {
     setBusy(true);
     try {
-      await sendReport(user.uid, { targetUserId, propertyId, reason, description });
+      await sendReport(user.uid, { targetUserId, propertyId, projectId, reason, description });
       toast.success("تم إرسال البلاغ، شكرًا لك. ستراجعه الإدارة.");
       setOpen(false);
       setReason("");

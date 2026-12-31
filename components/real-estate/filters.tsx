@@ -4,12 +4,16 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-frame";
 import { libyaCities } from "@/lib/categories";
-import { ADVERTISER_TYPES, AMENITIES, PROPERTY_TYPES, PURPOSES, RENT_PERIODS } from "@/lib/real-estate/core";
+import { addDays, CALENDAR_DAYS_AHEAD, dayKey } from "@/lib/real-estate/calendar";
+import {
+  ADVERTISER_TYPES, AMENITIES, INFRASTRUCTURE, INFRASTRUCTURE_AMENITIES, isDailyRent, LEGAL_STATUSES, PROPERTY_TYPES, PURPOSES, RENT_PERIODS,
+} from "@/lib/real-estate/core";
 import { parseNumber } from "@/lib/real-estate/form";
-import { changeQuery, filterLabels, parseQuery, queryParams, typeHasRooms, type PropertyQuery } from "@/lib/real-estate/query";
+import { changeQuery, filterLabels, parseQuery, queryParams, typeTakes, type PropertyQuery } from "@/lib/real-estate/query";
 import { Chip, Chips } from "./ui";
 
 export const CURRENCY = "د.ل";
+const atLeast = (...steps: number[]) => Object.fromEntries(steps.map((n) => [n, `${n}+`]));
 const NUMBERS = ["priceMin", "priceMax", "areaMin", "areaMax"] as const;
 type NumberKey = (typeof NUMBERS)[number];
 
@@ -65,6 +69,22 @@ export function FiltersSheet({ open, query, onClose, onApply }: {
     </div>
   );
 
+  const least = (label: string, key: "rooms" | "guests" | "garage", ...steps: number[]) =>
+    group(label, <Chips wrap all options={atLeast(...steps)} value={q[key] === null ? null : String(q[key])} onChange={(v) => set(key, v)} />);
+  const several = (key: "amenities" | "infrastructure", id: string, label: string) => {
+    const on = q[key].includes(id), next = on ? q[key].filter((a) => a !== id) : [...q[key], id];
+    return <Chip key={id} selected={on} onClick={() => set(key, next.join(",") || null)}>{label}</Chip>;
+  };
+  const flag = (key: "papers" | "covered" | "truck", label: string) => <Chip selected={q[key]} onClick={() => set(key, q[key] ? null : "1")}>{label}</Chip>;
+  const today = new Date();
+  // Both days are always set together: choosing one after the other end moves that end too.
+  const setDay = (key: "from" | "to", v: string) => {
+    const days = { from: q.from, to: q.to, [key]: v || null };
+    if (!v) days.from = days.to = null;
+    else if (days.from && days.to && days.from > days.to) days[key === "from" ? "to" : "from"] = v;
+    setQ((x) => changeQuery(x, days));
+  };
+
   return (
     <Sheet open={open} title="الفلاتر" onClose={onClose}>
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), apply())}>
@@ -82,22 +102,47 @@ export function FiltersSheet({ open, query, onClose, onApply }: {
         </label>
         {group("الغرض", <Chips wrap all options={PURPOSES} value={q.purpose} onChange={(v) => set("purpose", v)} />)}
         {q.purpose === "rent" && group("مدة الإيجار", <Chips wrap all options={RENT_PERIODS} value={q.period} onChange={(v) => set("period", v)} />)}
+        {isDailyRent(q.purpose, q.period) && (
+          <>
+            <fieldset>
+              <legend className="label">أيام الإقامة</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([["from", "من"], ["to", "إلى"]] as const).map(([k, hint]) => (
+                  <input key={k} type="date" className="input" aria-label={`أيام الإقامة ${hint}`} value={q[k] ?? ""}
+                    min={dayKey(today)} max={dayKey(addDays(today, CALENDAR_DAYS_AHEAD))} onChange={(e) => setDay(k, e.target.value)} />
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">نخفي ما حدّد معلنه أنه محجوز في هذه الأيام.</p>
+            </fieldset>
+            {least("السعة (أشخاص)", "guests", 2, 4, 6, 10, 20, 50)}
+          </>
+        )}
         {group("نوع العقار", <Chips wrap all options={PROPERTY_TYPES} value={q.type} onChange={(v) => set("type", v)} />)}
         {range(`السعر (${CURRENCY})`, "priceMin", "priceMax")}
         {range("المساحة (م²)", "areaMin", "areaMax")}
-        {typeHasRooms(q.type) && group("عدد الغرف", (
-          <Chips wrap all options={{ 1: "1+", 2: "2+", 3: "3+", 4: "4+", 5: "5+" }} value={q.rooms === null ? null : String(q.rooms)} onChange={(v) => set("rooms", v)} />
-        ))}
+        {typeTakes("rooms", q.type) && least("عدد الغرف", "rooms", 1, 2, 3, 4, 5)}
         {group("المعلن", <Chips wrap all options={ADVERTISER_TYPES} value={q.advertiser} onChange={(v) => set("advertiser", v)} />)}
         {group("المميزات", (
           <div className="flex flex-wrap gap-2">
-            {Object.entries(AMENITIES).map(([id, label]) => {
-              const on = q.amenities.includes(id);
-              const next = on ? q.amenities.filter((a) => a !== id) : [...q.amenities, id];
-              return <Chip key={id} selected={on} onClick={() => set("amenities", next.join(",") || null)}>{label}</Chip>;
-            })}
+            {Object.entries(AMENITIES).filter(([id]) => id !== "parking" && !INFRASTRUCTURE_AMENITIES.includes(id)).map(([id, label]) => several("amenities", id, label))}
           </div>
         ))}
+        {group("الكهرباء والمياه والتكييف والإنترنت", (
+          <div className="flex flex-wrap gap-2">
+            {INFRASTRUCTURE_AMENITIES.map((id) => several("amenities", id, AMENITIES[id]))}
+            {Object.entries(INFRASTRUCTURE).map(([id, label]) => several("infrastructure", id, label))}
+          </div>
+        ))}
+        {group("المواقف والمداخل", (
+          <div className="flex flex-wrap gap-2">
+            {several("amenities", "parking", AMENITIES.parking)}
+            {typeTakes("parkingCovered", q.type) && flag("covered", "موقف مغطى")}
+            {flag("truck", "مدخل شاحنات")}
+          </div>
+        ))}
+        {typeTakes("parkingCapacity", q.type) && least("سعة الجراج (سيارات)", "garage", 1, 2, 3, 5, 10)}
+        {group("أوراق العقار", <Chips wrap all options={LEGAL_STATUSES} value={q.legal} onChange={(v) => set("legal", v)} />)}
+        {group("حسب إفادة المعلن", flag("papers", "أوراق جاهزة"))}
         {problem && <p role="alert" className="text-sm font-bold text-rose-600">{problem}</p>}
         <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-slate-100 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-950">
           <button type="button" className="btn-secondary" onClick={() => fill(parseQuery({ sort: q.sort }))}>مسح الكل</button>
