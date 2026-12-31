@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { doc, deleteDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { deleteObject, ref as storageRef } from "firebase/storage";
@@ -45,7 +46,7 @@ import {
   STORY_DEFAULT_IMAGE_DURATION_MS,
   timeAgo,
 } from "@/lib/stories/helpers";
-import { normalizeLibyanPhone } from "@/lib/utils";
+import { ContactButton } from "@/components/contact-button";
 import type { Listing } from "@/lib/types";
 
 interface Props {
@@ -959,8 +960,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
             : undefined
         }
         city={payload.city}
-        phone={payload.phone}
-        whatsapp={payload.whatsapp}
+        story={story}
         listingHref={
           payload.listingId ? `/listings/${payload.listingId}` : undefined
         }
@@ -975,8 +975,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
         badge={typeBadge}
         title={payload.serviceName}
         city={payload.city}
-        phone={payload.phone}
-        whatsapp={payload.whatsapp}
+        story={story}
       />
     );
   }
@@ -988,8 +987,7 @@ function StoryInfoCard({ story }: { story: StoryDisplayItem }) {
       title={payload.title}
       price={payload.discount}
       city={payload.city}
-      phone={payload.phone}
-      whatsapp={payload.whatsapp}
+      story={story}
     />
   );
 }
@@ -999,19 +997,17 @@ function InfoCardShell({
   title,
   price,
   city,
-  phone,
-  whatsapp,
+  story,
   listingHref,
 }: {
   badge: { label: string; icon: React.ReactNode; bg: string };
   title: string;
   price?: string;
   city?: string;
-  phone?: string;
-  whatsapp?: string;
+  story: StoryDisplayItem;
   listingHref?: string;
 }) {
-  const wa = normalizeLibyanPhone(whatsapp || phone || "");
+  const contact = { kind: "story", id: story.id, numbers: story.numbers, path: usePathname() || "/" } as const;
 
   return (
     <div
@@ -1067,51 +1063,47 @@ function InfoCardShell({
       </h3>
 
       {/* أزرار التواصل - أقل ارتفاعاً ومرتّبة */}
-      {(phone || wa || listingHref) && (
-        <div className="mt-2 flex gap-1.5">
-          {listingHref ? (
-            <Link
-              href={listingHref}
-              className="
-                inline-flex h-9 flex-1 items-center justify-center gap-1
-                rounded-xl bg-white px-2 text-[11px] font-black text-brand-800
-                shadow-md transition active:scale-[0.97]
-              "
-            >
-              فتح الإعلان
-            </Link>
-          ) : null}
-          {phone ? (
-            <a
-              href={`tel:${phone}`}
-              className="
-                inline-flex h-9 flex-1 items-center justify-center gap-1
-                rounded-xl border border-white/15 bg-white/10 px-2 text-[11px]
-                font-black text-white backdrop-blur transition
-                active:scale-[0.97] hover:bg-white/20
-              "
-            >
-              <Phone size={13} />
-              اتصال
-            </a>
-          ) : null}
-          {wa ? (
-            <a
-              href={`https://wa.me/${wa}`}
-              target="_blank"
-              rel="noreferrer"
-              className="
-                inline-flex h-9 flex-1 items-center justify-center gap-1
-                rounded-xl bg-emerald-500 px-2 text-[11px] font-black text-white
-                shadow-md transition active:scale-[0.97] hover:bg-emerald-600
-              "
-            >
-              <MessageCircle size={13} />
-              واتساب
-            </a>
-          ) : null}
-        </div>
-      )}
+      <div className="mt-2 flex gap-1.5">
+        {listingHref ? (
+          <Link
+            href={listingHref}
+            className="
+              inline-flex h-9 flex-1 items-center justify-center gap-1
+              rounded-xl bg-white px-2 text-[11px] font-black text-brand-800
+              shadow-md transition active:scale-[0.97]
+            "
+          >
+            فتح الإعلان
+          </Link>
+        ) : null}
+        <ContactButton
+          key={`call-${story.id}`}
+          {...contact}
+          channel="phone"
+          className="
+            inline-flex h-9 flex-1 items-center justify-center gap-1
+            rounded-xl border border-white/15 bg-white/10 px-2 text-[11px]
+            font-black text-white backdrop-blur transition
+            active:scale-[0.97] hover:bg-white/20
+          "
+        >
+          <Phone size={13} />
+          اتصال
+        </ContactButton>
+        <ContactButton
+          key={`wa-${story.id}`}
+          {...contact}
+          channel="whatsapp"
+          className="
+            inline-flex h-9 flex-1 items-center justify-center gap-1
+            rounded-xl bg-emerald-500 px-2 text-[11px] font-black text-white
+            shadow-md transition active:scale-[0.97] hover:bg-emerald-600
+          "
+        >
+          <MessageCircle size={13} />
+          واتساب
+        </ContactButton>
+      </div>
     </div>
   );
 }

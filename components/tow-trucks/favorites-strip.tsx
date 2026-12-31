@@ -5,6 +5,7 @@ import { trackServiceContact } from "@/lib/analytics/track";
 import Link from "next/link";
 import { Heart, Phone, Truck } from "lucide-react";
 import type { Listing } from "@/lib/types";
+import { ContactButton } from "@/components/contact-button";
 
 /**
  * شريط أفقي يعرض الساحبات المفضلة للوصول السريع.
@@ -57,7 +58,6 @@ export function FavoritesStrip({ items }: Props) {
 }
 
 function FavoriteChip({ listing }: { listing: Listing }) {
-  const phone = listing.phone || "";
   const hasImage = Boolean(listing.images && listing.images[0]);
 
   return (
@@ -113,23 +113,22 @@ function FavoriteChip({ listing }: { listing: Listing }) {
       </Link>
 
       {/* زر اتصال سريع */}
-      {phone && (
-        <a
-          href={`tel:${phone}`}
-          aria-label="اتصال سريع"
-          onClick={(e) => {
-            e.stopPropagation();
-            trackServiceContact("towing");
-          }}
-          className="
-            grid h-9 w-9 shrink-0 place-items-center rounded-full
-            bg-brand-700 text-white shadow-sm transition
-            hover:bg-brand-600 active:scale-95
-          "
-        >
-          <Phone size={14} />
-        </a>
-      )}
+      <ContactButton
+        kind="listing"
+        id={listing.id}
+        numbers={listing}
+        channel="phone"
+        path={`/tow-trucks/${listing.id}`}
+        onOpen={() => trackServiceContact("towing")}
+        aria-label="اتصال سريع"
+        className="
+          grid h-9 w-9 shrink-0 place-items-center rounded-full
+          bg-brand-700 text-white shadow-sm transition
+          hover:bg-brand-600 active:scale-95
+        "
+      >
+        <Phone size={14} />
+      </ContactButton>
     </article>
   );
 }

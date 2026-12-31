@@ -29,7 +29,6 @@ import { useToast } from "@/contexts/ToastContext";
 import {
   buildChatId,
   formatPrice,
-  normalizeLibyanPhone,
 } from "@/lib/utils";
 import {
   fridayCategoryLabel,
@@ -38,6 +37,8 @@ import {
 import { trackFridayView } from "@/lib/friday-market/track-view";
 import { MarketItemCard } from "@/components/friday-market/market-item-card";
 import { ReportButton } from "@/components/report/report-button";
+import { useContact } from "@/hooks/use-contact";
+import { ContactButton } from "@/components/contact-button";
 import { EditSheet } from "@/components/friday-market/edit-sheet";
 
 export default function FridayItemPage() {
@@ -55,6 +56,8 @@ export default function FridayItemPage() {
   const [chatLoading, setChatLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const contact = useContact("friday", item?.id, { phone: item?.phone, whatsapp: item?.whatsapp });
 
   // جلب الإعلان
   useEffect(() => {
@@ -181,7 +184,7 @@ export default function FridayItemPage() {
     );
   }
 
-  const wa = normalizeLibyanPhone(item.whatsapp || item.phone || "");
+  const contactProps = { kind: "friday", id: item.id, numbers: item, contact, path: `/friday-market/${item.id}` } as const;
   const isOwner = !!user && item.ownerId === user.uid;
 
   const deleteItem = async () => {
@@ -335,14 +338,13 @@ export default function FridayItemPage() {
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
       >
         <div className="container flex items-center gap-2">
-          <a
-            href={`https://wa.me/${wa}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <ContactButton
+            {...contactProps}
+            channel="whatsapp"
             className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 py-3 text-sm font-black text-white active:scale-95"
           >
             <MessageCircle size={18} /> واتساب
-          </a>
+          </ContactButton>
           <motion.button
             whileTap={{ scale: 0.95 }}
             onClick={startChat}
@@ -351,12 +353,13 @@ export default function FridayItemPage() {
           >
             <MessageCircle size={18} /> {chatLoading ? "..." : "مراسلة"}
           </motion.button>
-          <a
-            href={item.phone ? `tel:${item.phone}` : "#"}
+          <ContactButton
+            {...contactProps}
+            channel="phone"
             className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-action-500 py-3 text-sm font-black text-white active:scale-95"
           >
             <Phone size={18} /> اتصال
-          </a>
+          </ContactButton>
         </div>
       </div>
     </div>

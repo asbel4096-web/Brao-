@@ -43,6 +43,7 @@ import {
   type OwnerInfo,
 } from "./content-data";
 import { PaidBadge, StatusBadge, TypeBadge } from "./content-badges";
+import { loadContact } from "@/lib/contact";
 import { ModerationActionDialog } from "./moderation-action-dialog";
 
 interface Props {
@@ -80,6 +81,8 @@ export function ContentPreviewDrawer({ type, id, reportId: initialReportId, onCl
   const [item, setItem] = useState<ContentItem | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [owner, setOwner] = useState<OwnerInfo | null>(null);
+  /** The number on the item itself, shown when the owner's account has none. */
+  const [itemPhone, setItemPhone] = useState("");
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [historyError, setHistoryError] = useState(false);
   const [dialog, setDialog] = useState<ModAction | null>(null);
@@ -107,6 +110,9 @@ export function ContentPreviewDrawer({ type, id, reportId: initialReportId, onCl
           .then(setOwner)
           .catch(() => setOwner(null));
       }
+      if (it) loadContact(type, it.id, { phone: it.phone })
+        .then((c) => setItemPhone(c.phone))
+        .catch(() => setItemPhone(it.phone));
       return it;
     } catch {
       setState("error");
@@ -117,6 +123,7 @@ export function ContentPreviewDrawer({ type, id, reportId: initialReportId, onCl
   useEffect(() => {
     setItem(null);
     setOwner(null);
+    setItemPhone("");
     setHistory(null);
     setState("loading");
     void load();
@@ -432,10 +439,10 @@ export function ContentPreviewDrawer({ type, id, reportId: initialReportId, onCl
                         {owner.username}
                       </p>
                     )}
-                    {(owner?.phone || item.phone) && (
+                    {(owner?.phone || itemPhone) && (
                       <p className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                         <Phone size={12} />
-                        <span dir="ltr">{owner?.phone || item.phone}</span>
+                        <span dir="ltr">{owner?.phone || itemPhone}</span>
                       </p>
                     )}
                     {owner?.email && (

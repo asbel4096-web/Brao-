@@ -26,4 +26,5 @@
 /node_modules
 /.next/
 .seo-unit-build/
+.contact-unit-build/
 *.tsbuildinfo

@@ -10,8 +10,9 @@ import Link from "next/link";
 import { Car, ImagePlus, MessageCircle, Phone, ScanLine, Search, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
 import { validateVin } from "@/lib/vin";
+import { ContactButton } from "@/components/contact-button";
 import { validateImageFile } from "@/lib/dealer/storage";
 import { arabicBrandName, brandVariants, rankParts, type FinderCar, type PartFit } from "@/lib/parts-finder/match";
 import {
@@ -320,8 +321,7 @@ export default function PartsFinderPage() {
 }
 
 function PartRow({ l, fit }: { l: Record<string, any>; fit: PartFit }) {
-  const wa = normalizeLibyanPhone(String(l.whatsapp || l.phone || ""));
-  const phone = String(l.phone || "");
+  const contact = { kind: "listing", id: String(l.id), numbers: l, path: `/listings/${l.id}` } as const;
   const cond = typeof l.condition === "string" ? l.condition : "";
   const img = Array.isArray(l.images) && typeof l.images[0] === "string" ? l.images[0] : null;
   const [label, cls] = BADGE[fit];
@@ -344,21 +344,12 @@ function PartRow({ l, fit }: { l: Record<string, any>; fit: PartFit }) {
         </div>
       </Link>
       <div className="mt-3 flex gap-2">
-        {wa && (
-          <a
-            href={`https://wa.me/${wa}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-white"
-          >
-            <MessageCircle size={13} /> واتساب
-          </a>
-        )}
-        {phone && (
-          <a href={`tel:${phone}`} className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-black">
-            <Phone size={13} /> اتصال
-          </a>
-        )}
+        <ContactButton {...contact} channel="whatsapp" className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-white">
+          <MessageCircle size={13} /> واتساب
+        </ContactButton>
+        <ContactButton {...contact} channel="phone" className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-black">
+          <Phone size={13} /> اتصال
+        </ContactButton>
         <Link href={`/listings/${l.id}`} className="inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-black">
           التفاصيل والمراسلة
         </Link>

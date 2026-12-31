@@ -33,6 +33,7 @@
     "test:whatsapp": "tsc -p tsconfig.whatsapp-unit.json && node --test .whatsapp-unit-build/tests/whatsapp/",
     "test:analytics": "tsc -p tsconfig.analytics-unit.json && node --test .analytics-unit-build/tests/analytics/",
     "test:seo": "tsc -p tsconfig.seo-unit.json && node --test .seo-unit-build/tests/seo/",
+    "test:contact": "tsc -p tsconfig.contact-unit.json && node --test .contact-unit-build/tests/contact/",
     "test:provider-otp": "tsc -p tsconfig.otp-unit.json && node --test .otp-unit-build/tests/provider-otp/"
   },
   "dependencies": {
