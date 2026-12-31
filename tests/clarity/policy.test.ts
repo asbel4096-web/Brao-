@@ -57,6 +57,8 @@ test("section events", () => {
   assert.equal(sectionEvent(u("/listings?category=workshops")), "services_open");
   assert.equal(sectionEvent(u("/real-estate/list")), "real_estate_open");
   assert.equal(sectionEvent(u("/electronics")), "electronics_open");
+  assert.equal(sectionEvent(u("/listings/abc")), "listing_view");
+  assert.equal(sectionEvent(u("/add-listing")), "ad_started");
   assert.equal(sectionEvent(u("/listings?category=cars")), null);
 });
 

@@ -62,21 +62,24 @@ export type ClarityEvent =
 
 /** أحداث نظام براتشو الداخلي التي لها مقابل في Clarity. المعاملات (رقم الإعلان مثلاً) لا تُنقل. */
 export const FROM_TRACK: Readonly<Record<string, ClarityEvent>> = {
-  listing_view: "listing_view",
   search_performed: "search_used",
   listing_filter: "filter_used",
-  ad_creation_started: "ad_started",
   ad_published: "ad_published",
   favorite_added: "favorite_added",
 };
 
 const SERVICE_CATEGORIES = new Set(["mobile-mechanic", "tow-truck", "bodywork", "workshops", "auto-electric", "vehicle-services"]);
 
-/** القسم الذي تفتحه الصفحة، أو null. */
+/**
+ * الحدث الذي يعنيه فتح الصفحة نفسها، أو null. مشاهدة الإعلان وبدء الإضافة من هنا لا من
+ * FROM_TRACK: من يدخل من رابط خارجي تُسجَّل صفحته هناك قبل أن يجهز Clarity فيضيع الحدث.
+ */
 export function sectionEvent(url: URL): ClarityEvent | null {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const category = path === "/listings" ? url.searchParams.get("category") ?? "" : "";
   if (path === "/") return "home_open";
+  if (path === "/add-listing") return "ad_started";
+  if (/^\/listings\/[^/]+$/.test(path)) return "listing_view";
   if (within(path, ["/service-providers", "/tow-trucks"]) || SERVICE_CATEGORIES.has(category)) return "services_open";
   if (within(path, ["/real-estate"])) return "real_estate_open";
   if (within(path, ["/electronics"]) || category === "electronics") return "electronics_open";

@@ -22,7 +22,8 @@ export function createRecorder(win: ClarityWindow, projectId: string) {
   let installed = false;
   let timer: number | undefined;
   let pending: ClarityEvent[] = [];
-  let section: ClarityEvent | null = null;
+  /** آخر قسم أُرسل حدثه، كي لا يتكرر عند تصفّح القسم نفسه. لكل إعلان مشاهدته. */
+  let section: string | null = null;
   let stub: ClarityFn | null = null;
   /** أوامر سُحبت من طابور Clarity لأن الزائر غادر قبل أن يصل سكربته، ومنها أمر التشغيل. */
   let parked: unknown[] = [];
@@ -120,8 +121,9 @@ export function createRecorder(win: ClarityWindow, projectId: string) {
     }
     if (stopped) schedule();
     const next = sectionEvent(url);
-    if (next && next !== section) emit(next);
-    section = next;
+    const key = next === "listing_view" ? url.pathname : next;
+    if (next && key !== section) emit(next);
+    section = key;
   }
 
   const withoutHash = (url: URL) => url.href.replace(url.hash, "");
