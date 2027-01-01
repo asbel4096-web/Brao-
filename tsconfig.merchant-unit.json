@@ -19,6 +19,7 @@
   "include": [
     "lib/merchant/core.ts",
     "lib/merchant/dashboard.ts",
+    "lib/appointments/core.ts",
     "tests/merchant/*.test.ts"
   ]
 }
