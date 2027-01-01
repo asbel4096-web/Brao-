@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmit": false,
+    "incremental": false,
+    "types": ["node"],
+    "outDir": ".media-unit-build",
+    "rootDir": "."
+  },
+  "include": ["lib/media/geometry.ts", "lib/media/kinds.ts", "lib/listing-image/core.ts", "tests/media/*.test.ts"]
+}
