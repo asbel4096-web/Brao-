@@ -10,6 +10,7 @@ import {
   where,
 } from "firebase/firestore";
 import { BadgeCheck, MapPin, Star, Users } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { db } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/types";
 import { getTraderDisplayName, formatNumber } from "@/lib/utils";
@@ -199,12 +200,11 @@ function DealerRow({ dealer }: { dealer: UserProfile }) {
       <div className="relative shrink-0">
         <div className="relative h-16 w-16 overflow-hidden rounded-2xl ring-2 ring-slate-200 group-hover:ring-brand-300 dark:ring-slate-700 dark:group-hover:ring-brand-600">
           {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Photo
               src={photo}
+              size={64}
               alt={name}
               referrerPolicy="no-referrer"
-              loading="lazy"
               className="h-full w-full object-cover"
             />
           ) : (

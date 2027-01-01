@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Flame, Eye } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { formatPrice } from "@/lib/utils";
 import {
   fridayCategoryEmoji,
@@ -34,11 +35,10 @@ export function MarketItemCard({
         {/* الصورة */}
         <div className="relative aspect-square w-full bg-slate-100 dark:bg-slate-800">
           {img ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Photo
               src={img}
+              size="(max-width: 640px) 50vw, 300px"
               alt={item.title}
-              loading="lazy"
               decoding="async"
               className="h-full w-full object-cover"
             />

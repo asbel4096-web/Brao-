@@ -40,8 +40,10 @@ export interface MediaLimits {
 }
 export interface MediaSettings extends MediaLimits {
   ratios: RatioSettings;
+  /** false: يعرض التطبيق الصور الأصلية بدل النسخ الأصغر من مولّد الموقع. */
+  appSizes: boolean;
 }
-export const NO_SETTINGS: MediaSettings = { ratios: {}, photos: {}, videos: {} };
+export const NO_SETTINGS: MediaSettings = { ratios: {}, photos: {}, videos: {}, appSizes: true };
 
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -78,6 +80,7 @@ export function readSettings(data: unknown): MediaSettings {
     ratios: readRatios(data),
     photos: take(d.photos, MEDIA_KINDS, (_, k, v) => photoOk(k, v), false)!,
     videos: take(d.videos, VIDEO_KINDS, (kind, k, v) => videoOk(kind as VideoKind, k, v), false)!,
+    appSizes: d.appSizes !== false,
   };
 }
 

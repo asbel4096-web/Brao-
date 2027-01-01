@@ -4,7 +4,7 @@ import { checkRatios } from "@/lib/media/kinds";
 import { checkLimits } from "@/lib/media/limits";
 
 /**
- * POST { ratios: { listing: "4:3", … }, photos?, videos? } — إعدادات الوسائط، في config/media.
+ * POST { ratios: { listing: "4:3", … }, photos?, videos?, appSizes? } — إعدادات الوسائط، في config/media.
  * photos و videos معاً أو لا شيء منهما (lib/media/limits.ts). ما لم يُرسل يبقى كما هو.
  * الوثيقة تُقرأ من التطبيق والموقع مباشرة، ولا تُكتب إلا من هنا.
  */
@@ -21,9 +21,12 @@ export async function POST(request: Request) {
   const limits = body.photos || body.videos ? checkLimits(body) : {};
   if (!limits) return jsonError("قيمة خارج الحدود المسموحة", 400);
 
+  const { appSizes } = body;
+  if (appSizes !== undefined && typeof appSizes !== "boolean") return jsonError("قيمة غير صالحة", 400);
+
   const ref = getAdminFirestore(getAdminApp()).collection("config").doc("media");
   const before = (await ref.get()).data() ?? {};
-  const after = { ratios, ...limits };
+  const after = { ratios, ...limits, ...(appSizes === undefined ? {} : { appSizes }) };
   await ref.set({ ...after, updatedAt: FieldValue.serverTimestamp() }, { mergeFields: [...Object.keys(after), "updatedAt"] });
   await logAdminAction({
     adminUid: caller.uid,

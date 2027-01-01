@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ImageOff, Play } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { formatPrice, timeAgo } from "@/lib/utils";
 import type { ContentItem } from "@/lib/moderation/content";
 import { PaidBadge, StatusBadge, TypeBadge } from "./content-badges";
@@ -25,8 +26,7 @@ export function ContentRow({
     >
       <span className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-800">
         {item.thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <Photo src={item.thumb} size={64} alt="" className="h-full w-full object-cover" />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-slate-300 dark:text-slate-600">
             <ImageOff size={20} />

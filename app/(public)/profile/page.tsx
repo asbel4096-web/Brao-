@@ -37,6 +37,7 @@ import {
   Eye,
   Wrench,
 } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { auth, db, storage } from "@/lib/firebase";
 import { editPhoto } from "@/lib/media/edit-photo";
 import { tooBig, tracked } from "@/lib/media/report";
@@ -308,9 +309,10 @@ export default function ProfilePage() {
           >
             {profile?.coverURL ? (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Photo
                   src={profile.coverURL}
+                  size="(max-width: 1024px) 100vw, 1024px"
+                  priority
                   alt="غلاف الحساب"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 h-full w-full object-cover"
@@ -423,9 +425,9 @@ export default function ProfilePage() {
           <div className="px-5 pb-5 sm:px-6">
             <div className="relative z-10 -mt-10 flex items-end gap-4 sm:-mt-12">
               {profile?.photoURL ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Photo
                   src={profile.photoURL}
+                  size={112}
                   alt={name}
                   referrerPolicy="no-referrer"
                   className="h-24 w-24 shrink-0 rounded-3xl border-4 border-white object-cover shadow-card dark:border-slate-900 sm:h-28 sm:w-28"

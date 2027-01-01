@@ -8,7 +8,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { db } from "@/lib/firebase";
 import { KINDS, MEDIA_KINDS, parseRatio, type MediaKind } from "@/lib/media/kinds";
 import {
-  PHOTO_BOUNDS, VIDEO_HEIGHTS, VIDEO_KINDS, VIDEO_LABELS, readSettings, videoBounds, type MediaSettings, type VideoKind,
+  NO_SETTINGS, PHOTO_BOUNDS, VIDEO_HEIGHTS, VIDEO_KINDS, VIDEO_LABELS, readSettings, videoBounds, type MediaSettings, type VideoKind,
 } from "@/lib/media/limits";
 import { ActionBar, Notice, Skeleton, api, cardClass, fieldClass } from "./bits";
 
@@ -20,12 +20,14 @@ interface Form {
   ratios: Record<string, string>;
   photos: Record<string, Record<string, string>>;
   videos: Record<string, Record<string, string>>;
+  appSizes: boolean;
 }
 const texts = (v: object = {}) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, String(n)]));
 const toForm = (s: MediaSettings): Form => ({
   ratios: { ...defaults, ...s.ratios },
   photos: Object.fromEntries(MEDIA_KINDS.map((k) => [k, texts(s.photos[k])])),
   videos: Object.fromEntries(VIDEO_KINDS.map((k) => [k, texts(s.videos[k])])),
+  appSizes: s.appSizes,
 });
 const numbers = (group: Form["photos"]) =>
   Object.fromEntries(Object.entries(group).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([, t]) => t.trim()).map(([f, t]) => [f, Number(t)]))]));
@@ -76,7 +78,7 @@ export function SettingsTab() {
   const valid =
     MEDIA_KINDS.every((k) => (["side", "quality", "mb"] as const).every((f) => inside(form.photos[k][f], PHOTO_BOUNDS[f]))) &&
     VIDEO_KINDS.every((k) => (["seconds", "mb"] as const).every((f) => inside(form.videos[k][f], videoBounds(k)[f])));
-  const payload = (f: Form) => ({ ratios: f.ratios, photos: numbers(f.photos), videos: numbers(f.videos) });
+  const payload = (f: Form) => ({ ratios: f.ratios, photos: numbers(f.photos), videos: numbers(f.videos), appSizes: f.appSizes });
   const changed = JSON.stringify(payload(form)) !== JSON.stringify(payload(saved));
 
   const save = async () => {
@@ -146,7 +148,18 @@ export function SettingsTab() {
         ))}
       </ul>
       <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">«أكبر ملف» هو حجم الملف الذي يختاره المستخدم قبل الضغط.</p>
-      <button type="button" disabled={busy} className="btn-ghost min-h-[44px]" onClick={() => setForm(toForm({ ratios: {}, photos: {}, videos: {} }))}>إعادة القيم المعتادة</button>
+      <h2 className="text-base font-black text-slate-900 dark:text-white">عرض الصور في التطبيق</h2>
+      <label className={`${cardClass} flex cursor-pointer items-start gap-3 p-4`}>
+        <input type="checkbox" checked={form.appSizes} disabled={busy} className="mt-1 h-5 w-5 shrink-0 accent-brand-700"
+          onChange={(e) => setForm({ ...form, appSizes: e.target.checked })} />
+        <span>
+          <span className="block font-black text-slate-900 dark:text-white">نسخ أصغر حسب حجم الشاشة</span>
+          <span className="block text-xs leading-6 text-slate-600 dark:text-slate-300">
+            تفتح الصور أسرع وتستهلك بيانات أقل. عند الإيقاف يعرض التطبيق الصور الأصلية من فتحه التالي.
+          </span>
+        </span>
+      </label>
+      <button type="button" disabled={busy} className="btn-ghost min-h-[44px]" onClick={() => setForm({ ...toForm(NO_SETTINGS), appSizes: form.appSizes })}>إعادة القيم المعتادة</button>
       {changed && (
         <ActionBar>
           <span role={valid ? undefined : "alert"} className={`flex-1 text-sm font-bold ${valid ? "text-slate-600 dark:text-slate-300" : "text-rose-700 dark:text-rose-300"}`}>

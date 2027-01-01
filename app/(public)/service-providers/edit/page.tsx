@@ -4,6 +4,7 @@
  * F09 — a service account edits its directory card. Saved by the server (saveServiceProfile);
  * the business phone/WhatsApp/location entered here are published in the directory on purpose.
  */
+import { Photo } from "@/components/listing-images/photo";
 import { editPhoto } from "@/lib/media/edit-photo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -120,7 +121,7 @@ function Editor({ uid, initial, defaultCity, onSaved }: { uid: string; initial: 
 
       <div className={`${box} space-y-3`}>
         <label className="flex items-center gap-3">
-          {logo ? <img src={logo} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-2xl border border-slate-200 dark:border-slate-700"><ImagePlus className="h-5 w-5" /></span>}
+          {logo ? <Photo src={logo} size={64} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-2xl border border-slate-200 dark:border-slate-700"><ImagePlus className="h-5 w-5" /></span>}
           <span className="text-sm text-slate-600">الشعار (اختياري — وإلا تُستخدم صورة حسابك)</span>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => (void upload(e.target.files?.[0], "logo", setLogo), (e.target.value = ""))} />
         </label>
@@ -208,7 +209,7 @@ function Editor({ uid, initial, defaultCity, onSaved }: { uid: string; initial: 
         <div className="mt-2 flex flex-wrap gap-2">
           {photos.map((u) => (
             <div key={u} className="relative">
-              <img src={u} alt="" className="h-20 w-20 rounded-xl object-cover" />
+              <Photo src={u} size={80} alt="" className="h-20 w-20 rounded-xl object-cover" />
               <button type="button" aria-label="إزالة" onClick={() => setPhotos((x) => x.filter((y) => y !== u))} className="absolute -top-1 -left-1 rounded-full bg-white p-0.5 shadow"><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}

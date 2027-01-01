@@ -11,6 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { Inbox, MessageCircle, Search } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { timeAgo, truncate } from "@/lib/utils";
@@ -194,9 +195,9 @@ function ChatRow({
     >
       {/* صورة الشخص (وليس الإعلان) */}
       {other?.photoURL ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Photo
           src={other.photoURL}
+          size={48}
           alt={other.name}
           referrerPolicy="no-referrer"
           className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"

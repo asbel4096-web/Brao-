@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checkLimits, readSettings } from "../../lib/media/limits";
+import { hasSizes } from "../../lib/media/sized";
 import { parseError, reasonOf } from "../../lib/media-admin/errors";
 
 test("readSettings keeps what is valid and drops the rest", () => {
@@ -13,12 +14,26 @@ test("readSettings keeps what is valid and drops the rest", () => {
     ratios: { listing: "1:1" },
     photos: { listing: { side: 1600 }, cover: { mb: 25 } },
     videos: { story: { mb: 200, height: 540 }, reel: { seconds: 60 } },
+    appSizes: true,
   });
+});
+
+test("only an explicit false sends the app back to the originals", () => {
+  assert.equal(readSettings({ appSizes: false }).appSizes, false);
+  for (const appSizes of [true, null, 0, "false"]) assert.equal(readSettings({ appSizes }).appSizes, true);
+});
+
+test("public photos have sizes; private and expiring ones do not", () => {
+  const at = (path: string) => `https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(path)}?alt=media`;
+  for (const path of ["listing-images/l/a.jpg", "users/u/a.jpg", "users/u/service/a.jpg", "homepage/stories/a.jpg"]) assert.ok(hasSizes(at(path)), path);
+  for (const path of ["stories/u/s/a.jpg", "chat-media/c/u/a.jpg", "private-docs/u/a.jpg", "users/u/reports/a.jpg", "users/u/part-searches/a.jpg"])
+    assert.equal(hasSizes(at(path)), false, path);
+  for (const src of ["/icons/car-card.svg", "blob:http://x/1", "https://example.com/a.jpg"]) assert.equal(hasSizes(src), false, src);
 });
 
 test("nothing saved, or garbage, means the usual values", () => {
   for (const data of [undefined, null, 5, "x", [], { photos: [], videos: null }])
-    assert.deepEqual(readSettings(data), { ratios: {}, photos: {}, videos: {} });
+    assert.deepEqual(readSettings(data), { ratios: {}, photos: {}, videos: {}, appSizes: true });
 });
 
 test("checkLimits refuses the whole form for one bad value", () => {

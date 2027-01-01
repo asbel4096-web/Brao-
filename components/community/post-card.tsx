@@ -17,6 +17,7 @@ import {
   Phone,
   Share2,
 } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/utils";
@@ -247,12 +248,10 @@ export function PostCard({
 export function Avatar({ name, url, size = 40 }: { name: string; url?: string; size?: number }) {
   const initial = (name.trim() || "ع").charAt(0);
   return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <Photo
       src={url}
+      size={size}
       alt=""
-      width={size}
-      height={size}
       className="shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
       style={{ width: size, height: size }}
     />
@@ -317,8 +316,7 @@ function MediaGrid({ images, href, inDetail }: { images: string[]; href: string;
       rel={inDetail ? "noopener noreferrer" : undefined}
       className={`relative block overflow-hidden bg-slate-100 dark:bg-slate-800 ${cls}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+      <Photo src={src} size="(max-width: 640px) 100vw, 600px" alt="" className="h-full w-full object-cover" />
       {i === shown.length - 1 && extra > 0 && (
         <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-black text-white">
           +{extra}

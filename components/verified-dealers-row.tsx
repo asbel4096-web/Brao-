@@ -10,6 +10,7 @@ import {
   where,
 } from "firebase/firestore";
 import { BadgeCheck, ChevronLeft, MapPin, Star } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { db } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/types";
 import { getTraderDisplayName, formatNumber } from "@/lib/utils";
@@ -198,12 +199,11 @@ function DealerCard({ dealer }: { dealer: UserProfile }) {
             "
           >
             {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Photo
                 src={photo}
+                size={78}
                 alt={name}
                 referrerPolicy="no-referrer"
-                loading="lazy"
                 className="h-full w-full object-cover"
               />
             ) : (

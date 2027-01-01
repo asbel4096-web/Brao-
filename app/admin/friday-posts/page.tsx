@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Gavel, Loader2, MessagesSquare, Trash2 } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 import { ModerationActionDialog } from "@/components/admin/modules/content/moderation-action-dialog";
 import { MODERATED_LOCK_MESSAGE, contentAdminHref, isPermissionDenied } from "@/lib/moderation/content";
@@ -144,8 +145,7 @@ function AdminCommunityPostsContent() {
                 <div className="mt-3 grid grid-cols-4 gap-1.5">
                   {p.images.slice(0, 4).map((src) => (
                     <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-slate-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <Photo src={src} size={160} alt="" className="h-full w-full object-cover" />
                     </a>
                   ))}
                 </div>

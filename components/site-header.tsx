@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { Photo } from "@/components/listing-images/photo";
 import { WalletTrigger } from "@/components/wallet/wallet-trigger";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, memo, useEffect, useState } from "react";
@@ -226,9 +227,10 @@ function SiteHeaderImpl() {
                 "
               >
                 {profile?.photoURL ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Photo
                     src={profile.photoURL}
+                    size={40}
+                    loading="eager"
                     alt={profile.name || "profile"}
                     className="h-full w-full object-cover"
                     referrerPolicy="no-referrer"

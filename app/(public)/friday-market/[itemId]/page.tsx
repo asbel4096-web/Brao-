@@ -23,6 +23,7 @@ import {
   setDoc,
   where,
 } from "firebase/firestore";
+import { Photo } from "@/components/listing-images/photo";
 import { auth, db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -275,9 +276,10 @@ export default function FridayItemPage() {
       <div className="container">
         <div className="overflow-hidden rounded-3xl bg-slate-100 dark:bg-slate-800">
           <div className="aspect-square w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Photo
               src={item.images?.[activeImg] || item.images?.[0]}
+              size="(max-width: 768px) 100vw, 640px"
+              priority
               alt={item.title}
               className="h-full w-full object-cover"
             />
@@ -294,8 +296,7 @@ export default function FridayItemPage() {
                   i === activeImg ? "ring-action-500" : "ring-transparent",
                 ].join(" ")}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full object-cover" />
+                <Photo src={src} size={64} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>

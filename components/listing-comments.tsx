@@ -15,6 +15,7 @@ import {
   deleteField,
 } from "firebase/firestore";
 import { MessageCircle, MoreHorizontal, Send, SmilePlus } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -523,9 +524,9 @@ export default function ListingComments({
         >
           <div className="flex items-start gap-3">
             {comment.userPhotoURL ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Photo
                 src={comment.userPhotoURL}
+                size={40}
                 alt={comment.userName}
                 className={`flex-none rounded-full object-cover ${isReply ? "h-8 w-8" : "h-10 w-10"}`}
                 referrerPolicy="no-referrer"

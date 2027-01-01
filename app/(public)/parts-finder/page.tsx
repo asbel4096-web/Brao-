@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Car, ImagePlus, MessageCircle, Phone, ScanLine, Search, X } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { formatPrice } from "@/lib/utils";
@@ -329,8 +330,7 @@ function PartRow({ l, fit }: { l: Record<string, any>; fit: PartFit }) {
     <li className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
       <Link href={`/listings/${l.id}`} className="flex gap-3">
         {img && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+          <Photo src={img} size={80} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">

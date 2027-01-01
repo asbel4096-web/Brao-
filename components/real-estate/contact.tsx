@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Flag, Loader2, MessageCircle, MessagesSquare, Phone } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-frame";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -18,8 +19,7 @@ export type Advertiser = ReturnType<typeof useAdvertiser>;
 
 export function Avatar({ name, src, className }: { name: string; src: string; className?: string }) {
   return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- account photos come from hosts next/image does not allow
-    <img src={src} alt="" referrerPolicy="no-referrer" className={cn("h-14 w-14 shrink-0 rounded-full bg-white object-cover", className)} />
+    <Photo src={src} size={56} alt="" referrerPolicy="no-referrer" className={cn("h-14 w-14 shrink-0 rounded-full bg-white object-cover", className)} />
   ) : (
     <span aria-hidden="true" className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-100 text-xl font-black text-brand-700", className)}>
       {name.trim().charAt(0) || "م"}

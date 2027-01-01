@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "@/components/listing-images/photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import Link from "next/link";
 import { track, trackContact } from "@/lib/analytics/track";
@@ -33,7 +34,7 @@ import { VerificationBadge } from "@/components/verification/verification-badge"
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/contexts/ToastContext";
+import { useToast } from "@/contexts/ToastContext";
 import { isReserved } from "@/lib/waitlist/availability";
 import { ContactButton } from "@/components/contact-button";
 
@@ -303,8 +304,7 @@ function ListingCardImpl({ listing, priority = false, searchPosition }: ListingC
           <div className="flex min-w-0 items-center gap-2">
             <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-brand-600 to-brand-800 ring-1 ring-slate-200 dark:ring-slate-700">
               {sellerAvatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={sellerAvatar} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <Photo src={sellerAvatar} size={28} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center text-[10px] font-black text-white">
                   {(sellerName || "؟").charAt(0)}

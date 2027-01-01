@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { ArrowRight, Headphones, ImageOff, Loader2, ShieldCheck, ShieldX, CirclePause } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -152,8 +153,7 @@ export default function ModerationDecisionPage() {
         <div className="card flex items-center gap-3 p-3">
           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
             {item.thumb ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={item.thumb} alt="" className="h-full w-full object-cover" />
+              <Photo src={item.thumb} size={64} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-slate-300">
                 <ImageOff size={20} />

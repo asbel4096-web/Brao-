@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageSquareQuote, Plus } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { carLine, OFFER_STATUSES, PART_CONDITIONS, PART_REQUEST_STATUSES, STATUS_TONE, type PartRequest } from "@/lib/part-requests/core";
 import { watchMyRequests, watchMySellerOffers, watchOpenRequests, type SellerOfferRow } from "@/lib/part-requests/client";
@@ -112,7 +113,7 @@ export default function PartRequestsPage() {
               {rows.map((r) => (
                 <li key={r.id}>
                   <Link href={`/part-requests/${r.id}`} className="flex gap-3 rounded-3xl border border-slate-200 p-4 hover:border-blue-300 dark:border-slate-800">
-                    {r.imageUrl && <img src={r.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />}
+                    {r.imageUrl && <Photo src={r.imageUrl} size={64} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-black text-slate-900 dark:text-white">{r.partName}</span>

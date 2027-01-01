@@ -5,6 +5,7 @@
  * Reviews are saved by the server (one per person, «تجربة موثّقة» when they really dealt together).
  */
 import { useEffect, useState } from "react";
+import { Photo } from "@/components/listing-images/photo";
 import { trackServiceContact, trackServiceView } from "@/lib/analytics/track";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -66,7 +67,7 @@ export default function ServiceProviderPage() {
 
       <div className="mt-3 rounded-3xl border border-slate-200 p-5 dark:border-slate-800">
         <div className="flex items-center gap-4">
-          {p.logo ? <img src={p.logo} alt="" className="h-20 w-20 rounded-3xl object-cover" /> : <div className="h-20 w-20 rounded-3xl bg-slate-100 dark:bg-slate-800" />}
+          {p.logo ? <Photo src={p.logo} size={80} alt="" className="h-20 w-20 rounded-3xl object-cover" /> : <div className="h-20 w-20 rounded-3xl bg-slate-100 dark:bg-slate-800" />}
           <div className="min-w-0">
             <h1 className="text-xl font-black text-slate-900 dark:text-white">{p.name}</h1>
             {p.verified ? (
@@ -98,7 +99,7 @@ export default function ServiceProviderPage() {
 
       {p.photos.length > 0 && (
         <div className="mt-4 flex gap-2 overflow-x-auto">
-          {p.photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="h-32 w-44 shrink-0 rounded-2xl object-cover" /></a>)}
+          {p.photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><Photo src={u} size={176} alt="" className="h-32 w-44 shrink-0 rounded-2xl object-cover" /></a>)}
         </div>
       )}
       {p.about && <p className="mt-4 whitespace-pre-line rounded-3xl border border-slate-200 p-4 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">{p.about}</p>}
@@ -213,7 +214,7 @@ function Reviews({ p, reviews, me }: { p: ServiceProvider; reviews: ServiceRevie
           {reviews.map((r) => (
             <li key={r.raterId} className="rounded-3xl border border-slate-200 p-4 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                {r.raterPhoto ? <img src={r.raterPhoto} alt="" className="h-7 w-7 rounded-full object-cover" /> : <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800" />}
+                {r.raterPhoto ? <Photo src={r.raterPhoto} size={28} alt="" className="h-7 w-7 rounded-full object-cover" /> : <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800" />}
                 <span className="flex-1 text-sm font-black text-slate-900 dark:text-white">{r.raterName}</span>
                 {r.verifiedExperience && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" /> تجربة موثّقة</span>}
               </div>

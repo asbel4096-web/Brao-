@@ -7,6 +7,7 @@ import {
   collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc,
 } from "firebase/firestore";
 import { CheckCircle, XCircle, Trash2, ExternalLink, X, ThumbsUp, MessageSquare, Eye, Gavel, HelpCircle } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { auth, db } from "@/lib/firebase";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -249,11 +250,10 @@ function AdminListingsPageContent() {
             return (
             <div key={it.id} className="card p-4 sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Photo
                   src={it.images?.[0] || "/icons/car-card.svg"}
+                  size="(max-width: 640px) 100vw, 192px"
                   alt={it.title}
-                  loading="lazy"
                   className="h-28 w-full rounded-2xl object-cover bg-slate-100 sm:w-40 lg:w-48"
                 />
                 <div className="min-w-0 flex-1">

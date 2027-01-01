@@ -21,6 +21,7 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { formatPrice } from "@/lib/utils";
 import { ROLE_METADATA, type AdminRole } from "@/lib/admin/roles";
 import {
@@ -352,8 +353,7 @@ export function ContentPreviewDrawer({ type, id, reportId: initialReportId, onCl
                           rel="noopener noreferrer"
                           className="block aspect-square overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          <Photo src={src} size={160} alt="" className="h-full w-full object-cover" />
                         </a>
                       ))}
                     </div>

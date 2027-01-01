@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Zap,
 } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { auth } from "@/lib/firebase";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useActiveBoosts } from "@/hooks/wallet/use-active-boosts";
@@ -194,9 +195,9 @@ export default function AdminBoostsPage() {
                 className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-purple-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-purple-700"
               >
                 {l.images?.[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Photo
                     src={l.images[0]}
+                    size={56}
                     alt=""
                     className="h-14 w-14 shrink-0 rounded-xl object-cover"
                   />

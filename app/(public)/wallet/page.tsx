@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Bell, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWalletVisible } from "@/hooks/use-wallet-enabled";
 import { useRechargeStatus } from "@/hooks/wallet/use-recharge-status";
@@ -180,8 +181,7 @@ function PageHeader() {
           "
         >
           {avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar} alt="" className="h-full w-full object-cover" />
+            <Photo src={avatar} size={44} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-sm font-black text-white">
               BC

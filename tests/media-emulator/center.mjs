@@ -205,5 +205,8 @@ assert.deepEqual([c.ratios, c.photos, c.videos], [{ parts: "4:3" }, { listing: {
 assert.equal((await set({ ratios: { parts: "16:9" } })).ok, true);
 c = (await db.doc("config/media").get()).data();
 assert.deepEqual([c.ratios, c.photos], [{ parts: "16:9" }, { listing: { side: 1600 } }], "the old page keeps the new fields");
+assert.equal((await set({ ratios: {}, appSizes: "no" })).status, 400);
+assert.equal((await set({ ratios: {}, appSizes: false })).ok, true);
+assert.equal((await db.doc("config/media").get()).data().appSizes, false);
 ok("settings");
 console.log("ALL OK");

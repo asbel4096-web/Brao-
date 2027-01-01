@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Photo } from "@/components/listing-images/photo";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import {
   collection,
@@ -846,8 +847,7 @@ function ItemRow({
 
       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
         {item.images?.[0] && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.images[0]} alt="" className="h-full w-full object-cover" />
+          <Photo src={item.images[0]} size={48} alt="" className="h-full w-full object-cover" />
         )}
       </div>
 

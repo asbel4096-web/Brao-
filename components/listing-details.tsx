@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Photo } from "@/components/listing-images/photo";
 import { track, trackContact, trackListingOpen } from "@/lib/analytics/track";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -437,9 +438,9 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
             className="mt-3 flex items-center gap-3"
           >
             {seller?.photoURL ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Photo
                 src={seller.photoURL}
+                size={56}
                 alt={sellerName}
                 className="h-14 w-14 rounded-2xl object-cover"
                 referrerPolicy="no-referrer"

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, List, LocateFixed, Map as MapIcon, Star, Store } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { libyaCities } from "@/lib/categories";
 import { categoriesLabel, distanceKm, PROVIDER_ACCOUNT_TYPES, SERVICE_CATEGORIES, sortProviders, type ServiceProvider } from "@/lib/service-providers/core";
@@ -112,7 +113,7 @@ export default function ServiceDirectoryPage() {
             return (
               <li key={p.uid}>
                 <Link href={`/service-providers/${p.uid}`} className="flex gap-3 rounded-3xl border border-slate-200 p-4 hover:border-blue-300 dark:border-slate-800">
-                  {p.logo ? <img src={p.logo} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800" />}
+                  {p.logo ? <Photo src={p.logo} size={56} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800" />}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate font-black text-slate-900 dark:text-white">{p.name}</span>

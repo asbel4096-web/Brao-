@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ImagePlus, MessageCircle, X } from "lucide-react";
+import { Photo } from "@/components/listing-images/photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { validateImageFile } from "@/lib/dealer/storage";
@@ -76,7 +77,7 @@ function Header({ r }: { r: PartRequest }) {
           {PART_REQUEST_STATUSES[r.status] ?? r.status}
         </span>
       </div>
-      {r.imageUrl && <img src={r.imageUrl} alt={r.partName} className="mt-3 max-h-64 rounded-2xl object-cover" />}
+      {r.imageUrl && <Photo src={r.imageUrl} size="400px" alt={r.partName} className="mt-3 h-auto max-h-64 w-auto max-w-full rounded-2xl object-cover" />}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k}>
@@ -178,7 +179,7 @@ function BuyerPanel({ r, me }: { r: PartRequest; me: string }) {
                 {o.images.length > 0 && (
                   <div className="mt-2 flex gap-2 overflow-x-auto">
                     {o.images.map((u) => (
-                      <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="h-20 w-20 rounded-xl object-cover" /></a>
+                      <a key={u} href={u} target="_blank" rel="noreferrer"><Photo src={u} size={80} alt="" className="h-20 w-20 rounded-xl object-cover" /></a>
                     ))}
                   </div>
                 )}
@@ -343,7 +344,7 @@ function OfferFormBox({ r, me, initial, onDone }: { r: PartRequest; me: string; 
       <div className="flex flex-wrap gap-2">
         {keep.map((u) => (
           <span key={u} className="relative">
-            <img src={u} alt="" className="h-16 w-16 rounded-xl object-cover" />
+            <Photo src={u} size={80} alt="" className="h-16 w-16 rounded-xl object-cover" />
             <button type="button" aria-label="إزالة" onClick={() => setKeep((x) => x.filter((y) => y !== u))} className="absolute -left-1 -top-1 rounded-full bg-slate-900 p-0.5 text-white"><X className="h-3 w-3" /></button>
           </span>
         ))}

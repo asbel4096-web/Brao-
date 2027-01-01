@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "@/components/listing-images/photo";
 import { useState } from "react";
 import type { CarBrand } from "@/lib/car-brands";
 
@@ -45,11 +46,10 @@ export function BrandLogo({ brand, size = 64, className = "", overrideUrl }: Pro
       aria-label={brand.nameAr}
     >
       {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Photo
           src={src}
+          size={size}
           alt={brand.nameEn}
-          loading="lazy"
           referrerPolicy="no-referrer"
           className="h-3/4 w-3/4 object-contain"
           onError={() => setFailed(true)}
