@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-frame";
 import { useAuth } from "@/contexts/AuthContext";
@@ -217,10 +218,12 @@ function EditForm({ uid, store: s, waiting }: { uid: string; store: MyStore | nu
     setRefused(({ [k]: _, ...rest }) => rest);
   };
   const set = (k: string, v: string) => (setD({ ...d, [k]: v }), touched(k));
-  const setPicture = (k: string, v: string | null) => (setPictures({ ...pictures, [k]: v }), touched(k));
-  const pick = (k: string, file: File | undefined) => {
+  const setPicture = (k: string, v: string | null) => (setPictures((all) => ({ ...all, [k]: v })), touched(k));
+  const pick = async (k: string, picked: File | undefined) => {
+    if (!picked) return;
+    if (!/^image\//.test(picked.type)) return toast.warning("اختر صوراً فقط");
+    const file = await editPhoto(picked, k === "cover" ? "cover" : "logo");
     if (!file) return;
-    if (!/^image\//.test(file.type)) return toast.warning("اختر صوراً فقط");
     const key = `local:${crypto.randomUUID()}`;
     files.current[key] = file;
     setPicture(k, key);

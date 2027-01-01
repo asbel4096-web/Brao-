@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, MEDIA_KINDS, kindOfCategory, parseRatio, readRatios, resolveKind } from "../../lib/media/kinds";
+import { KINDS, MEDIA_KINDS, checkRatios, kindOfCategory, parseRatio, readRatios, resolveKind } from "../../lib/media/kinds";
 
 test("النسب الافتراضية كما طلبها المالك", () => {
   const want = {
@@ -33,4 +33,9 @@ test("قسم قطع الغيار مربع وغيره 4:3", () => {
   assert.equal(kindOfCategory("car-parts"), "parts");
   assert.equal(kindOfCategory("cars"), "listing");
   assert.equal(kindOfCategory(""), "listing");
+});
+
+test("حفظ الإدارة: يرفض غير المعروف والخاطئ، ولا يخزّن الافتراضي", () => {
+  assert.deepEqual(checkRatios({ listing: "16:9", cover: "16:9", parts: "4:3" }), { listing: "16:9", parts: "4:3" });
+  for (const bad of [null, [], "x", { nope: "1:1" }, { listing: "1:99" }, { listing: 1 }, { toString: "1:1" }]) assert.equal(checkRatios(bad), null);
 });

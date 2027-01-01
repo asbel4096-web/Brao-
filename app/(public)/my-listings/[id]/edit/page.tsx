@@ -1,5 +1,6 @@
 "use client";
 
+import { UploadProgress } from "@/components/media/upload-progress";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ export default function EditListingPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState<any>(null);
@@ -117,7 +119,7 @@ export default function EditListingPage() {
     setSaving(true);
     try {
       // الجديد والمعدَّل يُرفع أولاً؛ الترتيب = ترتيب الشاشة والأولى هي الرئيسية.
-      const images = await commitPhotos(user.uid, photos, setPhotos);
+      const images = await commitPhotos(user.uid, photos, setPhotos, (done, total) => setSent({ done, total }));
       const imagesChanged = JSON.stringify(images) !== JSON.stringify(origImages);
 
       await updateDoc(doc(db, "listings", params.id), {
@@ -160,6 +162,7 @@ export default function EditListingPage() {
       );
     } finally {
       setSaving(false);
+      setSent(null);
     }
   };
 
@@ -227,7 +230,9 @@ export default function EditListingPage() {
             onChange={setPhotos}
             minPhotos={Math.min(3, origImages.length)}
             disabled={saving}
+            category={form.category || ""}
           />
+          {sent && <UploadProgress done={sent.done} total={sent.total} />}
           <div>
             <label className="label">عنوان الإعلان</label>
             <input className="input" value={form.title || ""} onChange={(e) => set("title", e.target.value)} />

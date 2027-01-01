@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
+import { PhotoTools, moved, usePhotoOrder } from "@/components/media/photo-order";
+import { editFormPhoto, originalOf } from "@/lib/media/form-photo";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -218,18 +221,33 @@ function Wizard({ uid, initial, status, flash = false, restored = false, wasSent
   };
 
   /* -------- files -------- */
-  const add = (where: "photos" | "invoices", field: string, max: number) => (list: FileList | null) => {
-    const picked = Array.from(list ?? []);
-    const good = picked.filter((x) => /^image\//.test(x.type));
-    const room = max - form[where].length;
-    if (good.length < picked.length) toast.warning("اختر صوراً فقط");
+  const latest = useRef(form);
+  latest.current = form;
+  const add = (where: "photos" | "invoices", field: string, max: number) => async (list: FileList | null) => {
+    const picked = Array.from(list ?? []).filter((x) => /^image\//.test(x.type));
+    if (picked.length < (list?.length ?? 0)) toast.warning("اختر صوراً فقط");
+    const { files: good, repeated } = await withoutRepeats(latest.current[where].flatMap((k) => (files.current[k] ? [originalOf(files.current[k])] : [])), picked);
+    if (repeated) toast.warning(REPEATED);
+    const room = max - latest.current[where].length;
     if (good.length > room) toast.warning(`أُضيفت أول الصور فقط. الحد ${max} صورة.`);
     const keys = good.slice(0, Math.max(0, room)).map((file) => {
       const key = `local:${crypto.randomUUID()}`;
       files.current[key] = file;
       return key;
     });
-    if (keys.length) change({ ...form, [where]: [...form[where], ...keys] }, field);
+    if (keys.length) change({ ...latest.current, [where]: [...latest.current[where], ...keys] }, field);
+  };
+  const [editing, setEditing] = useState("");
+  const order = usePhotoOrder((from, to) => change({ ...form, photos: moved(form.photos, from, to) }, "images"));
+  const editAt = async (key: string) => {
+    setEditing(key);
+    try {
+      const next = await editFormPhoto(key, files.current, "electronics");
+      if (next) change({ ...latest.current, photos: latest.current.photos.map((k) => (k === key ? next : k)) }, "images");
+    } catch {
+      toast.error("تعذّر فتح الصورة للتعديل. حاول مرة أخرى.");
+    }
+    setEditing("");
   };
   const picker = (label: string, onPick: (l: FileList | null) => void) => (
     <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 p-3 text-sm font-bold text-brand-700 focus-within:ring-4 focus-within:ring-brand-100 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-900/20">
@@ -242,11 +260,12 @@ function Wizard({ uid, initial, status, flash = false, restored = false, wasSent
       : isLocalFile(key) || key.startsWith("private-docs/")
         ? <span className="absolute inset-0 grid place-items-center text-center text-xs font-bold text-slate-500"><span><FileCheck2 className="mx-auto mb-1" size={26} /> فاتورة محفوظة</span></span>
         : <SmartImage src={key} alt={alt} boxRatio={4 / 3} sizes="200px" />;
-  const thumb = (key: string, alt: string, remove: () => void, under?: ReactNode) => (
-    <div key={key} className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+  const thumb = (key: string, alt: string, remove: () => void, under?: ReactNode, index?: number) => (
+    <div key={key} data-photo-index={index} className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 ${index !== undefined && order.over === index ? "ring-4 ring-brand-400" : ""}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
         {picture(key, alt)}
         <button type="button" onClick={remove} aria-label={`حذف ${alt}`} className="absolute left-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white"><Trash2 size={15} /></button>
+        {index !== undefined && <PhotoTools label={alt} busy={editing === key} onEdit={() => void editAt(key)} handle={order.handle(index)} />}
       </div>
       {under}
     </div>
@@ -435,7 +454,7 @@ function Wizard({ uid, initial, status, flash = false, restored = false, wasSent
               i === 0 ? <p className="py-2 text-center text-xs font-black text-action-700 dark:text-action-300">الغلاف</p> : (
                 <button type="button" onClick={() => change({ ...form, photos: [key, ...form.photos.filter((x) => x !== key)] }, "images")}
                   className="flex min-h-10 w-full items-center justify-center gap-1 text-xs font-bold text-brand-700 dark:text-brand-300"><Star size={13} /> اجعلها الغلاف</button>
-              )))}
+              ), i))}
             {form.photos.length < LIMITS.maxImages && picker("أضف صوراً", add("photos", "images", LIMITS.maxImages))}
           </div>
           {problem("images")}

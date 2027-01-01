@@ -1,5 +1,6 @@
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { storage } from "@/lib/firebase";
+import { madeFrom } from "@/lib/listing-image/process";
 
 /**
  * Centralized storage helpers لرفع ملفات المعرض إلى Firebase Storage.
@@ -53,8 +54,8 @@ export async function compressImage(
   maxDimension = 1600,
   quality = 0.85
 ): Promise<File> {
-  // لا تضغط لو الصورة صغيرة أصلاً (< 500KB)
-  if (file.size < 500 * 1024) return file;
+  // لا تضغط لو الصورة صغيرة أصلاً (< 500KB)، أو جاهزة من محرر الصور.
+  if (file.size < 500 * 1024 || madeFrom(file)) return file;
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -121,6 +122,7 @@ export async function cropToAspect(
   file: File,
   aspect: number
 ): Promise<File> {
+  if (madeFrom(file)) return file; // قصّها المستخدم بنفسه في محرر الصور
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useEffect, useRef, useState } from "react";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import Link from "next/link";
@@ -55,11 +56,13 @@ function AdminCategoryImagesPageContent() {
     if (!res.ok || json?.ok === false) throw new Error(json?.error || "فشل الحفظ");
   }
 
-  async function handleFile(slug: string, file: File) {
-    if (!file.type.startsWith("image/")) {
+  async function handleFile(slug: string, picked: File) {
+    if (!picked.type.startsWith("image/")) {
       toast.error("الرجاء اختيار صورة.");
       return;
     }
+    const file = await editPhoto(picked, "banner");
+    if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.error("الحد الأقصى 3 ميجابايت.");
       return;

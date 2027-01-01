@@ -15,6 +15,7 @@ import {
   deleteImageByURL,
 } from "@/lib/dealer/storage";
 import { MAX_DEALER_GALLERY_IMAGES } from "@/lib/dealer/stories";
+import { editPhoto } from "@/lib/media/edit-photo";
 
 /**
  * Tab: معرض صور المعرض (gallery).
@@ -40,7 +41,7 @@ export function GalleryEditTab() {
   const handleSelect = () => fileInputRef.current?.click();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+    let files = Array.from(e.target.files || []);
     if (!files.length || !user) return;
 
     // فحص العدد
@@ -54,12 +55,22 @@ export function GalleryEditTab() {
 
     // فحص كل ملف
     for (const f of files) {
-      const v = validateImageFile(f, { maxMB: 5 });
+      const v = validateImageFile(f, { maxMB: 25 });
       if (!v.ok) {
         toast.error(`${f.name}: ${v.error}`);
         e.target.value = "";
         return;
       }
+    }
+
+    // صورة واحدة: محرر الصور قبل الرفع. مجموعة: تُرفع كما هي بعد الضغط.
+    if (files.length === 1) {
+      const done = await editPhoto(files[0], "listing");
+      if (!done) {
+        e.target.value = "";
+        return;
+      }
+      files = [done];
     }
 
     setUploading(true);

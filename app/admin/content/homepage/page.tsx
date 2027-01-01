@@ -27,6 +27,7 @@ import {
 } from "firebase/storage";
 import { Timestamp } from "firebase/firestore";
 import { storage } from "@/lib/firebase";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import {
   useBanners,
@@ -165,7 +166,8 @@ function BannersTab() {
     });
   };
 
-  const handleEditFile = (file: File | null) => {
+  const handleEditFile = async (picked: File | null) => {
+    const file = picked && (await editPhoto(picked, "banner"));
     if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.warning("الصورة كبيرة جداً (الحد 3MB)");
@@ -258,7 +260,8 @@ function BannersTab() {
     mobilePreview: "",
   });
 
-  const handleFile = (file: File | null) => {
+  const handleFile = async (picked: File | null) => {
+    const file = picked && (await editPhoto(picked, "banner"));
     if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.warning("الصورة كبيرة جداً (الحد 3MB)");
@@ -271,7 +274,8 @@ function BannersTab() {
     }));
   };
 
-  const handleMobileFile = (file: File | null) => {
+  const handleMobileFile = async (picked: File | null) => {
+    const file = picked && (await editPhoto(picked, "banner"));
     if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.warning("صورة الجوال كبيرة جداً (الحد 3MB)");

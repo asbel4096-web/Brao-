@@ -38,6 +38,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { auth, db, storage } from "@/lib/firebase";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { MyActivities } from "@/components/trusted-stores/my-activities";
@@ -84,19 +85,21 @@ export default function ProfilePage() {
   const handlePickCover = () => coverInputRef.current?.click();
 
   const handleCoverChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const picked = e.target.files?.[0];
     e.target.value = ""; // اسمح بإعادة اختيار نفس الملف لاحقاً
-    if (!file || !user) return;
+    if (!picked || !user) return;
 
-    // قيود بسيطة: 5MB كحد أعلى، نوع صورة فقط — متوافق مع storage.rules.
-    if (!file.type.startsWith("image/")) {
+    // المحرر يقص الصورة ويصغّرها، فيبقى الملف المرفوع ضمن حدود storage.rules.
+    if (!picked.type.startsWith("image/")) {
       toast.error("اختر صورة فقط.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("الحجم الأعلى للغلاف 5 ميجابايت.");
+    if (picked.size > 25 * 1024 * 1024) {
+      toast.error("الحجم الأعلى للغلاف 25 ميجابايت.");
       return;
     }
+    const file = await editPhoto(picked, "cover");
+    if (!file) return;
 
     try {
       setUploadingCover(true);

@@ -67,7 +67,11 @@ import { formatPrice, normalizeLibyanPhone } from "@/lib/utils";
 import { ImageEditor } from "@/components/listing-images/image-editor";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
 import { NO_EDIT, isNoEdit, type PhotoEdit } from "@/lib/listing-image/core";
-import { loadPhoto, releasePhoto } from "@/lib/listing-image/process";
+import { kindOfCategory } from "@/lib/media/kinds";
+import { readPhotoDraft, savePhotoDraft } from "@/lib/media/photo-draft";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
+import { UploadProgress } from "@/components/media/upload-progress";
+import { loadPhoto, releasePhoto, type EditChoice } from "@/lib/listing-image/process";
 import { uploadListingPhoto } from "@/lib/listing-image/upload";
 import { cn } from "@/lib/utils";
 import { DynamicFields } from "@/components/categories/dynamic-fields";
@@ -119,6 +123,9 @@ export default function AddListingPage() {
   const [edits, setEdits] = useState<Map<File, PhotoEdit>>(new Map());
   const [editing, setEditing] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** تقدّم رفع الصور أثناء النشر. */
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
+  const uploadedPhotos = useRef(new Map<File, { choice: EditChoice; url: string }>());
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
   const [step, setStep] = useState(1);
@@ -275,8 +282,11 @@ export default function AddListingPage() {
   /* ----------------------------------------------------------
    * Image handling
    * ---------------------------------------------------------- */
-  const addFiles = async (files: File[]) => {
+  const addFiles = async (picked: File[]) => {
     setError("");
+    if (!picked.length) return;
+    const { files, repeated } = await withoutRepeats(images, picked);
+    if (repeated) setError(REPEATED);
     if (!files.length) return;
     if (images.length + files.length > MAX_IMAGES) {
       setError(
@@ -302,6 +312,34 @@ export default function AddListingPage() {
     }
     setImages((prev) => [...prev, ...files].slice(0, MAX_IMAGES));
   };
+
+  // مسودة الصور على هذا الجهاز لكل حساب: تُسترجع مرة واحدة، ثم تُحفظ مع كل تغيير.
+  const photoDraftKey = user ? `add-listing:${user.uid}` : "";
+  const photoDraftReady = useRef("");
+  useEffect(() => {
+    if (!photoDraftKey) return;
+    let alive = true;
+    readPhotoDraft(photoDraftKey).then((saved) => {
+      if (!alive) return;
+      if (saved.length) {
+        setImages((prev) => (prev.length ? prev : saved.map((p) => p.file)));
+        setEdits((prev) => new Map([...saved.flatMap((p) => (p.edit ? [[p.file, p.edit] as const] : [])), ...prev]));
+        setDraftRestored(true);
+      }
+      photoDraftReady.current = photoDraftKey;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [photoDraftKey]);
+  useEffect(() => {
+    if (!photoDraftKey || photoDraftReady.current !== photoDraftKey) return;
+    const t = setTimeout(
+      () => savePhotoDraft(photoDraftKey, success ? [] : images.map((file) => ({ file, edit: edits.get(file) }))),
+      success ? 0 : 400
+    );
+    return () => clearTimeout(t);
+  }, [photoDraftKey, images, edits, success]);
 
   const handleImages = (e: ChangeEvent<HTMLInputElement>) => {
     addFiles(Array.from(e.target.files || []));
@@ -497,9 +535,15 @@ export default function AddListingPage() {
       // بنفس الترتيب: الأولى هي الرئيسية.
       const imageUrls: string[] = [];
       for (let i = 0; i < images.length; i++) {
+        setSent({ done: i, total: images.length });
         const choice = edits.get(images[i]) ?? (autoEnhance ? "auto" : NO_EDIT);
-        imageUrls.push(await uploadListingPhoto(user.uid, images[i], i + 1, choice));
+        // ما رُفع في محاولة سابقة بالتعديل نفسه لا يُرفع ثانية.
+        const known = uploadedPhotos.current.get(images[i]);
+        const url = known?.choice === choice ? known.url : await uploadListingPhoto(user.uid, images[i], i + 1, choice);
+        uploadedPhotos.current.set(images[i], { choice, url });
+        imageUrls.push(url);
       }
+      setSent({ done: images.length, total: images.length });
 
       const ownerName =
         profile?.businessName ||
@@ -567,6 +611,7 @@ export default function AddListingPage() {
       setError(message);
     } finally {
       setSubmitting(false);
+      setSent(null);
     }
   };
 
@@ -747,7 +792,7 @@ export default function AddListingPage() {
                           onClick={() => setEditing(images[0])}
                           className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[12px] font-black text-slate-900 shadow"
                         >
-                          <Wand2 size={14} /> تحسين
+                          <Wand2 size={14} /> قص وتعديل
                         </button>
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-[11px] font-black text-white shadow">
                           <Star size={11} /> الصورة الرئيسية
@@ -800,7 +845,7 @@ export default function AddListingPage() {
                               <button
                                 type="button"
                                 onClick={() => setEditing(file)}
-                                aria-label="تحسين الصورة"
+                                aria-label="تعديل الصورة"
                                 className="absolute bottom-1 left-1 grid h-7 w-7 place-items-center rounded-full bg-white text-slate-900 shadow"
                               >
                                 <Wand2 size={13} />
@@ -1298,6 +1343,7 @@ export default function AddListingPage() {
         {editing && (
           <ImageEditor
             file={editing}
+            kind={kindOfCategory(form.category)}
             initial={edits.get(editing) ?? (autoEnhance ? "auto" : NO_EDIT)}
             onClose={() => setEditing(null)}
             onSave={(edit) => {
@@ -1344,7 +1390,9 @@ export default function AddListingPage() {
             <div className="w-[1px]" />
           )}
 
-          {step < TOTAL_STEPS ? (
+          {sent ? (
+            <UploadProgress done={sent.done} total={sent.total} className="flex-1" />
+          ) : step < TOTAL_STEPS ? (
             <button
               type="button"
               onClick={goNext}

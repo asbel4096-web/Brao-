@@ -4,6 +4,7 @@
  * F09 — a service account edits its directory card. Saved by the server (saveServiceProfile);
  * the business phone/WhatsApp/location entered here are published in the directory on purpose.
  */
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -51,7 +52,8 @@ function Editor({ uid, initial, defaultCity, onSaved }: { uid: string; initial: 
   const [listed, setListed] = useState(initial?.listed ?? true);
   const [busy, setBusy] = useState(false);
 
-  const upload = async (f: File | undefined, done: (url: string) => void) => {
+  const upload = async (picked: File | undefined, kind: "logo" | "service", done: (url: string) => void) => {
+    const f = picked && (await editPhoto(picked, kind));
     if (!f) return;
     setBusy(true);
     try {
@@ -120,7 +122,7 @@ function Editor({ uid, initial, defaultCity, onSaved }: { uid: string; initial: 
         <label className="flex items-center gap-3">
           {logo ? <img src={logo} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-2xl border border-slate-200 dark:border-slate-700"><ImagePlus className="h-5 w-5" /></span>}
           <span className="text-sm text-slate-600">الشعار (اختياري — وإلا تُستخدم صورة حسابك)</span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0], setLogo)} />
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => (void upload(e.target.files?.[0], "logo", setLogo), (e.target.value = ""))} />
         </label>
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={SERVICE_LIMITS.aboutMax} rows={4} placeholder="نبذة عن الورشة أو الخدمة"
           className="w-full rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
@@ -213,7 +215,7 @@ function Editor({ uid, initial, defaultCity, onSaved }: { uid: string; initial: 
           {photos.length < SERVICE_LIMITS.maxPhotos && (
             <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border border-dashed border-slate-300">
               <ImagePlus className="h-5 w-5" />
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0], (u) => setPhotos((x) => [...x, u]))} />
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => (void upload(e.target.files?.[0], "service", (u) => setPhotos((x) => [...x, u])), (e.target.value = ""))} />
             </label>
           )}
         </div>

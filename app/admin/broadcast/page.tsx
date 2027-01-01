@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useConfirm } from "@/components/confirm-dialog";
 import { auth, storage } from "@/lib/firebase";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { AdminPageSkeleton } from "@/components/admin/ui/admin-loading";
 import { BROADCAST_TYPES, type BroadcastTypeKey } from "@/lib/types";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
@@ -113,11 +114,13 @@ function AdminBroadcastPageContent() {
     (!trimmedImage || trimmedImage.startsWith("https://")) &&
     !sending;
 
-  const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
+  const handleImageUpload = async (picked: File) => {
+    if (!picked.type.startsWith("image/")) {
       toast.error("الملف يجب أن يكون صورة.");
       return;
     }
+    const file = await editPhoto(picked, "banner");
+    if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.error("حجم الصورة كبير (الحد الأقصى 3MB).");
       return;

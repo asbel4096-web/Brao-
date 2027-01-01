@@ -5,9 +5,12 @@
  * 10 أنواع، حقول حسب النوع، حتى 10 صور، والمنشور يُرسل للمراجعة (status 'pending') دائماً.
  * النشر ممكن بنصّ أو صورة واحدة على الأقل؛ نوع «صورة» يحتاج صورة.
  */
+import { editPhoto } from "@/lib/media/edit-photo";
+import { originalOf } from "@/lib/media/form-photo";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ImagePlus, Loader2, MapPin, X } from "lucide-react";
+import { CheckCircle2, ImagePlus, Loader2, MapPin, X, Wand2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { libyaCities } from "@/lib/categories";
@@ -63,12 +66,21 @@ export default function CreateCommunityPostPage() {
     (text.trim().length > 0 || files.length > 0) &&
     !(type === "image" && files.length === 0);
 
-  const addFiles = (list: FileList | null) => {
+  const addFiles = async (list: FileList | null) => {
     if (!list) return;
-    const imgs = Array.from(list).filter((f) => f.type.startsWith("image/"));
+    const { files: imgs, repeated } = await withoutRepeats(
+      files.map(originalOf),
+      Array.from(list).filter((f) => f.type.startsWith("image/"))
+    );
+    if (repeated) toast.warning(REPEATED);
     const room = MAX_IMAGES - files.length;
     if (imgs.length > room) toast.error(`الحد الأقصى ${MAX_IMAGES} صور`);
     setFiles((prev) => [...prev, ...imgs.slice(0, Math.max(0, room))]);
+  };
+
+  const editFile = async (file: File) => {
+    const next = await editPhoto(file, "post");
+    if (next) setFiles((prev) => prev.map((f) => (f === file ? next : f)));
   };
 
   const publish = async () => {
@@ -260,6 +272,16 @@ export default function CreateCommunityPostPage() {
                   <div key={src} className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={src} alt="" className="h-full w-full object-cover" />
+                    {!submitting && (
+                      <button
+                        type="button"
+                        onClick={() => void editFile(files[i])}
+                        className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white"
+                        aria-label="تعديل الصورة"
+                      >
+                        <Wand2 size={15} />
+                      </button>
+                    )}
                     {!submitting && (
                       <button
                         type="button"

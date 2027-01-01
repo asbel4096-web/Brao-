@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Loader2, Trash2 } from "lucide-react";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -104,7 +105,7 @@ function AgentForm({ uid, card }: { uid: string; card: PropertyAgent | null }) {
             {picture ? "تغيير الصورة" : "أضف شعاراً أو صورة"}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f && f.type.startsWith("image/")) setFile(f);
+              if (f && f.type.startsWith("image/")) void editPhoto(f, "avatar").then((done) => done && setFile(done));
               e.target.value = "";
             }} />
           </label>

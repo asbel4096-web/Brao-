@@ -32,9 +32,9 @@ export const KINDS: Record<MediaKind, KindSpec> = {
   parts: { label: "قطع الغيار", ratio: "1:1", locked: false, maxSide: 1920 },
   service: { label: "الخدمات", ratio: "4:3", locked: false, maxSide: 1920 },
   post: { label: "المنشورات", ratio: "1:1", locked: false, maxSide: 1920 },
-  logo: { label: "شعار المتجر", ratio: "1:1", locked: true, maxSide: 1024 },
+  logo: { label: "الشعار", ratio: "1:1", locked: true, maxSide: 1024 },
   avatar: { label: "الصورة الشخصية", ratio: "1:1", locked: true, maxSide: 1024 },
-  cover: { label: "غلاف المتجر", ratio: "16:9", locked: true, maxSide: 1920 },
+  cover: { label: "الغلاف", ratio: "16:9", locked: true, maxSide: 1920 },
   story: { label: "القصص", ratio: "9:16", locked: true, maxSide: 1920 },
   reel: { label: "الريلز", ratio: "9:16", locked: true, maxSide: 1920 },
   banner: { label: "البنرات", ratio: "16:9", locked: false, maxSide: 1920 },
@@ -82,3 +82,14 @@ const PARTS = new Set(["parts", "car-parts", "truck-parts", "electric-parts", "u
 
 /** نوع صور الإعلان من قسمه. */
 export const kindOfCategory = (category: string): MediaKind => (PARTS.has(category) ? "parts" : "listing");
+
+/** ما تحفظه لوحة الإدارة: كل نوع معروف ونسبته صحيحة، وإلا null. القيم الافتراضية لا تُخزَّن. */
+export function checkRatios(input: unknown): RatioSettings | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const out: RatioSettings = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (!MEDIA_KINDS.includes(k as MediaKind) || parseRatio(v) === null) return null;
+    if (v !== KINDS[k as MediaKind].ratio) out[k as MediaKind] = (v as string).trim();
+  }
+  return out;
+}

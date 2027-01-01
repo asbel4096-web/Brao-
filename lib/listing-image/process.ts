@@ -10,10 +10,13 @@ import {
   NO_EDIT,
   applyAdjustments,
   autoEdit,
+  isNeutral,
   isNoEdit,
   outputSize,
+  turnedSize,
   type PhotoEdit,
 } from "./core";
+import { type Crop, cropPixels, findContent } from "../media/geometry";
 
 /** "auto" = تحليل تلقائي للصورة نفسها. */
 export type EditChoice = PhotoEdit | "auto";
@@ -47,38 +50,37 @@ export function releasePhoto(source: PhotoSource): void {
   if ("close" in source) source.close();
 }
 
-/** يرسم الصورة (بعد التدوير) على canvas بأطول ضلع `maxSide` أو بحجم الرفع. */
-export function drawPhoto(
-  source: PhotoSource,
-  rotate: PhotoEdit["rotate"],
-  maxSide?: number
-): HTMLCanvasElement {
-  const sw = source.width;
-  const sh = source.height;
-  const out = outputSize(sw, sh);
+type Geometry = Pick<PhotoEdit, "rotate" | "flipH" | "flipV" | "crop">;
+
+/** يرسم الصورة (تدوير ← قلب ← قص) على canvas بأطول ضلع `maxSide` أو بحجم الرفع. */
+export function drawPhoto(source: PhotoSource, geometry: Geometry, maxSide?: number): HTMLCanvasElement {
+  const { width: sw, height: sh } = source;
+  const turned = turnedSize(geometry, sw, sh);
+  // القص من الدقة الأصلية، ثم التصغير: لا تضيع جودة عند التكبير.
+  const cut = cropPixels(geometry.crop, turned.w, turned.h);
+  const out = outputSize(cut.w, cut.h);
   const k = maxSide ? Math.min(1, maxSide / Math.max(out.width, out.height)) : 1;
-  const w = Math.max(1, Math.round(out.width * k));
-  const h = Math.max(1, Math.round(out.height * k));
-  const turned = rotate === 90 || rotate === 270;
 
   const canvas = document.createElement("canvas");
-  canvas.width = turned ? h : w;
-  canvas.height = turned ? w : h;
+  canvas.width = Math.max(1, Math.round(out.width * k));
+  canvas.height = Math.max(1, Math.round(out.height * k));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas غير مدعوم");
   // خلفية بيضاء: PNG الشفافة تصير سوداء في JPEG بدونها.
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingQuality = "high";
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rotate * Math.PI) / 180);
-  ctx.drawImage(source, -w / 2, -h / 2, w, h);
+  ctx.scale(canvas.width / cut.w, canvas.height / cut.h);
+  ctx.translate(turned.w / 2 - cut.x, turned.h / 2 - cut.y);
+  ctx.scale(geometry.flipH ? -1 : 1, geometry.flipV ? -1 : 1);
+  ctx.rotate((geometry.rotate * Math.PI) / 180);
+  ctx.drawImage(source, -sw / 2, -sh / 2, sw, sh);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   return canvas;
 }
 
 export function editCanvas(canvas: HTMLCanvasElement, edit: PhotoEdit): void {
-  if (isNoEdit({ ...edit, rotate: 0 })) return;
+  if (isNeutral(edit)) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -86,8 +88,15 @@ export function editCanvas(canvas: HTMLCanvasElement, edit: PhotoEdit): void {
   ctx.putImageData(image, 0, 0);
 }
 
+/** يبحث عن حواف فارغة حول المحتوى، بعد التدوير والقلب. */
+export function contentOf(source: PhotoSource, geometry: Geometry): Crop | null {
+  const small = drawPhoto(source, { ...geometry, crop: null }, 400);
+  const ctx = small.getContext("2d");
+  return ctx && findContent(ctx.getImageData(0, 0, small.width, small.height).data, small.width, small.height);
+}
+
 export function analyzePhoto(source: PhotoSource): PhotoEdit {
-  const small = drawPhoto(source, 0, 256);
+  const small = drawPhoto(source, NO_EDIT, 256);
   const ctx = small.getContext("2d");
   if (!ctx) return { ...NO_EDIT };
   return autoEdit(ctx.getImageData(0, 0, small.width, small.height).data);
@@ -103,6 +112,18 @@ function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+/** ملفات أنتجها المحرر، مع أصلها وتعديلها: يُعاد فتحها من الأصل ولا تُرمَّز مرتين. */
+const made = new WeakMap<Blob, { original: File; edit: PhotoEdit }>();
+
+export const madeFrom = (file: Blob) => made.get(file);
+
+/** صورة جاهزة للرفع من محرر الصور، بلا علامة مائية. */
+export async function renderEdited(original: File, edit: PhotoEdit, maxSide?: number): Promise<File> {
+  const file = await renderPhoto(original, original.name || "photo", edit, { stamp: false, maxSide });
+  made.set(file, { original, edit });
+  return file;
+}
+
 /** يُنتج ملف الرفع النهائي. `stamp: false` للصور التي تحمل العلامة أصلاً. */
 export async function renderPhoto(
   file: Blob,
@@ -110,10 +131,11 @@ export async function renderPhoto(
   choice: EditChoice,
   { stamp = true, maxSide }: { stamp?: boolean; maxSide?: number } = {}
 ): Promise<File> {
+  if (!stamp && !maxSide && choice !== "auto" && isNoEdit(choice) && made.has(file)) return file as File;
   const source = await loadPhoto(file);
   try {
     const edit = choice === "auto" ? analyzePhoto(source) : choice;
-    const canvas = drawPhoto(source, edit.rotate, maxSide);
+    const canvas = drawPhoto(source, edit, maxSide);
     editCanvas(canvas, edit);
     if (stamp) {
       const ctx = canvas.getContext("2d");

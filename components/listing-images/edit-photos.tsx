@@ -2,8 +2,12 @@
 
 /** إدارة صور إعلان منشور: ترتيب، صورة رئيسية، حذف، إضافة، تحسين. */
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Wand2, X } from "lucide-react";
-import { NO_EDIT, hasSiteStamp, isNoEdit, isOptimizableSrc, type PhotoEdit } from "@/lib/listing-image/core";
+import { ChevronLeft, ChevronRight, GripVertical, ImagePlus, Loader2, Star, Wand2, X } from "lucide-react";
+import { NO_EDIT, hasSiteStamp, isNoEdit, type PhotoEdit } from "@/lib/listing-image/core";
+import { moved, usePhotoOrder } from "@/components/media/photo-order";
+import { fetchStored } from "@/lib/media/form-photo";
+import { kindOfCategory } from "@/lib/media/kinds";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { loadPhoto, releasePhoto } from "@/lib/listing-image/process";
 import { uploadListingPhoto } from "@/lib/listing-image/upload";
 import { ImageEditor } from "./image-editor";
@@ -37,12 +41,16 @@ const needsUpload = (p: EditPhoto) => !p.url || (!!p.edit && !isNoEdit(p.edit));
 export async function commitPhotos(
   uid: string,
   photos: EditPhoto[],
-  onChange: (next: EditPhoto[]) => void
+  onChange: (next: EditPhoto[]) => void,
+  onProgress?: (done: number, total: number) => void
 ): Promise<string[]> {
   const next = [...photos];
+  const total = next.filter(needsUpload).length;
+  let done = 0;
   for (let i = 0; i < next.length; i++) {
     const p = next[i];
     if (!needsUpload(p)) continue;
+    onProgress?.(done++, total);
     const url = await uploadListingPhoto(
       uid,
       p.file!,
@@ -56,25 +64,18 @@ export async function commitPhotos(
   return next.map((p) => p.url!);
 }
 
-/** جلب صورة مخزّنة من نفس النطاق (Storage لا يسمح بقراءتها من canvas مباشرة). */
-async function fetchStored(url: string): Promise<File> {
-  const src = isOptimizableSrc(url) ? `/_next/image?url=${encodeURIComponent(url)}&w=1920&q=90` : url;
-  const res = await fetch(src);
-  if (!res.ok) throw new Error("fetch failed");
-  const blob = await res.blob();
-  return new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" });
-}
-
 export function EditPhotos({
   photos,
   onChange,
   minPhotos,
   disabled,
+  category = "",
 }: {
   photos: EditPhoto[];
   onChange: (next: EditPhoto[]) => void;
   minPhotos: number;
   disabled?: boolean;
+  category?: string;
 }) {
   const input = useRef<HTMLInputElement | null>(null);
   const [editing, setEditing] = useState<EditPhoto | null>(null);
@@ -82,14 +83,15 @@ export function EditPhotos({
   const [error, setError] = useState("");
 
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= photos.length || from === to) return;
-    const next = [...photos];
-    next.splice(to, 0, next.splice(from, 1)[0]);
-    onChange(next);
+    const next = moved(photos, from, to);
+    if (next !== photos) onChange(next);
   };
+  const order = usePhotoOrder(move);
 
-  const add = async (files: File[]) => {
+  const add = async (picked: File[]) => {
     setError("");
+    const { files, repeated } = await withoutRepeats(photos.flatMap((p) => (p.file ? [p.file] : [])), picked);
+    if (repeated) setError(REPEATED);
     if (photos.length + files.length > MAX_PHOTOS) return setError(`الحد الأقصى ${MAX_PHOTOS} صورة.`);
     for (const f of files) {
       if (!f.type.startsWith("image/") || f.size > MAX_FILE)
@@ -123,7 +125,7 @@ export function EditPhotos({
       <span className="label">صور الإعلان ({photos.length})</span>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {photos.map((p, i) => (
-          <div key={p.id} data-testid="edit-photo" className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+          <div key={p.id} data-testid="edit-photo" data-photo-index={i} className={`${order.over === i ? "ring-4 ring-brand-400 " : ""}relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800`}>
             {p.file ? (
               <PhotoThumb file={p.file} edit={p.edit} alt={`صورة ${i + 1}`} boxRatio={4 / 3} sizes="240px" />
             ) : (
@@ -151,7 +153,10 @@ export function EditPhotos({
               <button type="button" aria-label="اجعلها الرئيسية" disabled={disabled || i === 0} onClick={() => move(i, 0)} className={round}>
                 <Star size={13} />
               </button>
-              <button type="button" aria-label="تحسين الصورة" disabled={disabled || !!busy} onClick={() => open(p)} className={round}>
+              <button type="button" aria-label="اسحب لترتيب الصورة" disabled={disabled} className={`${round} touch-none cursor-grab active:cursor-grabbing`} {...order.handle(i)}>
+                <GripVertical size={13} />
+              </button>
+              <button type="button" aria-label="تعديل الصورة" disabled={disabled || !!busy} onClick={() => open(p)} className={round}>
                 {busy === p.id ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
               </button>
               <button type="button" aria-label="تأخير الصورة" disabled={disabled || i === photos.length - 1} onClick={() => move(i, i + 1)} className={round}>
@@ -192,6 +197,7 @@ export function EditPhotos({
       {editing?.file && (
         <ImageEditor
           file={editing.file}
+          kind={kindOfCategory(category)}
           initial={editing.edit ?? (editing.url ? NO_EDIT : "auto")}
           onClose={() => setEditing(null)}
           onSave={(edit) => {

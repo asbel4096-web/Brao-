@@ -9,6 +9,7 @@ import { Strip } from "@/components/electronics/owner-tools";
 import { QrSheet } from "@/components/electronics/store-tools";
 import { Chip, LOAD_FAILED, Loading, Message, Retry } from "@/components/electronics/ui";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { useToast } from "@/contexts/ToastContext";
 import { useRead, useWatch } from "@/hooks/electronics/use-electronics";
@@ -195,9 +196,11 @@ function Form({ uid, draft, revision, status, onClose }: { uid: string; draft: D
     setStep(s);
     top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
-  const pick = (k: "logo" | "cover", file: File | undefined) => {
+  const pick = async (k: "logo" | "cover", picked: File | undefined) => {
+    if (!picked) return;
+    if (!/^image\//.test(picked.type)) return toast.warning("اختر صوراً فقط");
+    const file = await editPhoto(picked, k);
     if (!file) return;
-    if (!/^image\//.test(file.type)) return toast.warning("اختر صوراً فقط");
     const key = `local:${crypto.randomUUID()}`;
     files.current[key] = file;
     set(k, key);

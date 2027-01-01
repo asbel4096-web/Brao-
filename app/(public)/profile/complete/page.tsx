@@ -7,6 +7,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { updateProfile, signOut } from "firebase/auth";
 import { Camera, Eye, EyeOff, Check, X, AtSign, Lock } from "lucide-react";
 import { db, storage, auth } from "@/lib/firebase";
+import { editPhoto } from "@/lib/media/edit-photo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
@@ -208,13 +209,16 @@ function CompleteProfilePageInner() {
     };
   }, [username, user?.uid]);
 
-  const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("الصورة يجب أن تكون أقل من 5 ميجابايت.");
+  const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    e.target.value = ""; // يسمح باختيار الصورة نفسها مرة أخرى
+    if (!picked) return;
+    if (!picked.type.startsWith("image/") || picked.size > 25 * 1024 * 1024) {
+      toast.error("اختر صورة أقل من 25 ميجابايت.");
       return;
     }
+    const file = await editPhoto(picked, "avatar");
+    if (!file) return;
     setPhotoFile(file);
   };
 

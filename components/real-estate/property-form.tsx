@@ -7,6 +7,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, FileX, History, ImagePlus, Loader2, LocateFixed, MapPin, Star, Trash2, Video, X } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
+import { PhotoTools, moved, usePhotoOrder } from "@/components/media/photo-order";
+import { editFormPhoto, originalOf } from "@/lib/media/form-photo";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { ProvidersMap } from "@/components/service-providers/providers-map";
 import { useAuth } from "@/contexts/AuthContext";
@@ -190,10 +193,12 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
   };
 
   /* -------- media -------- */
-  const addPhotos = (list: FileList | null) => {
-    const picked = Array.from(list ?? []), good = picked.filter((x) => PHOTO_TYPES.test(x.type));
+  const addPhotos = async (list: FileList | null) => {
+    const all = Array.from(list ?? []), picked = all.filter((x) => PHOTO_TYPES.test(x.type));
+    if (picked.length < all.length) toast.warning("اختر صوراً فقط");
+    const { files: good, repeated } = await withoutRepeats(form.images.flatMap((k) => (files.current[k] ? [originalOf(files.current[k])] : [])), picked);
+    if (repeated) toast.warning(REPEATED);
     const room = LIMITS.maxImages - form.images.length;
-    if (good.length < picked.length) toast.warning("اختر صوراً فقط");
     if (good.length > room) toast.warning(`أُضيفت أول الصور فقط. الحد ${LIMITS.maxImages} صورة.`);
     const keys = good.slice(0, room).map((file) => {
       const key = `local:${crypto.randomUUID()}`;
@@ -207,6 +212,18 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
   const setImages = (change: (v: string[]) => string[]) => {
     setForm((x) => ({ ...x, images: change(x.images) }));
     clear("images");
+  };
+  const [editing, setEditing] = useState("");
+  const order = usePhotoOrder((from, to) => setImages((v) => moved(v, from, to)));
+  const editAt = async (key: string) => {
+    setEditing(key);
+    try {
+      const next = await editFormPhoto(key, files.current, "property");
+      if (next) setImages((v) => v.map((k) => (k === key ? next : k)));
+    } catch {
+      toast.error("تعذّر فتح الصورة للتعديل. حاول مرة أخرى.");
+    }
+    setEditing("");
   };
   const dropVideo = () => {
     videoRun.current++;
@@ -418,9 +435,10 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">أضف حتى {LIMITS.maxImages} صورة. الصورة الأولى هي الغلاف.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {form.images.map((key, i) => (
-              <div key={key} className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+              <div key={key} data-photo-index={i} className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 ${order.over === i ? "ring-4 ring-brand-400" : ""}`}>
                 <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
                   {thumb(key, i)}
+                  <PhotoTools label={`الصورة ${i + 1}`} busy={editing === key} onEdit={() => void editAt(key)} handle={order.handle(i)} />
                   <button type="button" onClick={() => setImages((v) => v.filter((x) => x !== key))} aria-label={`حذف الصورة ${i + 1}`}
                     className="absolute left-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white">
                     <Trash2 size={15} />

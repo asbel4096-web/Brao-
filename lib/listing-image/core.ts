@@ -5,6 +5,9 @@
  * بياض ولا تغيير صبغة ولا إزالة محتوى، والحدود مقيّدة حتى لا يُضلَّل المشتري.
  */
 
+import { type Crop, fitCrop, flipCrop, isWhole, turnCrop, zoomOf } from "../media/geometry";
+import { parseRatio } from "../media/kinds";
+
 export interface PhotoEdit {
   /** -30..30 */
   brightness: number;
@@ -22,6 +25,13 @@ export interface PhotoEdit {
   black: number;
   white: number;
   rotate: 0 | 90 | 180 | 270;
+  /** القلب يُطبَّق بعد التدوير، ثم القص (انظر lib/media/geometry.ts). */
+  flipH: boolean;
+  flipV: boolean;
+  /** null = الصورة كاملة. */
+  crop: Crop | null;
+  /** النسبة المختارة («4:3»)، أو null عند عرض الصورة بنسبتها. للواجهة فقط. */
+  ratio: string | null;
 }
 
 export const NO_EDIT: PhotoEdit = {
@@ -34,6 +44,10 @@ export const NO_EDIT: PhotoEdit = {
   black: 0,
   white: 255,
   rotate: 0,
+  flipH: false,
+  flipV: false,
+  crop: null,
+  ratio: null,
 };
 
 export const EDIT_LIMITS = {
@@ -59,8 +73,60 @@ export function clampEdit(e: PhotoEdit): PhotoEdit {
   return out;
 }
 
+/** لا يتغير لون أي بكسل (قد يبقى تدوير أو قلب أو قص). */
+export function isNeutral(e: PhotoEdit): boolean {
+  return (Object.keys(EDIT_LIMITS) as (keyof typeof EDIT_LIMITS)[]).every((k) => e[k] === NO_EDIT[k]);
+}
+
 export function isNoEdit(e: PhotoEdit): boolean {
-  return (Object.keys(NO_EDIT) as (keyof PhotoEdit)[]).every((k) => e[k] === NO_EDIT[k]);
+  return isNeutral(e) && e.rotate === 0 && !e.flipH && !e.flipV && isWhole(e.crop);
+}
+
+/** جزء الهندسة من التعديل: يبقى عند تغيير الإضاءة أو مقارنة «قبل». */
+export const geometryOf = ({ rotate, flipH, flipV, crop, ratio }: PhotoEdit) => ({ rotate, flipH, flipV, crop, ratio });
+
+/** أبعاد الصورة بعد التدوير. */
+export const turnedSize = (e: Pick<PhotoEdit, "rotate">, width: number, height: number) =>
+  e.rotate === 90 || e.rotate === 270 ? { w: height, h: width } : { w: width, h: height };
+
+/** تدوير ربع دورة: يبقى ما في الإطار في مكانه، بالنسبة المختارة نفسها. */
+export function withTurn(e: PhotoEdit, quarters: number, width: number, height: number): PhotoEdit {
+  const rotate = ((((e.rotate / 90 + quarters) % 4) + 4) % 4) * 90 as PhotoEdit["rotate"];
+  if (!e.crop) return { ...e, rotate };
+  const crop = turnCrop(e.crop, quarters);
+  const ratio = parseRatio(e.ratio);
+  if (!ratio) return { ...e, rotate, crop };
+  const before = turnedSize(e, width, height);
+  const { w, h } = turnedSize({ rotate }, width, height);
+  return { ...e, rotate, crop: fitCrop(w, h, ratio, crop.x + crop.w / 2, crop.y + crop.h / 2, zoomOf(e.crop, before.w, before.h)) };
+}
+
+export const withFlip = (e: PhotoEdit, horizontal: boolean, vertical: boolean): PhotoEdit => ({
+  ...e,
+  flipH: horizontal ? !e.flipH : e.flipH,
+  flipV: vertical ? !e.flipV : e.flipV,
+  crop: e.crop && flipCrop(e.crop, horizontal, vertical),
+});
+
+/** يختار نسبة («4:3») حول مركز القص الحالي، أو null للصورة كاملة. */
+export function withRatio(e: PhotoEdit, ratio: string | null, width: number, height: number): PhotoEdit {
+  const value = parseRatio(ratio);
+  if (!value) return { ...e, ratio: null, crop: null };
+  const { w, h } = turnedSize(e, width, height);
+  const c = e.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  return { ...e, ratio, crop: fitCrop(w, h, value, c.x + c.w / 2, c.y + c.h / 2) };
+}
+
+/** يقص حول المحتوى (بعد إزالة الفراغات)، داخل النسبة المختارة إن وُجدت. */
+export function withContent(e: PhotoEdit, content: Crop, width: number, height: number): PhotoEdit {
+  const value = parseRatio(e.ratio);
+  if (!value) return { ...e, crop: content };
+  const { w, h } = turnedSize(e, width, height);
+  const c = fitCrop(content.w * w, content.h * h, value);
+  return {
+    ...e,
+    crop: { x: content.x + c.x * content.w, y: content.y + c.y * content.h, w: c.w * content.w, h: c.h * content.h },
+  };
 }
 
 /** أقصى نسبة قصّ مقبولة قبل التحوّل إلى عرض الصورة كاملة. */

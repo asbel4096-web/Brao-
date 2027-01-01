@@ -22,10 +22,10 @@ function inside(c: Crop): Crop {
   return { x: clamp(c.x, 0, 1 - w), y: clamp(c.y, 0, 1 - h), w, h };
 }
 
-/** أكبر قص بنسبة `ratio` (عرض ÷ ارتفاع)، مركزه أقرب ما يمكن إلى (cx, cy). */
-export function fitCrop(w: number, h: number, ratio: number, cx = 0.5, cy = 0.5): Crop {
-  const cw = Math.min(1, (ratio * h) / w);
-  const ch = Math.min(1, w / (ratio * h));
+/** أكبر قص بنسبة `ratio` (عرض ÷ ارتفاع) مكبّراً `zoom` مرة، مركزه أقرب ما يمكن إلى (cx, cy). */
+export function fitCrop(w: number, h: number, ratio: number, cx = 0.5, cy = 0.5, zoom = 1): Crop {
+  const cw = Math.min(1, (ratio * h) / w) / zoom;
+  const ch = Math.min(1, w / (ratio * h)) / zoom;
   return inside({ x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch });
 }
 

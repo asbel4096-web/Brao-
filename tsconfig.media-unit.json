@@ -12,5 +12,5 @@
     "outDir": ".media-unit-build",
     "rootDir": "."
   },
-  "include": ["lib/media/geometry.ts", "lib/media/kinds.ts", "lib/listing-image/core.ts", "tests/media/*.test.ts"]
+  "include": ["lib/media/geometry.ts", "lib/media/kinds.ts", "lib/media/same-photo.ts", "lib/listing-image/core.ts", "tests/media/*.test.ts"]
 }

@@ -21,6 +21,7 @@ import {
   validateImageFile,
   deleteImageByURL,
 } from "@/lib/dealer/storage";
+import { editPhoto } from "@/lib/media/edit-photo";
 
 /**
  * Tab: تحرير لوجو أو غلاف المعرض.
@@ -53,12 +54,12 @@ export function ImageEditTab({ kind }: Props) {
   const handleSelect = () => fileInputRef.current?.click();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
+    const picked = e.target.files?.[0];
+    if (!picked || !user) return;
 
-    // فحص الملف
-    const validation = validateImageFile(file, {
-      maxMB: isLogo ? 3 : 5,
+    // فحص الملف (المحرر يصغّره، فلا حاجة لحد أقل)
+    const validation = validateImageFile(picked, {
+      maxMB: 25,
       allowedTypes: ["image/jpeg", "image/png", "image/webp"],
     });
     if (!validation.ok) {
@@ -66,6 +67,9 @@ export function ImageEditTab({ kind }: Props) {
       e.target.value = "";
       return;
     }
+    e.target.value = "";
+    const file = await editPhoto(picked, kind);
+    if (!file) return;
 
     setUploading(true);
     try {
@@ -98,7 +102,6 @@ export function ImageEditTab({ kind }: Props) {
       toast.error(err?.message || "فشل الرفع");
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   };
 

@@ -2,9 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, X, Wand2 } from "lucide-react";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, storage } from "@/lib/firebase";
+import { editPhoto } from "@/lib/media/edit-photo";
+import { originalOf } from "@/lib/media/form-photo";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
+import { NO_EDIT } from "@/lib/listing-image/core";
+import { renderPhoto } from "@/lib/listing-image/process";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useBannedWordsCheck } from "@/hooks/admin/use-banned-words-check";
@@ -64,14 +69,27 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
     setCategory("cars");
   };
 
-  const pickImages = (files: FileList | null) => {
-    if (!files) return;
+  const pickImages = async (list: FileList | null) => {
+    if (!list) return;
     const room = FRIDAY_MAX_IMAGES - images.length;
-    const picked = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
+    const { files, repeated } = await withoutRepeats(
+      images.map((im) => originalOf(im.file)),
+      Array.from(list).filter((f) => f.type.startsWith("image/"))
+    );
+    if (repeated) toast.warning(REPEATED);
+    const picked = files
       .slice(0, room)
       .map((f) => ({ file: f, preview: URL.createObjectURL(f) }));
     setImages((prev) => [...prev, ...picked]);
+  };
+
+  const editImage = async (i: number) => {
+    const old = images[i];
+    const file = await editPhoto(old.file, "post");
+    if (!file || file === old.file) return;
+    const preview = URL.createObjectURL(file);
+    setImages((prev) => prev.map((im) => (im === old ? { file, preview } : im)));
+    URL.revokeObjectURL(old.preview);
   };
 
   const removeImage = (i: number) => {
@@ -107,7 +125,8 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
       // 1) رفع الصور إلى مسار listing-images (مسموح في قواعد Storage)
       const urls: string[] = [];
       for (let i = 0; i < images.length; i++) {
-        const f = images[i].file;
+        // تصغير وضغط قبل الرفع؛ ما لا يستطيع المتصفح رسمه يُرفع كما هو.
+        const f = await renderPhoto(images[i].file, images[i].file.name || "img", NO_EDIT, { stamp: false }).catch(() => images[i].file);
         const safe = (f.name || "img").replace(/\s+/g, "-").toLowerCase();
         const r = ref(
           storage,
@@ -200,6 +219,14 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
                     className="h-20 w-20 rounded-2xl object-cover"
                   />
                   <button
+                    type="button"
+                    onClick={() => void editImage(i)}
+                    className="absolute bottom-1 right-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white"
+                    aria-label="تعديل الصورة"
+                  >
+                    <Wand2 size={14} />
+                  </button>
+                  <button
                     onClick={() => removeImage(i)}
                     className="absolute -left-1.5 -top-1.5 rounded-full bg-rose-500 p-0.5 text-white shadow"
                     aria-label="حذف الصورة"
@@ -224,7 +251,10 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
                 accept="image/*"
                 multiple
                 hidden
-                onChange={(e) => pickImages(e.target.files)}
+                onChange={(e) => {
+                  void pickImages(e.target.files);
+                  e.target.value = "";
+                }}
               />
             </div>
 
