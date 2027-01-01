@@ -10,8 +10,10 @@ import { useRouter } from "next/navigation";
 import { Copy, Eye, MessageCircle, Share2, Store, TrendingUp } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { MerchantDashboard } from "@/components/merchant/dashboard";
 import { MyMerchant } from "@/components/merchant/form";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
+import { useDashboardOpen } from "@/hooks/merchant/use-dashboard";
 import { useMerchant } from "@/hooks/merchant/use-merchant";
 import { isShowroomAccount } from "@/lib/merchant/form";
 import { formatNumber } from "@/lib/utils";
@@ -22,7 +24,9 @@ export default function MyStorePage() {
   const { user, profile, loading, isAdmin } = useAuth() as any;
   // The merchant store: when it is open, and before that for staff only. Everybody else has this page as before.
   const merchants = useFeatureFlag("unified_merchant") || isAdmin === true;
-  const merchant = useMerchant(merchants && user ? user.uid : null).value;
+  const record = useMerchant(merchants && user ? user.uid : null), merchant = record.value;
+  // The dashboard replaces the figures below, for an account that has a store record.
+  const open = useDashboardOpen(), dashboard = open && !!merchant, deciding = open && record.loading;
   const router = useRouter();
   const toast = useToast();
   const [handle, setHandle] = useState<string | null>(null);
@@ -38,10 +42,14 @@ export default function MyStorePage() {
   useEffect(() => {
     if (!user) return;
     ownedHandle(user.uid, profile?.username).then(setHandle);
+  }, [user, profile?.username]);
+
+  useEffect(() => {
+    if (!user || dashboard || deciding) return;
     fetchStoreStats()
       .then(setStats)
       .catch((e) => setStatsError(e?.message || "تعذّر تحميل الإحصاءات"));
-  }, [user, profile?.username]);
+  }, [user, profile?.username, dashboard, deciding]);
 
   if (!user) return null;
   const showroom = isShowroomAccount(profile) || merchant?.status === "approved";
@@ -79,7 +87,8 @@ export default function MyStorePage() {
         <Store size={22} /> متجري
       </h1>
 
-      {merchants && <div className="mt-5"><MyMerchant key={user.uid} uid={user.uid} profile={profile} handle={handle} /></div>}
+      {merchants && <div className="mt-5"><MyMerchant key={user.uid} uid={user.uid} profile={profile} handle={handle}
+        dashboard={open ? (m, onEdit) => <MerchantDashboard uid={m.uid} departments={m.departments} onEdit={onEdit} /> : undefined} /></div>}
 
       <div className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="text-sm font-black text-slate-900 dark:text-white">{merchant ? "رابط متجرك" : "رابط معرضك"}</div>
@@ -119,6 +128,7 @@ export default function MyStorePage() {
         )}
       </div>
 
+      {!dashboard && !deciding && <>
       <h2 className="mt-8 text-lg font-black text-slate-900 dark:text-white">إحصاءات آخر 30 يوماً وإجمالي المعرض</h2>
       {statsError && <p className="mt-3 text-sm text-rose-600">{statsError}</p>}
       {!stats && !statsError && <div className="skeleton mt-3 h-28 w-full rounded-3xl" />}
@@ -190,6 +200,7 @@ export default function MyStorePage() {
           </div>
         </>
       )}
+      </>}
     </section>
   );
 }

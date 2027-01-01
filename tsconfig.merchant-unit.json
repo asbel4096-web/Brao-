@@ -18,6 +18,7 @@
   },
   "include": [
     "lib/merchant/core.ts",
+    "lib/merchant/dashboard.ts",
     "tests/merchant/*.test.ts"
   ]
 }

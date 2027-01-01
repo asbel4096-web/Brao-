@@ -6,11 +6,10 @@
  * republishes an expired listing. The end date itself is server-only (rules).
  */
 import { useState } from "react";
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { CalendarClock, CalendarX, RefreshCw } from "lucide-react";
-import { db } from "@/lib/firebase";
 import type { Listing } from "@/lib/types";
 import { expiryView, toMillis } from "@/lib/listing-expiry/expiry";
+import { renewListing } from "@/lib/listing-expiry/renew";
 
 export function ListingExpiryBar({ listing, variant = "card" }: { listing: Listing; variant?: "card" | "panel" }) {
   const [busy, setBusy] = useState(false);
@@ -29,7 +28,7 @@ export function ListingExpiryBar({ listing, variant = "card" }: { listing: Listi
     setBusy(true);
     setMsg(null);
     try {
-      await updateDoc(doc(db, "listings", listing.id), { renewedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await renewListing(listing.id);
       setDone(true);
       setMsg(v.expired ? "جُدِّد الإعلان، ويعود للظهور 60 يوماً" : "جُدِّد الإعلان 60 يوماً");
     } catch {

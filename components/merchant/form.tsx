@@ -30,15 +30,17 @@ import { cn } from "@/lib/utils";
 
 const useChange = (uid: string) => useWatch<Change>(`merchant change ${uid}`, (cb, onErr) => watchChange(uid, cb, onErr));
 
-/** `handle`: the reserved name of the store link. */
-export function MyMerchant({ uid, profile, handle }: { uid: string; profile: Doc | null; handle: string | null }) {
+/** `handle`: the reserved name of the store link. `dashboard`: shown with the store, under how it stands; it gets what opens the form. */
+export function MyMerchant({ uid, profile, handle, dashboard }: {
+  uid: string; profile: Doc | null; handle: string | null; dashboard?: (m: Merchant, onEdit: () => void) => ReactNode;
+}) {
   const m = useMerchant(uid);
   const [editing, setEditing] = useState(false);
   // Never the empty form after a failed read: saving it would replace the store.
   if (m.failed) return <Message icon={StoreIcon} text={LOAD_FAILED} action={<Retry onClick={() => window.location.reload()} />} />;
   if (m.loading) return <Loading />;
   if (editing) return <OpenForm uid={uid} merchant={m.value} profile={profile} onClose={() => setEditing(false)} />;
-  if (m.value) return <Standing merchant={m.value} handle={handle} onEdit={() => setEditing(true)} />;
+  if (m.value) return <Standing merchant={m.value} handle={handle} dashboard={dashboard} onEdit={() => setEditing(true)} />;
   return (
     <Message icon={StoreIcon} text="اجمع سياراتك ومنتجاتك وعقاراتك وخدماتك في صفحة واحدة باسم متجرك، مع فروعك وساعات عملك ورابط ورمز QR."
       action={<button type="button" className="btn-action" onClick={() => setEditing(true)}>أنشئ متجرك</button>} />
@@ -53,7 +55,9 @@ const NOTES: Record<string, string> = {
   rejected: "عدّل بيانات المتجر ليعود إلى المراجعة.", suspended: "إعلاناتك باقية كما هي. راسل الدعم إن أردت الاعتراض.",
 };
 
-function Standing({ merchant: m, handle, onEdit }: { merchant: Merchant; handle: string | null; onEdit: () => void }) {
+function Standing({ merchant: m, handle, dashboard, onEdit }: {
+  merchant: Merchant; handle: string | null; dashboard?: (m: Merchant, onEdit: () => void) => ReactNode; onEdit: () => void;
+}) {
   const change = useChange(m.uid).value;
   const toast = useToast(), confirm = useConfirm();
   const [qr, setQr] = useState(false);
@@ -99,6 +103,7 @@ function Standing({ merchant: m, handle, onEdit }: { merchant: Merchant; handle:
           <button type="button" className="btn-secondary" onClick={() => setQr(true)}><QrCode size={16} /> رمز QR</button>
         </div>
       )}
+      {dashboard && <div className="py-4">{dashboard(m, onEdit)}</div>}
       <Sections merchant={m} />
       {!stopped && <button type="button" disabled={busy} onClick={remove} className="btn-ghost text-rose-600 dark:text-rose-400"><Trash2 size={16} /> حذف المتجر الموحّد</button>}
       <QrSheet name={m.name} link={link} file={handle ?? "store"} open={qr} onClose={() => setQr(false)} />
