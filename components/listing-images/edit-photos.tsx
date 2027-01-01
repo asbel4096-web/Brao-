@@ -7,6 +7,7 @@ import { NO_EDIT, hasSiteStamp, isNoEdit, type PhotoEdit } from "@/lib/listing-i
 import { moved, usePhotoOrder } from "@/components/media/photo-order";
 import { fetchStored } from "@/lib/media/form-photo";
 import { kindOfCategory } from "@/lib/media/kinds";
+import { reportMedia, tooBig } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { loadPhoto, releasePhoto } from "@/lib/listing-image/process";
 import { uploadListingPhoto } from "@/lib/listing-image/upload";
@@ -15,7 +16,7 @@ import { PhotoThumb } from "./photo-thumb";
 import { SmartImage } from "./smart-image";
 
 export const MAX_PHOTOS = 20;
-const MAX_FILE = 25 * 1024 * 1024;
+const MAX_MB = 25;
 
 export interface EditPhoto {
   id: string;
@@ -42,7 +43,8 @@ export async function commitPhotos(
   uid: string,
   photos: EditPhoto[],
   onChange: (next: EditPhoto[]) => void,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  category = ""
 ): Promise<string[]> {
   const next = [...photos];
   const total = next.filter(needsUpload).length;
@@ -56,7 +58,8 @@ export async function commitPhotos(
       p.file!,
       i + 1,
       p.edit ?? "auto",
-      !(p.url && hasSiteStamp(p.url))
+      !(p.url && hasSiteStamp(p.url)),
+      kindOfCategory(category)
     );
     next[i] = { id: p.id, url };
     onChange([...next]);
@@ -94,11 +97,16 @@ export function EditPhotos({
     if (repeated) setError(REPEATED);
     if (photos.length + files.length > MAX_PHOTOS) return setError(`الحد الأقصى ${MAX_PHOTOS} صورة.`);
     for (const f of files) {
-      if (!f.type.startsWith("image/") || f.size > MAX_FILE)
-        return setError("كل الملفات يجب أن تكون صوراً أقل من 25 ميجابايت.");
+      if (!f.type.startsWith("image/")) {
+        reportMedia(kindOfCategory(category), "image", "rejected", "type", f);
+        return setError("اختر صوراً فقط.");
+      }
+      const refused = await tooBig(f, kindOfCategory(category), MAX_MB);
+      if (refused) return setError(refused);
       try {
         releasePhoto(await loadPhoto(f));
       } catch {
+        reportMedia(kindOfCategory(category), "image", "rejected", "unreadable", f);
         return setError(`تعذّرت قراءة الصورة «${f.name}». استخدم JPG أو PNG أو WebP.`);
       }
     }

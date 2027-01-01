@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { auth, db, storage } from "@/lib/firebase";
 import { editPhoto } from "@/lib/media/edit-photo";
+import { tooBig, tracked } from "@/lib/media/report";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { MyActivities } from "@/components/trusted-stores/my-activities";
@@ -94,8 +95,9 @@ export default function ProfilePage() {
       toast.error("اختر صورة فقط.");
       return;
     }
-    if (picked.size > 25 * 1024 * 1024) {
-      toast.error("الحجم الأعلى للغلاف 25 ميجابايت.");
+    const refused = await tooBig(picked, "cover", 25);
+    if (refused) {
+      toast.error(refused);
       return;
     }
     const file = await editPhoto(picked, "cover");
@@ -106,7 +108,7 @@ export default function ProfilePage() {
       const oldCoverUrl = profile?.coverURL; // لحذفه بعد نجاح الاستبدال
       const path = `users/${user.uid}/cover-${Date.now()}`;
       const sref = storageRef(storage, path);
-      await uploadBytes(sref, file, { contentType: file.type });
+      await tracked("cover", "image", file, () => uploadBytes(sref, file, { contentType: file.type }));
       const url = await getDownloadURL(sref);
       await updateDoc(doc(db, "users", user.uid), {
         coverURL: url,

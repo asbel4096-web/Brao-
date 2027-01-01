@@ -68,6 +68,8 @@ import { ImageEditor } from "@/components/listing-images/image-editor";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
 import { NO_EDIT, isNoEdit, type PhotoEdit } from "@/lib/listing-image/core";
 import { kindOfCategory } from "@/lib/media/kinds";
+import { reportMedia, tooBig } from "@/lib/media/report";
+import { photoLimits } from "@/lib/media/settings";
 import { readPhotoDraft, savePhotoDraft } from "@/lib/media/photo-draft";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { UploadProgress } from "@/components/media/upload-progress";
@@ -82,7 +84,7 @@ const initialState: FormState = initialListingForm;
 
 const MAX_IMAGES = 20;
 /** حد الملف الأصلي؛ المرفوع يُصغَّر إلى أقل بكثير من حد التخزين. */
-const MAX_IMAGE_SIZE = 25 * 1024 * 1024;
+const MAX_IMAGE_MB = 25;
 const DRAFT_KEY = "bratsho:addListingDraft";
 const TOTAL_STEPS = 5;
 
@@ -118,6 +120,9 @@ export default function AddListingPage() {
 
   const [form, setForm] = useState<FormState>(initialState);
   const [images, setImages] = useState<File[]>([]);
+  const [maxMb, setMaxMb] = useState(MAX_IMAGE_MB);
+  const photoKind = kindOfCategory(form.category);
+  useEffect(() => void photoLimits(photoKind).then(({ mb }) => setMaxMb(mb ?? MAX_IMAGE_MB)), [photoKind]);
   const [autoEnhance, setAutoEnhance] = useState(true);
   /** تعديلات المستخدم لكل صورة (تُطبَّق عند الرفع فقط). */
   const [edits, setEdits] = useState<Map<File, PhotoEdit>>(new Map());
@@ -294,18 +299,19 @@ export default function AddListingPage() {
       );
       return;
     }
-    const invalid = files.find(
-      (f) => !f.type.startsWith("image/") || f.size > MAX_IMAGE_SIZE
-    );
-    if (invalid) {
-      setError("كل الملفات يجب أن تكون صوراً أقل من 25 ميجابايت.");
-      return;
+    const kind = kindOfCategory(form.category);
+    for (const f of files) {
+      const isImage = f.type.startsWith("image/");
+      if (!isImage) reportMedia(kind, "image", "rejected", "type", f);
+      const refused = isImage ? await tooBig(f, kind, MAX_IMAGE_MB) : "اختر صوراً فقط.";
+      if (refused) return setError(refused);
     }
     // نرفض الآن ما لا يستطيع المتصفح قراءته (مثل HEIC) بدل الفشل عند النشر.
     for (const f of files) {
       try {
         releasePhoto(await loadPhoto(f));
       } catch {
+        reportMedia(kind, "image", "rejected", "unreadable", f);
         setError(`تعذّرت قراءة الصورة «${f.name}». استخدم JPG أو PNG أو WebP.`);
         return;
       }
@@ -539,7 +545,7 @@ export default function AddListingPage() {
         const choice = edits.get(images[i]) ?? (autoEnhance ? "auto" : NO_EDIT);
         // ما رُفع في محاولة سابقة بالتعديل نفسه لا يُرفع ثانية.
         const known = uploadedPhotos.current.get(images[i]);
-        const url = known?.choice === choice ? known.url : await uploadListingPhoto(user.uid, images[i], i + 1, choice);
+        const url = known?.choice === choice ? known.url : await uploadListingPhoto(user.uid, images[i], i + 1, choice, true, kindOfCategory(form.category));
         uploadedPhotos.current.set(images[i], { choice, url });
         imageUrls.push(url);
       }
@@ -730,7 +736,7 @@ export default function AddListingPage() {
               {step === 1 && (
                 <Card title="صور السيارة" subtitle="أضف صوراً واضحة وجذابة لسيارتك">
                   <p className="mb-3 text-xs font-bold text-slate-400">
-                    الحد الأدنى 3 صور · الأقصى {MAX_IMAGES} · حتى 25MB لكل صورة
+                    الحد الأدنى 3 صور · الأقصى {MAX_IMAGES} · حتى {maxMb}MB لكل صورة
                   </p>
 
                   {/* رفع رئيسي كبير + Drag&Drop */}

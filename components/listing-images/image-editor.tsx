@@ -43,6 +43,7 @@ import {
 } from "@/lib/listing-image/process";
 import { MAX_ZOOM, WHOLE, cropPixels, endGesture, isWhole, pushHistory, redo, startHistory, undo, zoomCrop, zoomOf, type Crop } from "@/lib/media/geometry";
 import { RATIO_CHOICES, resolveKind, type MediaKind } from "@/lib/media/kinds";
+import { reportMedia, tooBig } from "@/lib/media/report";
 import { mediaRatios } from "@/lib/media/settings";
 import { CropStage } from "./crop-stage";
 
@@ -96,7 +97,18 @@ export function ImageEditor({ file, initial, kind = "listing", onSave, onClose }
   useEffect(() => {
     let alive = true;
     let loaded: PhotoSource | null = null;
-    Promise.all([loadPhoto(file), mediaRatios()])
+    const open = async () => {
+      const refused = await tooBig(file, kind);
+      if (refused) throw new Error(refused);
+      return Promise.all([
+        loadPhoto(file).catch((e) => {
+          reportMedia(kind, "image", "rejected", "unreadable", file);
+          throw e;
+        }),
+        mediaRatios(),
+      ]);
+    };
+    open()
       .then(([s, settings]) => {
         if (!alive) return releasePhoto(s);
         loaded = s;
@@ -178,6 +190,7 @@ export function ImageEditor({ file, initial, kind = "listing", onSave, onClose }
       await onSave(edit);
     } catch (e) {
       console.error("photo edit failed", e);
+      reportMedia(kind, "image", "process", "compress", file);
       setError("تعذّر حفظ التعديل. حاول مرة أخرى.");
       setSaving(false);
     }

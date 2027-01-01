@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
 import { PhotoTools, moved, usePhotoOrder } from "@/components/media/photo-order";
 import { editFormPhoto, originalOf } from "@/lib/media/form-photo";
+import { withinSize } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { useAuth } from "@/contexts/AuthContext";
@@ -224,8 +225,10 @@ function Wizard({ uid, initial, status, flash = false, restored = false, wasSent
   const latest = useRef(form);
   latest.current = form;
   const add = (where: "photos" | "invoices", field: string, max: number) => async (list: FileList | null) => {
-    const picked = Array.from(list ?? []).filter((x) => /^image\//.test(x.type));
-    if (picked.length < (list?.length ?? 0)) toast.warning("اختر صوراً فقط");
+    const all = Array.from(list ?? []).filter((x) => /^image\//.test(x.type));
+    const { files: picked, refused } = where === "photos" ? await withinSize(all, "electronics") : { files: all, refused: "" };
+    if (refused) toast.warning(refused);
+    if (all.length < (list?.length ?? 0)) toast.warning("اختر صوراً فقط");
     const { files: good, repeated } = await withoutRepeats(latest.current[where].flatMap((k) => (files.current[k] ? [originalOf(files.current[k])] : [])), picked);
     if (repeated) toast.warning(REPEATED);
     const room = max - latest.current[where].length;

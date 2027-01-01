@@ -58,7 +58,8 @@ export function ImageEditTab({ kind }: Props) {
     if (!picked || !user) return;
 
     // فحص الملف (المحرر يصغّره، فلا حاجة لحد أقل)
-    const validation = validateImageFile(picked, {
+    const validation = await validateImageFile(picked, {
+      kind,
       maxMB: 25,
       allowedTypes: ["image/jpeg", "image/png", "image/webp"],
     });

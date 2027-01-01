@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
 import { PhotoTools, moved, usePhotoOrder } from "@/components/media/photo-order";
 import { editFormPhoto, originalOf } from "@/lib/media/form-photo";
+import { withinSize } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { ProvidersMap } from "@/components/service-providers/providers-map";
@@ -194,8 +195,10 @@ function Wizard({ uid, initial, edit = false, restored = false, onRestart }: {
 
   /* -------- media -------- */
   const addPhotos = async (list: FileList | null) => {
-    const all = Array.from(list ?? []), picked = all.filter((x) => PHOTO_TYPES.test(x.type));
-    if (picked.length < all.length) toast.warning("اختر صوراً فقط");
+    const all = Array.from(list ?? []), photos = all.filter((x) => PHOTO_TYPES.test(x.type));
+    if (photos.length < all.length) toast.warning("اختر صوراً فقط");
+    const { files: picked, refused } = await withinSize(photos, "property");
+    if (refused) toast.warning(refused);
     const { files: good, repeated } = await withoutRepeats(form.images.flatMap((k) => (files.current[k] ? [originalOf(files.current[k])] : [])), picked);
     if (repeated) toast.warning(REPEATED);
     const room = LIMITS.maxImages - form.images.length;

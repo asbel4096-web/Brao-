@@ -49,9 +49,9 @@ export default function NewPartRequestPage() {
 
   const set = (k: keyof RequestForm) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
-  const pick = (file: File | undefined) => {
+  const pick = async (file: File | undefined) => {
     if (!file) return;
-    const v = validateImageFile(file, { maxMB: 10 });
+    const v = await validateImageFile(file, { kind: "parts", maxMB: 10 });
     if (!v.ok) return toast.error(v.error || "صورة غير صالحة");
     setImage(file);
     setPreview(URL.createObjectURL(file));

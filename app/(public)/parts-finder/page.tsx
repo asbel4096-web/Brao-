@@ -115,9 +115,9 @@ export default function PartsFinderPage() {
     }
   };
 
-  const pickImage = (f: File | undefined) => {
+  const pickImage = async (f: File | undefined) => {
     if (!f) return;
-    const v = validateImageFile(f, { maxMB: 10 });
+    const v = await validateImageFile(f, { kind: "parts", maxMB: 10 });
     if (!v.ok) {
       toast.error(v.error || "صورة غير صالحة");
       return;

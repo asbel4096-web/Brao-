@@ -277,9 +277,9 @@ function OfferFormBox({ r, me, initial, onDone }: { r: PartRequest; me: string; 
   const [vMin, vMax] = PART_REQUEST_LIMITS.offerValidDays;
   const [dMin, dMax] = PART_REQUEST_LIMITS.deliveryDays;
 
-  const add = (file: File | undefined) => {
+  const add = async (file: File | undefined) => {
     if (!file) return;
-    const v = validateImageFile(file, { maxMB: 10 });
+    const v = await validateImageFile(file, { kind: "parts", maxMB: 10 });
     if (!v.ok) return toast.error(v.error || "صورة غير صالحة");
     setFiles((x) => [...x, file]);
   };

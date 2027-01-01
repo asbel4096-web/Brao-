@@ -8,6 +8,7 @@ import { FileX, ImagePlus, Loader2, Lock, Star, Trash2, X } from "lucide-react";
 import { PhotoThumb } from "@/components/listing-images/photo-thumb";
 import { PhotoTools, moved, usePhotoOrder } from "@/components/media/photo-order";
 import { editFormPhoto, originalOf } from "@/lib/media/form-photo";
+import { withinSize } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { ProvidersMap } from "@/components/service-providers/providers-map";
@@ -130,8 +131,10 @@ function Form({ uid, id, before }: { uid: string; id: string; before?: PropertyP
     setEditing("");
   };
   const addPhotos = async (list: FileList | null) => {
-    const all = Array.from(list ?? []), picked = all.filter((f) => f.type.startsWith("image/")), room = PROJECT_LIMITS.maxImages - images.length;
-    if (picked.length < all.length) toast.warning("اختر صوراً فقط");
+    const all = Array.from(list ?? []), photos = all.filter((f) => f.type.startsWith("image/")), room = PROJECT_LIMITS.maxImages - images.length;
+    if (photos.length < all.length) toast.warning("اختر صوراً فقط");
+    const { files: picked, refused } = await withinSize(photos, "property");
+    if (refused) toast.warning(refused);
     const { files: good, repeated } = await withoutRepeats(images.flatMap((k) => (files.current[k] ? [originalOf(files.current[k])] : [])), picked);
     if (repeated) toast.warning(REPEATED);
     if (good.length > room) toast.warning(`أُضيفت أول الصور فقط. الحد ${PROJECT_LIMITS.maxImages} صورة.`);

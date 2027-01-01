@@ -8,6 +8,8 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { auth, db, storage } from "@/lib/firebase";
+import { lighter } from "@/lib/media/lighter";
+import { tracked } from "@/lib/media/report";
 import { ACCEPTS_OFFERS, directChatId, parseOffer, parseRequest, sortOffers, type PartOffer, type PartRequest } from "./core";
 
 const fns = () => getFunctions(auth.app, "us-central1");
@@ -16,7 +18,8 @@ function call<I, O>(name: string) {
 }
 
 async function upload(path: string, file: File): Promise<string> {
-  const up = await uploadBytes(storageRef(storage, path), file, { contentType: file.type || "image/jpeg" });
+  const ready = await lighter(file, "parts");
+  const up = await tracked("parts", "image", ready, () => uploadBytes(storageRef(storage, path), ready, { contentType: ready.type || "image/jpeg" }));
   return getDownloadURL(up.ref);
 }
 

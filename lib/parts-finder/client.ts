@@ -8,6 +8,8 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
+import { lighter } from "@/lib/media/lighter";
+import { tracked } from "@/lib/media/report";
 import { inStock } from "@/lib/storefront/core";
 import { PART_CATEGORY_VALUES, PARTS_SEARCH_LIMIT, type FinderCar } from "./match";
 
@@ -84,9 +86,10 @@ export async function savePartSearch(uid: string, car: FinderCar, partName: stri
   const ref = doc(collection(db, "users", uid, "partSearches"));
   let imageUrl: string | null = null;
   if (image) {
-    const up = await uploadBytes(storageRef(storage, `users/${uid}/part-searches/${ref.id}.jpg`), image, {
-      contentType: image.type || "image/jpeg",
-    });
+    const ready = await lighter(image, "parts");
+    const up = await tracked("parts", "image", ready, () => uploadBytes(storageRef(storage, `users/${uid}/part-searches/${ref.id}.jpg`), ready, {
+      contentType: ready.type || "image/jpeg",
+    }));
     imageUrl = await getDownloadURL(up.ref);
   }
   await setDoc(ref, {

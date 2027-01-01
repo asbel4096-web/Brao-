@@ -12,6 +12,7 @@ import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage
 import { auth, db, storage } from "@/lib/firebase";
 import { NO_EDIT } from "@/lib/listing-image/core";
 import { renderPhoto } from "@/lib/listing-image/process";
+import { reportMedia, tracked } from "@/lib/media/report";
 import {
   REPORT_TARGETS, VERIFICATION_STATUSES, chatSuffix, isFlash, isGoldStore, isListingVisible, parseBrand, parseCategory, parseStore, queryToken, searchTokens,
   type Brand, type Category, type Doc, type Errors, type Store,
@@ -367,19 +368,21 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 async function upload(folder: string, file: File): Promise<string> {
   let ready = file;
   let ext = "jpg";
+  const isPrivate = folder.startsWith("private-docs/");
+  const kind = isPrivate ? undefined : "electronics";
   try {
-    ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false });
+    ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false, kind });
   } catch {
+    reportMedia(kind ?? "other", "image", "process", "compress", file);
     // The browser could not redraw it: send the original if the rules accept it.
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new CallError("تعذّر قراءة إحدى الصور. اختر صورة أخرى.");
     ext = file.type.split("/")[1].replace("jpeg", "jpg");
   }
   if (ready.size >= MAX_IMAGE_BYTES) throw new CallError("إحدى الصور أكبر من 15 ميغابايت.");
   const path = `${folder}/${crypto.randomUUID().replace(/-/g, "")}.${ext}`;
-  const isPrivate = folder.startsWith("private-docs/");
-  await uploadBytes(storageRef(storage, path), ready, {
+  await tracked(kind ?? "other", "image", ready, () => uploadBytes(storageRef(storage, path), ready, {
     contentType: ready.type, cacheControl: isPrivate ? "private, max-age=0, no-store" : "public, max-age=31536000, immutable",
-  });
+  }));
   return path;
 }
 export const uploadPhoto = async (uid: string, file: File, folder = "electronics-images") => getDownloadURL(storageRef(storage, await upload(`${folder}/${uid}`, file)));

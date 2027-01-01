@@ -55,7 +55,7 @@ export function GalleryEditTab() {
 
     // فحص كل ملف
     for (const f of files) {
-      const v = validateImageFile(f, { maxMB: 25 });
+      const v = await validateImageFile(f, { kind: "listing", maxMB: 25 });
       if (!v.ok) {
         toast.error(`${f.name}: ${v.error}`);
         e.target.value = "";

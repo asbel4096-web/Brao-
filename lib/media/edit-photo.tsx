@@ -1,6 +1,7 @@
 import { NO_EDIT, isNoEdit } from "@/lib/listing-image/core";
 import { madeFrom, renderEdited } from "@/lib/listing-image/process";
 import { KINDS, type MediaKind } from "./kinds";
+import { lighter } from "./lighter";
 import { openOverlay } from "./overlay";
 
 /**
@@ -18,8 +19,10 @@ export async function editPhoto(file: File, kind: MediaKind): Promise<File | nul
       initial={known?.edit ?? NO_EDIT}
       onClose={() => close(null)}
       onSave={async (edit) => {
-        const { locked, maxSide } = KINDS[kind];
-        close(isNoEdit(edit) && !locked ? original : await renderEdited(original, edit, maxSide));
+        close(isNoEdit(edit) && !KINDS[kind].locked
+          // البانر يُرفع كما يخرج من هنا، وغيره يُضغط عند رفعه.
+          ? kind === "banner" ? await lighter(original, kind) : original
+          : await renderEdited(original, edit, kind));
       }}
     />
   ));

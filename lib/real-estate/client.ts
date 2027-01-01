@@ -11,7 +11,10 @@ import { getDownloadURL, ref as storageRef, uploadBytes, uploadBytesResumable } 
 import { auth, db, storage } from "@/lib/firebase";
 import { NO_EDIT } from "@/lib/listing-image/core";
 import { renderPhoto } from "@/lib/listing-image/process";
-import { compressVideo } from "@/lib/video-compress";
+import type { Reason } from "@/lib/media-admin/errors";
+import { reportMedia, tracked } from "@/lib/media/report";
+import { videoLimits } from "@/lib/media/settings";
+import { compressVideo, videoSize } from "@/lib/video-compress";
 import {
   LIMITS, REPORT_TARGET, isFeatured, isPropertyVisible, parseAgent, parseBusiness, parseLocation, parseProperty, propertyChatId, propertyChatSuffix,
   type Property, type PropertyAgent, type PropertyBusiness, type ReviewDecision,
@@ -235,8 +238,9 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 async function readyPhoto(file: File): Promise<{ file: File; ext: string }> {
   let ready = file, ext = "jpg";
   try {
-    ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false });
+    ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false, kind: "property" });
   } catch {
+    reportMedia("property", "image", "process", "compress", file);
     // The browser could not redraw it: send the original if the rules accept it.
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new PropertyCallError("تعذّر قراءة إحدى الصور. اختر صورة أخرى.");
     ext = file.type.split("/")[1].replace("jpeg", "jpg");
@@ -249,7 +253,7 @@ export async function uploadImage(uid: string, file: File): Promise<string> {
   const { file: ready, ext } = await readyPhoto(file);
   // Storage accepts a name once, so every attempt takes a new one.
   const target = storageRef(storage, `real-estate-images/${uid}/${crypto.randomUUID()}.${ext}`);
-  await uploadBytes(target, ready, { contentType: ready.type, cacheControl: CACHE });
+  await tracked("property", "image", ready, () => uploadBytes(target, ready, { contentType: ready.type, cacheControl: CACHE }));
   return getDownloadURL(target);
 }
 
@@ -266,16 +270,24 @@ function durationOf(file: File): Promise<number> {
 
 /** An mp4 within the limits, made smaller where the browser can. */
 export async function prepareVideo(file: File, onProgress: (v: number) => void): Promise<{ file: File; durationSec: number }> {
+  const limits = await videoLimits("property");
+  const maxSeconds = Math.min(limits.seconds ?? Infinity, LIMITS.videoMaxSeconds);
+  const refuse = (reason: Reason, text: string): never => {
+    reportMedia("property", "video", "rejected", reason, file);
+    throw new PropertyCallError(text);
+  };
   const seconds = await durationOf(file).catch(() => {
+    reportMedia("property", "video", "rejected", "unreadable", file);
     throw new PropertyCallError("تعذّر قراءة الفيديو. اختر ملفاً آخر.");
   });
   // Phones report 60.02 for a 60 second clip; the server's limit is exact.
-  if (seconds > LIMITS.videoMaxSeconds + 0.5) throw new PropertyCallError(`الفيديو أطول من ${LIMITS.videoMaxSeconds} ثانية.`);
+  if (seconds > maxSeconds + 0.5) refuse("duration", `الفيديو أطول من ${maxSeconds} ثانية.`);
+  if (limits.mb && file.size > limits.mb * 1024 * 1024) refuse("size", `الفيديو أكبر من ${limits.mb} ميغابايت.`);
   const isMp4 = (f: File) => f.type.startsWith("video/mp4");
-  let ready = await compressVideo(file, { onProgress, ...(isMp4(file) ? {} : { minBytesToCompress: 0 }) });
+  let ready = await compressVideo(file, { onProgress, ...(await videoSize(file, limits.height)), ...(isMp4(file) ? {} : { minBytesToCompress: 0 }) });
   if (!isMp4(ready)) ready = file;
-  if (!isMp4(ready)) throw new PropertyCallError("اختر فيديو بصيغة MP4.");
-  if (ready.size > LIMITS.videoMaxBytes) throw new PropertyCallError("الفيديو أكبر من 60 ميغابايت.");
+  if (!isMp4(ready)) refuse("type", "اختر فيديو بصيغة MP4.");
+  if (ready.size > LIMITS.videoMaxBytes) refuse("size", "الفيديو أكبر من 60 ميغابايت.");
   return { file: ready, durationSec: Math.min(LIMITS.videoMaxSeconds, Math.round(seconds * 10) / 10) };
 }
 
@@ -284,7 +296,7 @@ async function uploadVideo(uid: string, file: File, onProgress: (v: number) => v
     contentType: "video/mp4", cacheControl: CACHE,
   });
   task.on("state_changed", (s) => onProgress(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0));
-  await task;
+  await tracked("property", "video", file, async () => await task);
   return getDownloadURL(task.snapshot.ref);
 }
 

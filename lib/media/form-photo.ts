@@ -2,6 +2,7 @@ import { isOptimizableSrc } from "@/lib/listing-image/core";
 import { madeFrom } from "@/lib/listing-image/process";
 import { editPhoto } from "./edit-photo";
 import type { MediaKind } from "./kinds";
+import { markStored } from "./report";
 
 /** جلب صورة مخزّنة من نفس النطاق (Storage لا يسمح بقراءتها من canvas مباشرة). */
 export async function fetchStored(url: string): Promise<File> {
@@ -9,7 +10,7 @@ export async function fetchStored(url: string): Promise<File> {
   const res = await fetch(src);
   if (!res.ok) throw new Error("fetch failed");
   const blob = await res.blob();
-  return new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" });
+  return markStored(new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" }));
 }
 
 /** الأصل الذي اختاره المستخدم، لمقارنة التكرار بعد التعديل. */

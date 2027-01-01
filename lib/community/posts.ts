@@ -33,6 +33,7 @@ import {
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import { compressImage } from "@/lib/dealer/storage";
+import { tracked } from "@/lib/media/report";
 import { parseModeration, type ContentModeration } from "@/lib/moderation/content";
 
 export const POSTS = "posts";
@@ -217,14 +218,14 @@ export async function uploadPostImages(
   const urls: string[] = [];
   try {
     for (let i = 0; i < files.length; i++) {
-      const prepared = await compressImage(files[i], 1600, 0.85);
+      const prepared = await compressImage(files[i], 1600, 0.85, "post");
       const type = prepared.type || "image/jpeg";
       const id =
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
           : `${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`;
       const r = ref(storage, `listing-images/${uid}/${id}.${extOf(type)}`);
-      await uploadBytes(r, prepared, { contentType: type });
+      await tracked("post", "image", prepared, () => uploadBytes(r, prepared, { contentType: type }));
       urls.push(await getDownloadURL(r));
       onEach?.(i);
     }

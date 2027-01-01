@@ -7,6 +7,7 @@
  */
 import { editPhoto } from "@/lib/media/edit-photo";
 import { originalOf } from "@/lib/media/form-photo";
+import { withinSize } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -68,10 +69,9 @@ export default function CreateCommunityPostPage() {
 
   const addFiles = async (list: FileList | null) => {
     if (!list) return;
-    const { files: imgs, repeated } = await withoutRepeats(
-      files.map(originalOf),
-      Array.from(list).filter((f) => f.type.startsWith("image/"))
-    );
+    const sized = await withinSize(Array.from(list).filter((f) => f.type.startsWith("image/")), "post");
+    if (sized.refused) toast.warning(sized.refused);
+    const { files: imgs, repeated } = await withoutRepeats(files.map(originalOf), sized.files);
     if (repeated) toast.warning(REPEATED);
     const room = MAX_IMAGES - files.length;
     if (imgs.length > room) toast.error(`الحد الأقصى ${MAX_IMAGES} صور`);

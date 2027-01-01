@@ -140,10 +140,10 @@ export function chooseFit(width: number, height: number, boxRatio: number): "cov
   return cropped <= MAX_CROP ? "cover" : "contain";
 }
 
-/** أبعاد الملف المرفوع: أطول ضلع 1920 (2560 للبانوراما)، دون تكبير أبداً. */
-export function outputSize(width: number, height: number): { width: number; height: number } {
+/** أبعاد الملف المرفوع: أطول ضلع `side`، أو 1920 (2560 للبانوراما)، دون تكبير أبداً. */
+export function outputSize(width: number, height: number, side?: number): { width: number; height: number } {
   const long = Math.max(width, height);
-  const max = long / Math.max(1, Math.min(width, height)) > 2.5 ? 2560 : 1920;
+  const max = side ?? (long / Math.max(1, Math.min(width, height)) > 2.5 ? 2560 : 1920);
   const scale = Math.min(1, max / long);
   return {
     width: Math.max(1, Math.round(width * scale)),

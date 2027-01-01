@@ -307,11 +307,11 @@ function CreateStoryModal({
   const [caption, setCaption] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    const v = validateImageFile(f, { maxMB: 5 });
+    const v = await validateImageFile(f, { kind: "story", maxMB: 5 });
     if (!v.ok) {
       toast.error(v.error || "ملف غير صالح");
       return;

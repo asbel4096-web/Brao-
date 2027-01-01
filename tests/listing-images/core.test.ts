@@ -30,6 +30,9 @@ test("outputSize: يحافظ على النسبة ولا يكبّر", () => {
   assert.deepEqual(outputSize(1080, 1920), { width: 1080, height: 1920 });
   assert.deepEqual(outputSize(640, 480), { width: 640, height: 480 });
   assert.deepEqual(outputSize(8000, 2000), { width: 2560, height: 640 }); // بانوراما
+  assert.deepEqual(outputSize(4000, 3000, 2400), { width: 2400, height: 1800 }); // من لوحة الإدارة
+  assert.deepEqual(outputSize(8000, 2000, 1000), { width: 1000, height: 250 });
+  assert.deepEqual(outputSize(640, 480, 2400), { width: 640, height: 480 });
 });
 
 test("clampEdit: حدود تمنع التعديل المضلّل", () => {

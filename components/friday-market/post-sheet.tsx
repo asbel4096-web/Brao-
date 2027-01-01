@@ -7,6 +7,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, storage } from "@/lib/firebase";
 import { editPhoto } from "@/lib/media/edit-photo";
 import { originalOf } from "@/lib/media/form-photo";
+import { tracked, withinSize } from "@/lib/media/report";
 import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
 import { NO_EDIT } from "@/lib/listing-image/core";
 import { renderPhoto } from "@/lib/listing-image/process";
@@ -72,10 +73,9 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
   const pickImages = async (list: FileList | null) => {
     if (!list) return;
     const room = FRIDAY_MAX_IMAGES - images.length;
-    const { files, repeated } = await withoutRepeats(
-      images.map((im) => originalOf(im.file)),
-      Array.from(list).filter((f) => f.type.startsWith("image/"))
-    );
+    const sized = await withinSize(Array.from(list).filter((f) => f.type.startsWith("image/")), "post");
+    if (sized.refused) toast.warning(sized.refused);
+    const { files, repeated } = await withoutRepeats(images.map((im) => originalOf(im.file)), sized.files);
     if (repeated) toast.warning(REPEATED);
     const picked = files
       .slice(0, room)
@@ -126,13 +126,13 @@ export function PostSheet({ open, onClose, onPosted, weekKey, isLive }: Props) {
       const urls: string[] = [];
       for (let i = 0; i < images.length; i++) {
         // تصغير وضغط قبل الرفع؛ ما لا يستطيع المتصفح رسمه يُرفع كما هو.
-        const f = await renderPhoto(images[i].file, images[i].file.name || "img", NO_EDIT, { stamp: false }).catch(() => images[i].file);
+        const f = await renderPhoto(images[i].file, images[i].file.name || "img", NO_EDIT, { stamp: false, kind: "post" }).catch(() => images[i].file);
         const safe = (f.name || "img").replace(/\s+/g, "-").toLowerCase();
         const r = ref(
           storage,
           `listing-images/${user.uid}/friday/${weekKey || "session"}/${Date.now()}-${i + 1}-${safe}`
         );
-        await uploadBytes(r, f, { contentType: f.type });
+        await tracked("post", "image", f, () => uploadBytes(r, f, { contentType: f.type }));
         urls.push(await getDownloadURL(r));
       }
 

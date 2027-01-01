@@ -1,9 +1,10 @@
 import { NO_EDIT, withRatio } from "@/lib/listing-image/core";
 import { burnPhoto, loadPhoto, madeFrom, releasePhoto, renderEdited } from "@/lib/listing-image/process";
 import { editPhoto } from "./edit-photo";
-import { KINDS, resolveKind } from "./kinds";
+import { resolveKind } from "./kinds";
 import { openOverlay } from "./overlay";
-import { mediaRatios } from "./settings";
+import { reportMedia } from "./report";
+import { mediaRatios, photoLimits } from "./settings";
 import { drawItems, type StoryItem } from "./story-items";
 
 /** صورة قصة: `file` ما يُنشر، و`base` الصورة المقصوصة قبل النص والملصقات. */
@@ -19,7 +20,7 @@ async function shape(file: File): Promise<File> {
   const source = await loadPhoto(file);
   const { width, height } = source;
   releasePhoto(source);
-  return renderEdited(file, withRatio(NO_EDIT, ratio, width, height), KINDS.story.maxSide);
+  return renderEdited(file, withRatio(NO_EDIT, ratio, width, height), "story");
 }
 
 /** يقص الصورة إلى شكل القصة تلقائياً من وسطها. */
@@ -29,6 +30,7 @@ export async function newStoryPhoto(file: File): Promise<StoryPhoto> {
     return { file: base, base, items: [] };
   } catch (e) {
     console.error("story photo not cropped", e);
+    reportMedia("story", "image", "process", "compress", file);
     return { file, base: null, items: [] };
   }
 }
@@ -39,7 +41,7 @@ export const storyOriginal = (p: StoryPhoto): File => madeFrom(p.base ?? p.file)
 const withItems = async (base: File, items: StoryItem[]): Promise<StoryPhoto> => ({
   base,
   items,
-  file: items.length ? await burnPhoto(base, (ctx, w, h) => drawItems(ctx, w, h, items)) : base,
+  file: items.length ? await burnPhoto(base, (ctx, w, h) => drawItems(ctx, w, h, items), (await photoLimits("story")).quality) : base,
 });
 
 /** قص وتعديل؛ النص والملصقات تبقى. null عند الإلغاء. */

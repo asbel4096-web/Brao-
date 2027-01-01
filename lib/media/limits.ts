@@ -15,7 +15,7 @@ export interface PhotoLimits {
 export interface VideoLimits {
   seconds?: number;
   mb?: number;
-  /** الضلع الأقصر بعد الضغط. */
+  /** الضلع الأقصر بعد الضغط. لا 480: ضاغط التطبيق ينزل بالفيديو العريض معها إلى 360. */
   height?: number;
 }
 
@@ -29,7 +29,7 @@ export const VIDEO_LABELS: Record<VideoKind, string> = {
 export const PHOTO_BOUNDS: Record<keyof PhotoLimits, readonly [number, number]> = {
   side: [640, 2560], quality: [50, 95], mb: [1, 25],
 };
-export const VIDEO_HEIGHTS = [480, 540, 720] as const;
+export const VIDEO_HEIGHTS = [540, 720] as const;
 export const videoBounds = (kind: VideoKind): Record<"seconds" | "mb", readonly [number, number]> => ({
   seconds: [5, kind === "story" ? 30 : 60], mb: [5, 200],
 });

@@ -119,7 +119,7 @@ export default function EditListingPage() {
     setSaving(true);
     try {
       // الجديد والمعدَّل يُرفع أولاً؛ الترتيب = ترتيب الشاشة والأولى هي الرئيسية.
-      const images = await commitPhotos(user.uid, photos, setPhotos, (done, total) => setSent({ done, total }));
+      const images = await commitPhotos(user.uid, photos, setPhotos, (done, total) => setSent({ done, total }), form.category);
       const imagesChanged = JSON.stringify(images) !== JSON.stringify(origImages);
 
       await updateDoc(doc(db, "listings", params.id), {

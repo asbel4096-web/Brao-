@@ -8,6 +8,7 @@ import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage
 import { auth, db, storage } from "@/lib/firebase";
 import { NO_EDIT } from "@/lib/listing-image/core";
 import { renderPhoto } from "@/lib/listing-image/process";
+import { tracked } from "@/lib/media/report";
 import { parseProvider, parseReview, type ServiceProvider, type ServiceReview } from "./core";
 
 const fns = () => getFunctions(auth.app, "us-central1");
@@ -17,10 +18,10 @@ function call<I, O>(name: string) {
 
 export async function uploadServicePhoto(uid: string, picked: File): Promise<string> {
   // تصغير وضغط قبل الرفع؛ ما لا يستطيع المتصفح رسمه يُرفع كما هو.
-  const file = await renderPhoto(picked, "photo", NO_EDIT, { stamp: false }).catch(() => picked);
-  const up = await uploadBytes(storageRef(storage, `users/${uid}/service/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`), file, {
+  const file = await renderPhoto(picked, "photo", NO_EDIT, { stamp: false, kind: "service" }).catch(() => picked);
+  const up = await tracked("service", "image", file, () => uploadBytes(storageRef(storage, `users/${uid}/service/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`), file, {
     contentType: file.type || "image/jpeg",
-  });
+  }));
   return getDownloadURL(up.ref);
 }
 

@@ -6,6 +6,8 @@ import { Loader2, Pause, Play, Redo2, Undo2, X } from "lucide-react";
 import { endGesture, pushHistory, redo, startHistory, undo } from "@/lib/media/geometry";
 import { coversAll, firstRange, moveRange, rangeLength, videoTime, type VideoRange } from "@/lib/media/video-range";
 import { openOverlay } from "@/lib/media/overlay";
+import { reportMedia } from "@/lib/media/report";
+import { videoLimits } from "@/lib/media/settings";
 import { trimVideo } from "@/lib/video-compress";
 
 export interface TrimmedVideo {
@@ -121,11 +123,12 @@ function VideoTrimmer({
     setError("");
     setPercent(0);
     try {
-      const out = await trimVideo(file, range, { signal: control.signal, onProgress: (r) => setPercent(Math.round(r * 100)) });
+      const out = await trimVideo(file, range, (await videoLimits("story")).height, { signal: control.signal, onProgress: (r) => setPercent(Math.round(r * 100)) });
       if (!control.signal.aborted) onSave({ file: out, range });
     } catch (e) {
       if (!control.signal.aborted) {
         console.error("video trim failed", e);
+        reportMedia("story", "video", "process", "compress", file);
         setError((e as Error).message);
       }
     } finally {

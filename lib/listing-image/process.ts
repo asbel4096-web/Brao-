@@ -17,6 +17,8 @@ import {
   type PhotoEdit,
 } from "./core";
 import { type Crop, cropPixels, findContent } from "../media/geometry";
+import { KINDS, type MediaKind } from "../media/kinds";
+import { photoLimits } from "../media/settings";
 
 /** "auto" = تحليل تلقائي للصورة نفسها. */
 export type EditChoice = PhotoEdit | "auto";
@@ -52,13 +54,13 @@ export function releasePhoto(source: PhotoSource): void {
 
 type Geometry = Pick<PhotoEdit, "rotate" | "flipH" | "flipV" | "crop">;
 
-/** يرسم الصورة (تدوير ← قلب ← قص) على canvas بأطول ضلع `maxSide` أو بحجم الرفع. */
-export function drawPhoto(source: PhotoSource, geometry: Geometry, maxSide?: number): HTMLCanvasElement {
+/** يرسم الصورة (تدوير ← قلب ← قص) على canvas بأطول ضلع `maxSide` أو بحجم الرفع (`side` من لوحة الإدارة). */
+export function drawPhoto(source: PhotoSource, geometry: Geometry, maxSide?: number, side?: number): HTMLCanvasElement {
   const { width: sw, height: sh } = source;
   const turned = turnedSize(geometry, sw, sh);
   // القص من الدقة الأصلية، ثم التصغير: لا تضيع جودة عند التكبير.
   const cut = cropPixels(geometry.crop, turned.w, turned.h);
-  const out = outputSize(cut.w, cut.h);
+  const out = outputSize(cut.w, cut.h, side);
   const k = maxSide ? Math.min(1, maxSide / Math.max(out.width, out.height)) : 1;
 
   const canvas = document.createElement("canvas");
@@ -102,12 +104,13 @@ export function analyzePhoto(source: PhotoSource): PhotoEdit {
   return autoEdit(ctx.getImageData(0, 0, small.width, small.height).data);
 }
 
-function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
+/** `percent` من لوحة الإدارة. */
+function toJpeg(canvas: HTMLCanvasElement, percent = QUALITY * 100): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("تعذّر حفظ الصورة."))),
       "image/jpeg",
-      QUALITY
+      percent / 100
     );
   });
 }
@@ -118,8 +121,8 @@ const made = new WeakMap<Blob, { original: File; edit: PhotoEdit }>();
 export const madeFrom = (file: Blob) => made.get(file);
 
 /** صورة جاهزة للرفع من محرر الصور، بلا علامة مائية. */
-export async function renderEdited(original: File, edit: PhotoEdit, maxSide?: number): Promise<File> {
-  const file = await renderPhoto(original, original.name || "photo", edit, { stamp: false, maxSide });
+export async function renderEdited(original: File, edit: PhotoEdit, kind: MediaKind): Promise<File> {
+  const file = await renderPhoto(original, original.name || "photo", edit, { stamp: false, maxSide: KINDS[kind].maxSide, kind });
   made.set(file, { original, edit });
   return file;
 }
@@ -127,7 +130,8 @@ export async function renderEdited(original: File, edit: PhotoEdit, maxSide?: nu
 /** نسخة من صورة المحرر مرسوم فوقها؛ فتحها في المحرر يعود إلى أصلها. */
 export async function burnPhoto(
   file: File,
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  quality?: number
 ): Promise<File> {
   const source = await loadPhoto(file);
   try {
@@ -138,7 +142,7 @@ export async function burnPhoto(
     if (!ctx) throw new Error("canvas غير مدعوم");
     ctx.drawImage(source, 0, 0);
     draw(ctx, canvas.width, canvas.height);
-    const out = new File([await toJpeg(canvas)], file.name, { type: "image/jpeg", lastModified: Date.now() });
+    const out = new File([await toJpeg(canvas, quality)], file.name, { type: "image/jpeg", lastModified: Date.now() });
     const from = made.get(file);
     if (from) made.set(out, from);
     return out;
@@ -147,24 +151,28 @@ export async function burnPhoto(
   }
 }
 
-/** يُنتج ملف الرفع النهائي. `stamp: false` للصور التي تحمل العلامة أصلاً. */
+/**
+ * يُنتج ملف الرفع النهائي. `stamp: false` للصور التي تحمل العلامة أصلاً.
+ * مع `kind` تسري أبعاد لوحة الإدارة وجودتها لهذا النوع.
+ */
 export async function renderPhoto(
   file: Blob,
   name: string,
   choice: EditChoice,
-  { stamp = true, maxSide }: { stamp?: boolean; maxSide?: number } = {}
+  { stamp = true, maxSide, kind }: { stamp?: boolean; maxSide?: number; kind?: MediaKind } = {}
 ): Promise<File> {
   if (!stamp && !maxSide && choice !== "auto" && isNoEdit(choice) && made.has(file)) return file as File;
+  const { side, quality } = kind ? await photoLimits(kind) : {};
   const source = await loadPhoto(file);
   try {
     const edit = choice === "auto" ? analyzePhoto(source) : choice;
-    const canvas = drawPhoto(source, edit, maxSide);
+    const canvas = drawPhoto(source, edit, side ? undefined : maxSide, side);
     editCanvas(canvas, edit);
     if (stamp) {
       const ctx = canvas.getContext("2d");
       if (ctx) drawBratshoWatermark(ctx, canvas.width, canvas.height);
     }
-    const blob = await toJpeg(canvas);
+    const blob = await toJpeg(canvas, quality);
     return new File([blob], `${name.replace(/\.[^.]+$/, "")}.jpg`, {
       type: "image/jpeg",
       lastModified: Date.now(),

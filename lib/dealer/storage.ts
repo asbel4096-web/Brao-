@@ -1,6 +1,9 @@
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { storage } from "@/lib/firebase";
 import { madeFrom } from "@/lib/listing-image/process";
+import type { MediaKind } from "@/lib/media/kinds";
+import { reportMedia, tooBig, tracked } from "@/lib/media/report";
+import { photoLimits } from "@/lib/media/settings";
 
 /**
  * Centralized storage helpers لرفع ملفات المعرض إلى Firebase Storage.
@@ -17,12 +20,11 @@ export interface UploadResult {
   path: string;
 }
 
-/** فحوص أساسية على الصورة قبل الرفع. */
-export function validateImageFile(
+/** فحوص أساسية على الصورة قبل الرفع. `maxMB` ما لم تحدّد لوحة الإدارة غيره لهذا النوع. */
+export async function validateImageFile(
   file: File,
-  opts: { maxMB?: number; allowedTypes?: string[] } = {}
-): { ok: boolean; error?: string } {
-  const maxMB = opts.maxMB || 5;
+  opts: { kind: MediaKind; maxMB: number; allowedTypes?: string[] }
+): Promise<{ ok: boolean; error?: string }> {
   const allowedTypes = opts.allowedTypes || [
     "image/jpeg",
     "image/png",
@@ -31,15 +33,14 @@ export function validateImageFile(
 
   if (!file) return { ok: false, error: "لا يوجد ملف" };
   if (!allowedTypes.includes(file.type)) {
+    reportMedia(opts.kind, "image", "rejected", "type", file);
     return {
       ok: false,
       error: `صيغة غير مدعومة. المسموح: JPG, PNG, WebP`,
     };
   }
-  if (file.size > maxMB * 1024 * 1024) {
-    return { ok: false, error: `الحجم كبير جداً (الحد الأقصى ${maxMB}MB)` };
-  }
-  return { ok: true };
+  const error = await tooBig(file, opts.kind, opts.maxMB);
+  return error ? { ok: false, error } : { ok: true };
 }
 
 /**
@@ -51,11 +52,15 @@ export function validateImageFile(
  */
 export async function compressImage(
   file: File,
-  maxDimension = 1600,
-  quality = 0.85
+  maxDimension: number,
+  quality: number,
+  kind: MediaKind
 ): Promise<File> {
   // لا تضغط لو الصورة صغيرة أصلاً (< 500KB)، أو جاهزة من محرر الصور.
-  if (file.size < 500 * 1024 || madeFrom(file)) return file;
+  const limits = await photoLimits(kind);
+  if ((file.size < 500 * 1024 && !limits.side) || madeFrom(file)) return file;
+  if (limits.side) maxDimension = limits.side;
+  if (limits.quality) quality = limits.quality / 100;
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -188,7 +193,7 @@ export async function uploadDealerLogo(
   file: File
 ): Promise<UploadResult> {
   const cropped = await cropToAspect(file, 1); // 1:1 مربّع
-  const compressed = await compressImage(cropped, 800, 0.9);
+  const compressed = await compressImage(cropped, 800, 0.9, "logo");
   const path = `users/${uid}/dealer/logo.jpg`;
   const ref = storageRef(storage, path);
   await uploadBytes(ref, compressed, {
@@ -207,7 +212,7 @@ export async function uploadDealerCover(
   file: File
 ): Promise<UploadResult> {
   const cropped = await cropToAspect(file, 16 / 9); // 16:9 غلاف
-  const compressed = await compressImage(cropped, 1920, 0.85);
+  const compressed = await compressImage(cropped, 1920, 0.85, "cover");
   const path = `users/${uid}/dealer/cover.jpg`;
   const ref = storageRef(storage, path);
   await uploadBytes(ref, compressed, {
@@ -226,7 +231,7 @@ export async function uploadGalleryImage(
   uid: string,
   file: File
 ): Promise<UploadResult> {
-  const compressed = await compressImage(file, 1600, 0.85);
+  const compressed = await compressImage(file, 1600, 0.85, "listing");
   const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const path = `users/${uid}/dealer/gallery/${id}.jpg`;
   const ref = storageRef(storage, path);
@@ -245,7 +250,7 @@ export async function uploadStoryImage(
   uid: string,
   file: File
 ): Promise<UploadResult> {
-  const compressed = await compressImage(file, 1080, 0.85);
+  const compressed = await compressImage(file, 1080, 0.85, "story");
   const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const path = `users/${uid}/dealer/stories/${id}.jpg`;
   const ref = storageRef(storage, path);

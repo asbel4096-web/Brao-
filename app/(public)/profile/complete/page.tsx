@@ -8,6 +8,7 @@ import { updateProfile, signOut } from "firebase/auth";
 import { Camera, Eye, EyeOff, Check, X, AtSign, Lock } from "lucide-react";
 import { db, storage, auth } from "@/lib/firebase";
 import { editPhoto } from "@/lib/media/edit-photo";
+import { tracked } from "@/lib/media/report";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
@@ -61,7 +62,7 @@ function visibleEmail(...candidates: (string | null | undefined)[]): string {
 async function uploadProfilePhoto(uid: string, file: File): Promise<string> {
   const safeName = file.name.replace(/\s+/g, "-");
   const fileRef = ref(storage, `users/${uid}/${Date.now()}-${safeName}`);
-  await uploadBytes(fileRef, file, { contentType: file.type });
+  await tracked("avatar", "image", file, () => uploadBytes(fileRef, file, { contentType: file.type }));
   return getDownloadURL(fileRef);
 }
 

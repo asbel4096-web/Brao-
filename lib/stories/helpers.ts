@@ -1,5 +1,8 @@
 import type { Timestamp } from "firebase/firestore";
 import { storyNumbers } from "../contact-core";
+import type { Reason } from "../media-admin/errors";
+import { reportMedia } from "../media/report";
+import { photoLimits, videoLimits } from "../media/settings";
 import type {
   StoryDisplayItem,
   StoryDocument,
@@ -18,8 +21,9 @@ export const STORY_LIFETIMES = [
 ] as const;
 export const STORY_IMAGE_LIMIT = 10;
 export const STORY_VIDEO_LIMIT = 1;
-export const STORY_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
-export const STORY_VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+/** ما لم تحدّد لوحة الإدارة غيرها. */
+export const STORY_IMAGE_MAX_MB = 8;
+export const STORY_VIDEO_MAX_MB = 100;
 export const STORY_MAX_VIDEO_DURATION_SEC = 30;
 export const STORY_DEFAULT_IMAGE_DURATION_MS = 5000;
 
@@ -264,14 +268,20 @@ export async function validateStoryFiles(files: File[]): Promise<{
   }
 
   const drafts: StoryUploadDraft[] = [];
+  const imageMb = (await photoLimits("story")).mb ?? STORY_IMAGE_MAX_MB;
+  const videoMb = (await videoLimits("story")).mb ?? STORY_VIDEO_MAX_MB;
+  const refuse = (file: File, reason: Reason, error: string) => {
+    reportMedia("story", file.type.startsWith("video/") ? "video" : "image", "rejected", reason, file);
+    return { error };
+  };
 
   for (const file of files) {
     if (file.type.startsWith("image/")) {
       if (!STORY_ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        return { error: "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP." };
+        return refuse(file, "type", "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP.");
       }
-      if (file.size > STORY_IMAGE_MAX_BYTES) {
-        return { error: "حجم كل صورة يجب ألا يتجاوز 8 ميجابايت." };
+      if (file.size > imageMb * 1024 * 1024) {
+        return refuse(file, "size", `حجم كل صورة يجب ألا يتجاوز ${imageMb} ميجابايت.`);
       }
 
       drafts.push({
@@ -287,16 +297,16 @@ export async function validateStoryFiles(files: File[]): Promise<{
 
     if (file.type.startsWith("video/")) {
       if (!STORY_ALLOWED_VIDEO_TYPES.includes(file.type)) {
-        return { error: "صيغة الفيديو غير مدعومة. استخدم MP4 أو WEBM أو MOV." };
+        return refuse(file, "type", "صيغة الفيديو غير مدعومة. استخدم MP4 أو WEBM أو MOV.");
       }
-      if (file.size > STORY_VIDEO_MAX_BYTES) {
-        return { error: "حجم الفيديو يجب ألا يتجاوز 100 ميجابايت." };
+      if (file.size > videoMb * 1024 * 1024) {
+        return refuse(file, "size", `حجم الفيديو يجب ألا يتجاوز ${videoMb} ميجابايت.`);
       }
 
       const meta = await loadVideoMetadata(file);
-      // الأطول من 30 ثانية يُقص في نافذة الإنشاء.
+      // الأطول من الحد يُقص في نافذة الإنشاء.
       if (!meta.durationSec || !Number.isFinite(meta.durationSec)) {
-        return { error: "تعذّر قراءة مدة الفيديو. اختر ملفاً آخر." };
+        return refuse(file, "unreadable", "تعذّر قراءة مدة الفيديو. اختر ملفاً آخر.");
       }
 
       drafts.push({
@@ -313,7 +323,7 @@ export async function validateStoryFiles(files: File[]): Promise<{
       continue;
     }
 
-    return { error: "نوع الملف غير مدعوم داخل القصص." };
+    return refuse(file, "type", "نوع الملف غير مدعوم داخل القصص.");
   }
 
   return {

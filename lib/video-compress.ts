@@ -231,22 +231,32 @@ export const canTrimVideo = () => isSupported() && pickMimeType() !== null;
 export async function trimVideo(
   file: File,
   range: VideoRange,
+  height: number | undefined,
   { signal, onProgress }: { signal?: AbortSignal; onProgress?: (ratio: number) => void } = {}
 ): Promise<File> {
   const mimeType = isSupported() ? pickMimeType() : null;
-  if (!mimeType) throw new Error("متصفحك لا يدعم قص الفيديو. اختر مقطعاً لا يتجاوز 30 ثانية.");
-  const blob = await record(file, mimeType, { maxHeight: await keptHeight(file), videoBitrate: 4_000_000, range, signal, onProgress });
+  if (!mimeType) throw new Error("متصفحك لا يدعم قص الفيديو. اختر مقطعاً أقصر.");
+  const blob = await record(file, mimeType, { maxHeight: await keptHeight(file, height), videoBitrate: 4_000_000, range, signal, onProgress });
   if (!blob) throw new Error("تعذّر قص الفيديو. حاول مرة أخرى أو اختر فيديو آخر.");
   return named(blob, mimeType, file, "cut");
 }
 
 /** أقصى ارتفاع: 720 للعرضي، و1280 للعمودي حتى لا يضيق عرضه إلى 405. */
-async function keptHeight(file: File): Promise<number> {
+async function keptHeight(file: File, short?: number): Promise<number> {
   const { width, height } = await loadVideoMetadata(file);
-  return storyVideoHeight(width, height);
+  return storyVideoHeight(width, height, short);
 }
 
-export const storyVideoHeight = (width = 0, height = 0) => (height > width ? 1280 : 720);
+/** `short` الضلع الأقصر من لوحة الإدارة. */
+export const storyVideoHeight = (width = 0, height = 0, short = 720) => (height > width ? Math.round((short * 16) / 9) : short);
+
+/** دقة لوحة الإدارة إن حُدِّدت: يُضغط ما هو أكبر منها مهما كان حجم ملفه. */
+export async function videoSize(file: File, short?: number): Promise<CompressOptions> {
+  if (!short) return {};
+  const { width, height } = await loadVideoMetadata(file);
+  const maxHeight = storyVideoHeight(width, height, short);
+  return { maxHeight, ...(height > maxHeight ? { minBytesToCompress: 0 } : {}) };
+}
 
 export async function compressVideo(
   file: File,

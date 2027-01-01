@@ -42,7 +42,9 @@ import {
   validateStoryFiles,
   captureVideoPoster,
 } from "@/lib/stories/helpers";
-import { canTrimVideo, compressVideo, storyVideoHeight } from "@/lib/video-compress";
+import { tracked } from "@/lib/media/report";
+import { videoLimits } from "@/lib/media/settings";
+import { canTrimVideo, compressVideo, storyVideoHeight, videoSize } from "@/lib/video-compress";
 import { STORY_TYPE_META } from "@/lib/stories/types";
 import { StoryTypePicker } from "./story-type-picker";
 import { CarFields } from "./story-fields/car-fields";
@@ -220,11 +222,11 @@ export function StoryCreateModal({ open, onClose }: Props) {
 
   /** الفيديو كما اختير، أو الجزء الذي يختاره المستخدم منه. null عند الإلغاء. */
   const cutVideo = async (base: StoryUploadDraft, file: File, totalMs: number, now?: VideoRange) => {
-    const max = STORY_MAX_VIDEO_DURATION_SEC * 1000;
+    const max = ((await videoLimits("story")).seconds ?? STORY_MAX_VIDEO_DURATION_SEC) * 1000;
     let out = { file, range: now ?? firstRange(totalMs, max) };
     // الهواتف تسجّل 30.02 لمقطع 30 ثانية.
     if (now || totalMs > max + 500) {
-      if (!canTrimVideo()) throw new Error("متصفحك لا يدعم قص الفيديو. اختر مقطعاً لا يتجاوز 30 ثانية.");
+      if (!canTrimVideo()) throw new Error(`متصفحك لا يدعم قص الفيديو. اختر مقطعاً لا يتجاوز ${max / 1000} ثانية.`);
       const cut = await openTrimmer(file, totalMs, max, now);
       if (!cut) return null;
       out = cut;
@@ -400,6 +402,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
           try {
             fileToUpload = await compressVideo(draft.file, {
               maxHeight: storyVideoHeight(draft.width, draft.height),
+              ...(await videoSize(draft.file, (await videoLimits("story")).height)),
               onProgress: (r) =>
                 setStatusText(`جاري ضغط الفيديو… ${Math.round(r * 100)}%`),
             });
@@ -417,7 +420,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
         track(storagePath);
 
         // رفع بتتبّع التقدّم الحقيقي (مثل إنستغرام)
-        await new Promise<void>((resolve, reject) => {
+        await tracked("story", draft.kind, fileToUpload, () => new Promise<void>((resolve, reject) => {
           const task = uploadBytesResumable(storageRef, fileToUpload, {
             contentType: fileToUpload.type,
             cacheControl: "public, max-age=31536000",
@@ -437,7 +440,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
             reject,
             () => resolve()
           );
-        });
+        }));
 
         const url = await getDownloadURL(storageRef);
 
@@ -632,7 +635,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
                           الوسائط
                         </h4>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          حتى {STORY_IMAGE_LIMIT} صور، أو فيديو واحد. الأطول من {STORY_MAX_VIDEO_DURATION_SEC} ثانية تختار منه الجزء الذي تريده.
+                          حتى {STORY_IMAGE_LIMIT} صور، أو فيديو واحد. الفيديو الطويل تختار منه الجزء الذي تريده.
                         </p>
                       </div>
 
