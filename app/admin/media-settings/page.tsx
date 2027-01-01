@@ -10,9 +10,7 @@ import { auth, db } from "@/lib/firebase";
 import { KINDS, MEDIA_KINDS, parseRatio, readRatios, type MediaKind } from "@/lib/media/kinds";
 
 const CHOICES = ["1:1", "4:3", "3:2", "16:9", "2:1", "4:5", "3:4", "9:16"];
-// القصص والريلز تدخل المحرر في المرحلة الثانية.
-const SHOWN = MEDIA_KINDS.filter((k) => k !== "story" && k !== "reel");
-const defaults = Object.fromEntries(SHOWN.map((k) => [k, KINDS[k].ratio])) as Record<MediaKind, string>;
+const defaults = Object.fromEntries(MEDIA_KINDS.map((k) => [k, KINDS[k].ratio])) as Record<MediaKind, string>;
 
 function MediaSettings() {
   const toast = useToast();
@@ -53,7 +51,7 @@ function MediaSettings() {
 
   if (failed) return <p role="alert" className="card p-6 font-bold text-rose-700">تعذّر تحميل الإعدادات. حدّث الصفحة.</p>;
   if (!saved) return <div className="h-64 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" />;
-  const changed = SHOWN.some((k) => saved[k] !== ratios[k]);
+  const changed = MEDIA_KINDS.some((k) => saved[k] !== ratios[k]);
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -64,7 +62,7 @@ function MediaSettings() {
         النسبة التي يقترحها محرر الصور لكل قسم. الصور المنشورة لا تتغير.
       </p>
       <div className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-        {SHOWN.map((k) => (
+        {MEDIA_KINDS.map((k) => (
           <label key={k} className="flex items-center gap-4 p-3 sm:px-5">
             <span className="grid h-12 w-16 shrink-0 place-items-center">
               <span className="max-h-full max-w-full rounded border-2 border-orange-500 bg-brand-50 dark:bg-brand-900/40"

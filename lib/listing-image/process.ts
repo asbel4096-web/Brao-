@@ -124,6 +124,29 @@ export async function renderEdited(original: File, edit: PhotoEdit, maxSide?: nu
   return file;
 }
 
+/** نسخة من صورة المحرر مرسوم فوقها؛ فتحها في المحرر يعود إلى أصلها. */
+export async function burnPhoto(
+  file: File,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): Promise<File> {
+  const source = await loadPhoto(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas غير مدعوم");
+    ctx.drawImage(source, 0, 0);
+    draw(ctx, canvas.width, canvas.height);
+    const out = new File([await toJpeg(canvas)], file.name, { type: "image/jpeg", lastModified: Date.now() });
+    const from = made.get(file);
+    if (from) made.set(out, from);
+    return out;
+  } finally {
+    releasePhoto(source);
+  }
+}
+
 /** يُنتج ملف الرفع النهائي. `stamp: false` للصور التي تحمل العلامة أصلاً. */
 export async function renderPhoto(
   file: Blob,

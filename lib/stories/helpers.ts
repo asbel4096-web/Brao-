@@ -8,7 +8,14 @@ import type {
   StoryUploadDraft,
 } from "./types";
 
-export const STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
+/** مدة ظهور القصة — مطابقة لـ story_lifetime.dart في التطبيق. */
+export const STORY_LIFETIMES = [
+  { hours: 6, label: "6 ساعات" },
+  { hours: 12, label: "12 ساعة" },
+  { hours: 24, label: "24 ساعة" },
+  { hours: 48, label: "48 ساعة" },
+  { hours: 72, label: "3 أيام" },
+] as const;
 export const STORY_IMAGE_LIMIT = 10;
 export const STORY_VIDEO_LIMIT = 1;
 export const STORY_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
@@ -135,16 +142,6 @@ export function markStorySeenLocal(storyId: string): string[] {
   const next = Array.from(current);
   window.localStorage.setItem(STORY_SEEN_STORAGE_KEY, JSON.stringify(next));
   return next;
-}
-
-export function revokeStoryDraftsMedia(drafts: StoryUploadDraft[]) {
-  drafts.forEach((draft) => {
-    if (draft.previewUrl) {
-      try {
-        URL.revokeObjectURL(draft.previewUrl);
-      } catch {}
-    }
-  });
 }
 
 export async function loadVideoMetadata(file: File): Promise<{
@@ -297,8 +294,9 @@ export async function validateStoryFiles(files: File[]): Promise<{
       }
 
       const meta = await loadVideoMetadata(file);
-      if (!meta.durationSec || meta.durationSec > STORY_MAX_VIDEO_DURATION_SEC) {
-        return { error: "مدة الفيديو يجب أن تكون قصيرة، بحد أقصى 30 ثانية." };
+      // الأطول من 30 ثانية يُقص في نافذة الإنشاء.
+      if (!meta.durationSec || !Number.isFinite(meta.durationSec)) {
+        return { error: "تعذّر قراءة مدة الفيديو. اختر ملفاً آخر." };
       }
 
       drafts.push({

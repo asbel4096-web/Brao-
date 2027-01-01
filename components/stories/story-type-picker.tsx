@@ -26,7 +26,7 @@ export function StoryTypePicker({ onSelect, onClose }: Props) {
             ما نوع قصتك؟
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            اختر النوع المناسب — تظهر القصة لمدة 24 ساعة.
+            اختر النوع المناسب، ثم حدّد مدة ظهور القصة.
           </p>
         </div>
         <button

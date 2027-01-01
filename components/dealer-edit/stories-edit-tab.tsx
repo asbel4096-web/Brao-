@@ -38,6 +38,7 @@ import {
   validateImageFile,
   deleteImageByURL,
 } from "@/lib/dealer/storage";
+import { decorateStoryPhoto, editStoryPhoto, newStoryPhoto, type StoryPhoto } from "@/lib/media/story-photo";
 import { getTraderDisplayName } from "@/lib/utils";
 
 /**
@@ -279,21 +280,43 @@ function CreateStoryModal({
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<StoryCategory>(initialCategory);
-  const [file, setFile] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<StoryPhoto | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const file = photo?.file ?? null;
+
+  const show = (next: StoryPhoto | null) => {
+    setPhoto(next);
+    setPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return next && URL.createObjectURL(next.file);
+    });
+  };
+  const change = async (how: () => Promise<StoryPhoto | null>) => {
+    setWorking(true);
+    try {
+      const next = await how();
+      if (next) show(next);
+    } catch (e) {
+      console.error("dealer story photo failed", e);
+      toast.error("تعذّر فتح الصورة للتعديل.");
+    } finally {
+      setWorking(false);
+    }
+  };
   const [caption, setCaption] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
+    e.target.value = "";
     if (!f) return;
     const v = validateImageFile(f, { maxMB: 5 });
     if (!v.ok) {
       toast.error(v.error || "ملف غير صالح");
       return;
     }
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    void change(() => newStoryPhoto(f));
   };
 
   const handleSubmit = async () => {
@@ -421,7 +444,8 @@ function CreateStoryModal({
               الصورة
             </label>
             {preview ? (
-              <div className="relative mt-1.5 aspect-[3/4] w-full max-w-[240px] overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+              <>
+              <div className="relative mt-1.5 aspect-[9/16] w-full max-w-[240px] overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
                 <Image
                   src={preview}
                   alt=""
@@ -431,16 +455,32 @@ function CreateStoryModal({
                 />
                 <button
                   type="button"
-                  onClick={() => {
-                    setFile(null);
-                    setPreview(null);
-                  }}
+                  disabled={working}
+                  onClick={() => show(null)}
                   className="absolute top-1.5 left-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white"
                   aria-label="إزالة الصورة"
                 >
                   <X size={14} />
                 </button>
               </div>
+              <div className="mt-2 flex max-w-[360px] flex-wrap gap-2">
+                {([
+                  ["قص وتعديل", () => void change(() => editStoryPhoto(photo!))],
+                  ["نص وملصقات", () => void change(() => decorateStoryPhoto(photo!))],
+                  ["استبدال", () => fileRef.current?.click()],
+                ] as const).map(([label, run]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={working || submitting}
+                    onClick={run}
+                    className="min-h-[40px] rounded-xl border border-slate-200 px-3 text-xs font-black text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              </>
             ) : (
               <button
                 type="button"
@@ -507,7 +547,7 @@ function CreateStoryModal({
             <motion.button
               type="button"
               onClick={handleSubmit}
-              disabled={submitting || !file}
+              disabled={submitting || working || !file}
               whileTap={{ scale: 0.97 }}
               className="
                 inline-flex h-11 items-center gap-1.5 rounded-2xl

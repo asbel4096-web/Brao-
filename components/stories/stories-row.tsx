@@ -81,7 +81,7 @@ export function StoriesRow() {
                 قصص براتشو كار
               </h2>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
-                صور وفيديوهات سريعة تختفي بعد 24 ساعة
+                صور وفيديوهات سريعة تظهر لمدة محدودة
               </p>
             </div>
           </div>

@@ -12,6 +12,9 @@
  * الأصلي كما هو فلا ينكسر الرفع أبداً.
  */
 
+import type { VideoRange } from "./media/video-range";
+import { loadVideoMetadata } from "./stories/helpers";
+
 export interface CompressOptions {
   /** أقصى ارتفاع للفيديو الناتج (افتراضي 720). */
   maxHeight?: number;
@@ -30,6 +33,8 @@ const DEFAULTS = {
 };
 
 const MIME_CANDIDATES = [
+  // الصيغة التي تعمل على كل الهواتف أولاً.
+  "video/mp4;codecs=avc1.42E028,mp4a.40.2",
   "video/mp4;codecs=h264,aac",
   "video/mp4",
   "video/webm;codecs=vp9,opus",
@@ -60,6 +65,189 @@ function pickMimeType(): string | null {
   return null;
 }
 
+/** يعيد ترميز الفيديو، أو الجزء `range` منه، بتشغيله مرة واحدة. null عند الفشل. */
+async function record(
+  file: File,
+  mimeType: string,
+  cfg: {
+    maxHeight: number;
+    videoBitrate: number;
+    onProgress?: (ratio: number) => void;
+    range?: VideoRange;
+    signal?: AbortSignal;
+  }
+): Promise<Blob | null> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.src = url;
+  video.muted = true;
+  video.playsInline = true;
+  (video as any).crossOrigin = "anonymous";
+  const from = (cfg.range?.start ?? 0) / 1000;
+
+  const result = await new Promise<Blob | null>((resolve) => {
+    let settled = false;
+    let raf = 0;
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+    let recording: MediaRecorder | null = null;
+    const finish = (b: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      if (raf) cancelAnimationFrame(raf);
+      if (watchdog) clearTimeout(watchdog);
+      video.pause();
+      if (recording && recording.state !== "inactive") recording.stop();
+      resolve(b);
+    };
+    cfg.signal?.addEventListener("abort", () => finish(null), { once: true });
+
+    const start = () => {
+      const ow = video.videoWidth;
+      const oh = video.videoHeight;
+      const dur = video.duration;
+      if (settled) return;
+      if (!ow || !oh || !dur || !isFinite(dur)) return finish(null);
+      const to = cfg.range ? Math.min(dur, cfg.range.end / 1000) : dur;
+
+      // تصغير مع الحفاظ على النسبة (تصغير فقط)
+      const scale = Math.min(1, cfg.maxHeight / oh);
+      const w = Math.max(2, Math.round((ow * scale) / 2) * 2);
+      const h = Math.max(2, Math.round((oh * scale) / 2) * 2);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return finish(null);
+      ctx.drawImage(video, 0, 0, w, h);
+
+      let streams: MediaStream;
+      try {
+        const canvasStream = (canvas as any).captureStream(30) as MediaStream;
+        const srcStream = (video as any).captureStream() as MediaStream;
+        streams = new MediaStream([...canvasStream.getVideoTracks(), ...srcStream.getAudioTracks()]);
+      } catch {
+        return finish(null);
+      }
+
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(streams, { mimeType, videoBitsPerSecond: cfg.videoBitrate });
+      } catch {
+        return finish(null);
+      }
+
+      recording = recorder;
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        // جزء ناقص (توقف الفيديو أو انتهت المهلة) ليس قصاً ناجحاً.
+        if (!chunks.length || (cfg.range && video.currentTime < to - 0.5)) return finish(null);
+        finish(new Blob(chunks, { type: mimeType }));
+      };
+      recorder.onerror = () => finish(null);
+
+      const stop = () => {
+        try {
+          // إن كان متوقفاً فحدث onstop في الطريق ومعه النتيجة.
+          if (recorder.state !== "inactive") recorder.stop();
+        } catch {
+          finish(null);
+        }
+      };
+
+      const draw = () => {
+        if (settled) return;
+        try {
+          ctx.drawImage(video, 0, 0, w, h);
+        } catch {
+          /* تجاهل إطاراً تالفاً */
+        }
+        if (to > from && cfg.onProgress) {
+          cfg.onProgress(Math.min(1, Math.max(0, (video.currentTime - from) / (to - from))));
+        }
+        if (cfg.range && video.currentTime >= to) {
+          video.pause();
+          return stop();
+        }
+        raf = requestAnimationFrame(draw);
+      };
+
+      video.onended = stop;
+      // في تبويب مخفي لا يعمل requestAnimationFrame، فلا يتجاوز التسجيل نهاية الجزء.
+      video.ontimeupdate = () => {
+        if (cfg.range && video.currentTime >= to) {
+          video.pause();
+          stop();
+        }
+      };
+
+      // مهلة أمان: مدة الفيديو + 12 ثانية
+      watchdog = setTimeout(stop, Math.round((to - from) * 1000) + 12_000);
+
+      try {
+        recorder.start();
+        void video.play().then(
+          () => {
+            raf = requestAnimationFrame(draw);
+          },
+          () => finish(null)
+        );
+      } catch {
+        finish(null);
+      }
+    };
+
+    video.onloadedmetadata = () => {
+      if (!from) return start();
+      video.onseeked = () => {
+        video.onseeked = null;
+        start();
+      };
+      video.currentTime = from;
+    };
+    video.onerror = () => finish(null);
+  });
+
+  try {
+    URL.revokeObjectURL(url);
+  } catch {
+    /* ignore */
+  }
+  return result;
+}
+
+const named = (blob: Blob, mimeType: string, file: File, suffix: string) =>
+  new File([blob], `${(file.name || "video").replace(/\.[^.]+$/, "")}-${suffix}.${mimeType.includes("mp4") ? "mp4" : "webm"}`, {
+    type: (blob.type || mimeType).split(";")[0],
+    lastModified: Date.now(),
+  });
+
+export const canTrimVideo = () => isSupported() && pickMimeType() !== null;
+
+/** الجزء `range` من الفيديو في ملف جديد. يرمي خطأ برسالة للمستخدم عند الفشل أو الإلغاء. */
+export async function trimVideo(
+  file: File,
+  range: VideoRange,
+  { signal, onProgress }: { signal?: AbortSignal; onProgress?: (ratio: number) => void } = {}
+): Promise<File> {
+  const mimeType = isSupported() ? pickMimeType() : null;
+  if (!mimeType) throw new Error("متصفحك لا يدعم قص الفيديو. اختر مقطعاً لا يتجاوز 30 ثانية.");
+  const blob = await record(file, mimeType, { maxHeight: await keptHeight(file), videoBitrate: 4_000_000, range, signal, onProgress });
+  if (!blob) throw new Error("تعذّر قص الفيديو. حاول مرة أخرى أو اختر فيديو آخر.");
+  return named(blob, mimeType, file, "cut");
+}
+
+/** أقصى ارتفاع: 720 للعرضي، و1280 للعمودي حتى لا يضيق عرضه إلى 405. */
+async function keptHeight(file: File): Promise<number> {
+  const { width, height } = await loadVideoMetadata(file);
+  return storyVideoHeight(width, height);
+}
+
+export const storyVideoHeight = (width = 0, height = 0) => (height > width ? 1280 : 720);
+
 export async function compressVideo(
   file: File,
   opts: CompressOptions = {}
@@ -74,137 +262,12 @@ export async function compressVideo(
     const mimeType = pickMimeType();
     if (!mimeType) return file;
 
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    video.src = url;
-    video.muted = true;
-    video.playsInline = true;
-    (video as any).crossOrigin = "anonymous";
-
-    const result = await new Promise<Blob | null>((resolve) => {
-      let settled = false;
-      let raf = 0;
-      let watchdog: ReturnType<typeof setTimeout> | null = null;
-      const finish = (b: Blob | null) => {
-        if (settled) return;
-        settled = true;
-        if (raf) cancelAnimationFrame(raf);
-        if (watchdog) clearTimeout(watchdog);
-        resolve(b);
-      };
-
-      video.onloadedmetadata = () => {
-        const ow = video.videoWidth;
-        const oh = video.videoHeight;
-        const dur = video.duration;
-        if (!ow || !oh || !dur || !isFinite(dur)) return finish(null);
-
-        // تصغير مع الحفاظ على النسبة (تصغير فقط)
-        const scale = Math.min(1, cfg.maxHeight / oh);
-        const w = Math.max(2, Math.round((ow * scale) / 2) * 2);
-        const h = Math.max(2, Math.round((oh * scale) / 2) * 2);
-
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return finish(null);
-
-        let streams: MediaStream;
-        try {
-          const canvasStream = (canvas as any).captureStream(30) as MediaStream;
-          const srcStream = (video as any).captureStream() as MediaStream;
-          const audioTracks = srcStream.getAudioTracks();
-          streams = new MediaStream([
-            ...canvasStream.getVideoTracks(),
-            ...audioTracks,
-          ]);
-        } catch {
-          return finish(null);
-        }
-
-        let recorder: MediaRecorder;
-        try {
-          recorder = new MediaRecorder(streams, {
-            mimeType,
-            videoBitsPerSecond: cfg.videoBitrate,
-          });
-        } catch {
-          return finish(null);
-        }
-
-        const chunks: BlobPart[] = [];
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) chunks.push(e.data);
-        };
-        recorder.onstop = () => {
-          if (!chunks.length) return finish(null);
-          finish(new Blob(chunks, { type: mimeType }));
-        };
-        recorder.onerror = () => finish(null);
-
-        const draw = () => {
-          if (settled) return;
-          try {
-            ctx.drawImage(video, 0, 0, w, h);
-          } catch {
-            /* تجاهل إطاراً تالفاً */
-          }
-          if (dur > 0 && cfg.onProgress) {
-            cfg.onProgress(Math.min(1, video.currentTime / dur));
-          }
-          raf = requestAnimationFrame(draw);
-        };
-
-        video.onended = () => {
-          try {
-            recorder.stop();
-          } catch {
-            finish(null);
-          }
-        };
-
-        // مهلة أمان: مدة الفيديو + 12 ثانية
-        watchdog = setTimeout(
-          () => {
-            try {
-              if (recorder.state === "recording") recorder.stop();
-              else finish(null);
-            } catch {
-              finish(null);
-            }
-          },
-          Math.round(dur * 1000) + 12_000
-        );
-
-        try {
-          recorder.start();
-          void video.play().then(() => {
-            raf = requestAnimationFrame(draw);
-          });
-        } catch {
-          finish(null);
-        }
-      };
-
-      video.onerror = () => finish(null);
-    });
-
-    try {
-      URL.revokeObjectURL(url);
-    } catch {
-      /* ignore */
-    }
+    const result = await record(file, mimeType, cfg);
 
     // إن فشل أو لم يقلّ الحجم فعلياً → الأصل
     if (!result || result.size >= file.size) return file;
 
-    const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-    const baseName = (file.name || "video").replace(/\.[^.]+$/, "");
-    return new File([result], `${baseName}-compressed.${ext}`, {
-      type: result.type || mimeType,
-      lastModified: Date.now(),
-    });
+    return named(result, mimeType, file, "compressed");
   } catch {
     return file;
   }

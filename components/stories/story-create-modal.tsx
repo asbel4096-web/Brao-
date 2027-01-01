@@ -1,13 +1,18 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import { collection, doc, getDocFromServer, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 import { deleteObject, getDownloadURL, ref, uploadBytes, uploadBytesResumable } from "firebase/storage";
 import {
   ArrowRight,
   Check,
+  Crop,
+  GripVertical,
   Loader2,
+  RefreshCw,
+  Scissors,
+  Smile,
   Trash2,
   Upload,
   X,
@@ -24,20 +29,28 @@ import type {
   StoryType,
   StoryUploadDraft,
 } from "@/lib/stories/types";
+import { moved, usePhotoOrder } from "@/components/media/photo-order";
+import { openTrimmer } from "@/components/media/video-trimmer";
+import { REPEATED, withoutRepeats } from "@/lib/media/same-photo";
+import { decorateStoryPhoto, editStoryPhoto, newStoryPhoto, storyOriginal, type StoryPhoto } from "@/lib/media/story-photo";
+import { firstRange, rangeLength, type VideoRange } from "@/lib/media/video-range";
+import { StorySession } from "@/lib/stories/upload-session";
 import {
-  revokeStoryDraftsMedia,
-  STORY_LIFETIME_MS,
+  STORY_LIFETIMES,
   STORY_MAX_VIDEO_DURATION_SEC,
   STORY_IMAGE_LIMIT,
   validateStoryFiles,
   captureVideoPoster,
 } from "@/lib/stories/helpers";
-import { compressVideo } from "@/lib/video-compress";
+import { canTrimVideo, compressVideo, storyVideoHeight } from "@/lib/video-compress";
 import { STORY_TYPE_META } from "@/lib/stories/types";
 import { StoryTypePicker } from "./story-type-picker";
 import { CarFields } from "./story-fields/car-fields";
 import { ServiceFields } from "./story-fields/service-fields";
 import { OfferFields } from "./story-fields/offer-fields";
+
+const mediaTool =
+  "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200";
 
 type CreateStep = "type" | "media" | "preview";
 
@@ -86,18 +99,60 @@ export function StoryCreateModal({ open, onClose }: Props) {
   const [publishing, setPublishing] = useState(false);
   const [statusText, setStatusText] = useState("");
 
+  const [hours, setHours] = useState<number>(24);
+  const [working, setWorking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const lifetime = STORY_LIFETIMES.find((l) => l.hours === hours)!;
+
+  /** محاولات نشر هذه القصة ورقم وثيقتها، حتى لا تعيد المحاولة ما رُفع. */
+  const attempt = useRef<{ session: StorySession<StoryUploadDraft, StoryMediaItem>; id: string } | null>(null);
+  const busy = useRef(false);
+  const urls = useRef(new Set<string>());
+  const replaceIndex = useRef(0);
+  const replaceInput = useRef<HTMLInputElement>(null);
+
+  const urlOf = (file: Blob) => {
+    const url = URL.createObjectURL(file);
+    urls.current.add(url);
+    return url;
+  };
+  const forget = (...gone: StoryUploadDraft[]) =>
+    gone.forEach((d) => {
+      URL.revokeObjectURL(d.previewUrl);
+      urls.current.delete(d.previewUrl);
+    });
+
+  const saved = async (id: string) => (await getDocFromServer(doc(db, "stories", id))).exists();
+
+  /** يحذف من التخزين ما لا تستخدمه القصة. */
+  const settleAttempt = () => {
+    const a = attempt.current;
+    attempt.current = null;
+    if (!a) return;
+    void a.session.discard(
+      () => saved(a.id),
+      (path) => deleteObject(ref(storage, path))
+    );
+  };
+
   useEffect(() => {
-    if (!open) return;
+    const made = urls.current;
     return () => {
-      revokeStoryDraftsMedia(drafts);
+      // النشر الجاري يكمل وينظّف بنفسه.
+      if (!busy.current) settleAttempt();
+      made.forEach((u) => URL.revokeObjectURL(u));
+      made.clear();
     };
-  }, [open, drafts]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mediaKind = drafts[0]?.kind;
   const activeDraft = drafts[activeIndex] || null;
 
   const resetState = () => {
-    revokeStoryDraftsMedia(drafts);
+    forget(...drafts);
+    settleAttempt();
+    setHours(24);
+    setFailed(false);
     setStep("type");
     setType(null);
     setDrafts([]);
@@ -107,6 +162,11 @@ export function StoryCreateModal({ open, onClose }: Props) {
   };
 
   const handleClose = () => {
+    if (publishing || working) return;
+    finish();
+  };
+
+  const finish = () => {
     resetState();
     onClose();
   };
@@ -118,13 +178,15 @@ export function StoryCreateModal({ open, onClose }: Props) {
   };
 
   const handleBack = () => {
+    if (publishing) return;
     if (step === "preview") {
       setStep("media");
       return;
     }
 
     if (step === "media") {
-      revokeStoryDraftsMedia(drafts);
+      if (working) return;
+      forget(...drafts);
       setDrafts([]);
       setActiveIndex(0);
       setPayload({});
@@ -133,38 +195,138 @@ export function StoryCreateModal({ open, onClose }: Props) {
     }
   };
 
-  const handleMediaChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  /** عملية واحدة على الوسائط في كل مرة، والفشل يُقال. */
+  const work = async (task: () => Promise<void>) => {
+    if (working) return;
+    setWorking(true);
+    try {
+      await task();
+    } catch (e) {
+      console.error("story media failed", e);
+      toast.error((e as Error)?.message || "تعذّر إتمام العملية. حاول مرة أخرى.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const photoDraft = (base: StoryUploadDraft, photo: StoryPhoto): StoryUploadDraft => ({
+    ...base,
+    file: photo.file,
+    photo,
+    previewUrl: urlOf(photo.file),
+    mimeType: photo.file.type,
+    sizeBytes: photo.file.size,
+  });
+
+  /** الفيديو كما اختير، أو الجزء الذي يختاره المستخدم منه. null عند الإلغاء. */
+  const cutVideo = async (base: StoryUploadDraft, file: File, totalMs: number, now?: VideoRange) => {
+    const max = STORY_MAX_VIDEO_DURATION_SEC * 1000;
+    let out = { file, range: now ?? firstRange(totalMs, max) };
+    // الهواتف تسجّل 30.02 لمقطع 30 ثانية.
+    if (now || totalMs > max + 500) {
+      if (!canTrimVideo()) throw new Error("متصفحك لا يدعم قص الفيديو. اختر مقطعاً لا يتجاوز 30 ثانية.");
+      const cut = await openTrimmer(file, totalMs, max, now);
+      if (!cut) return null;
+      out = cut;
+    }
+    return {
+      ...base,
+      file: out.file,
+      previewUrl: urlOf(out.file),
+      mimeType: out.file.type,
+      sizeBytes: out.file.size,
+      durationSec: rangeLength(out.range) / 1000,
+      source: { file, totalMs, range: out.range },
+    } satisfies StoryUploadDraft;
+  };
+
+  /** الملفات المختارة جاهزة للقصة: الصور مقصوصة، والفيديو الطويل مقصوص. */
+  const prepare = async (files: File[], others: StoryUploadDraft[]): Promise<StoryUploadDraft[]> => {
+    const result = await validateStoryFiles(files);
+    if (result.error) throw new Error(result.error);
+    const picked = result.drafts || [];
+    picked.forEach((d) => URL.revokeObjectURL(d.previewUrl));
+    if (picked[0]?.kind === "video") {
+      const done = await cutVideo(picked[0], picked[0].file, Math.round((picked[0].durationSec || 0) * 1000));
+      return done ? [done] : [];
+    }
+    const have = others.flatMap((d) => (d.photo ? [storyOriginal(d.photo)] : []));
+    const fresh = await withoutRepeats(have, picked.map((d) => d.file));
+    if (fresh.repeated) toast.warning(REPEATED);
+    const ready: StoryUploadDraft[] = [];
+    for (const file of fresh.files) {
+      ready.push(photoDraft(picked.find((d) => d.file === file)!, await newStoryPhoto(file)));
+    }
+    return ready;
+  };
+
+  const readInput = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!files.length) return;
-
-    const result = await validateStoryFiles(files);
-    if (result.error) {
-      toast.error(result.error);
-      return;
-    }
-
-    revokeStoryDraftsMedia(drafts);
-    setDrafts(result.drafts || []);
-    setActiveIndex(0);
+    return files;
   };
 
-  const removeDraft = (draftId: string) => {
-    setDrafts((current) => {
-      const target = current.find((item) => item.id === draftId);
-      if (target?.previewUrl) {
-        try {
-          URL.revokeObjectURL(target.previewUrl);
-        } catch {}
+  const handleMediaChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = readInput(event);
+    if (!files.length) return;
+    return work(async () => {
+      const adding = mediaKind === "image" && files.every((f) => f.type.startsWith("image/"));
+      if (adding && drafts.length + files.length > STORY_IMAGE_LIMIT) {
+        throw new Error(`الحد الأقصى للصور هو ${STORY_IMAGE_LIMIT} صور.`);
       }
-      const next = current.filter((item) => item.id !== draftId);
-      setActiveIndex((prev) => {
-        if (prev >= next.length) return Math.max(next.length - 1, 0);
-        return prev;
-      });
-      return next;
+      const ready = await prepare(files, adding ? drafts : []);
+      if (!ready.length) return;
+      if (!adding) forget(...drafts);
+      setDrafts(adding ? [...drafts, ...ready] : ready);
+      setActiveIndex(adding ? drafts.length : 0);
     });
   };
+
+  const swap = (index: number, next: StoryUploadDraft) => {
+    forget(drafts[index]);
+    setDrafts((now) => now.map((d, i) => (i === index ? next : d)));
+  };
+
+  const handleReplace = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = readInput(event).slice(0, 1);
+    const index = replaceIndex.current;
+    if (!files.length || !drafts[index]) return;
+    return work(async () => {
+      if (drafts.length > 1 && !files[0].type.startsWith("image/")) {
+        throw new Error("اختر صورًا فقط أو فيديو واحد فقط، ولا يمكن الجمع بينهما.");
+      }
+      const [next] = await prepare(files, drafts.filter((_, i) => i !== index));
+      if (next) swap(index, next);
+    });
+  };
+
+  const changePhoto = (how: (p: StoryPhoto) => Promise<StoryPhoto | null>) =>
+    work(async () => {
+      const draft = drafts[activeIndex];
+      const next = draft?.photo && (await how(draft.photo));
+      if (next) swap(activeIndex, photoDraft(draft, next));
+    });
+
+  const trimAgain = () =>
+    work(async () => {
+      const draft = drafts[activeIndex];
+      if (!draft?.source) return;
+      const next = await cutVideo(draft, draft.source.file, draft.source.totalMs, draft.source.range);
+      if (next) swap(activeIndex, next);
+    });
+
+  const removeDraft = (index: number) => {
+    forget(drafts[index]);
+    const next = drafts.filter((_, i) => i !== index);
+    setDrafts(next);
+    setActiveIndex(Math.max(0, Math.min(activeIndex, next.length - 1)));
+  };
+
+  const order = usePhotoOrder((from, to) => {
+    if (working || to < 0 || to >= drafts.length) return;
+    setDrafts(moved(drafts, from, to));
+    setActiveIndex(to);
+  });
 
   const validatePayload = (): string | null => {
     if (!type) return "اختر نوع القصة أولًا.";
@@ -224,19 +386,20 @@ export function StoryCreateModal({ open, onClose }: Props) {
     }
 
     setPublishing(true);
-
-    const uploadedPaths: string[] = [];
+    busy.current = true;
+    setFailed(false);
+    attempt.current ??= { session: new StorySession(), id: doc(collection(db, "stories")).id };
+    const { session, id } = attempt.current;
 
     try {
-      const uploadedMedia: StoryMediaItem[] = [];
-
-      for (const [index, draft] of drafts.entries()) {
+      const uploadedMedia = await session.send(drafts, async (draft, index, track) => {
         // ضغط الفيديو قبل الرفع (حيث يُدعم) — أسرع رفعاً على الشبكات الضعيفة
         let fileToUpload: File = draft.file;
         if (draft.kind === "video") {
           setStatusText("جاري ضغط الفيديو…");
           try {
             fileToUpload = await compressVideo(draft.file, {
+              maxHeight: storyVideoHeight(draft.width, draft.height),
               onProgress: (r) =>
                 setStatusText(`جاري ضغط الفيديو… ${Math.round(r * 100)}%`),
             });
@@ -251,6 +414,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
           .toLowerCase();
         const storagePath = `stories/${user.uid}/${Date.now()}-${index + 1}-${safeName}`;
         const storageRef = ref(storage, storagePath);
+        track(storagePath);
 
         // رفع بتتبّع التقدّم الحقيقي (مثل إنستغرام)
         await new Promise<void>((resolve, reject) => {
@@ -267,14 +431,13 @@ export function StoryCreateModal({ open, onClose }: Props) {
               setStatusText(
                 draft.kind === "video"
                   ? `جاري رفع الفيديو… ${pct}%`
-                  : `جاري رفع الصور… ${pct}%`
+                  : `جاري رفع الصورة ${index + 1} من ${drafts.length}… ${pct}%`
               );
             },
             reject,
             () => resolve()
           );
         });
-        uploadedPaths.push(storagePath);
 
         const url = await getDownloadURL(storageRef);
 
@@ -287,11 +450,11 @@ export function StoryCreateModal({ open, onClose }: Props) {
             if (poster) {
               const posterPath = `${storagePath}-poster.jpg`;
               const posterRef = ref(storage, posterPath);
+              track(posterPath);
               await uploadBytes(posterRef, poster, {
                 contentType: "image/jpeg",
                 cacheControl: "public, max-age=31536000",
               });
-              uploadedPaths.push(posterPath);
               thumbnailUrl = await getDownloadURL(posterRef);
             }
           } catch {
@@ -299,24 +462,22 @@ export function StoryCreateModal({ open, onClose }: Props) {
           }
         }
 
-        uploadedMedia.push(
-          deepRemoveUndefined({
-            id: draft.id,
-            kind: draft.kind,
-            url,
-            storagePath,
-            mimeType: fileToUpload.type || draft.mimeType,
-            sizeBytes: fileToUpload.size,
-            durationSec: draft.durationSec,
-            width: draft.width,
-            height: draft.height,
-            thumbnailUrl,
-          })
-        );
-      }
+        return deepRemoveUndefined({
+          id: draft.id,
+          kind: draft.kind,
+          url,
+          storagePath,
+          mimeType: fileToUpload.type || draft.mimeType,
+          sizeBytes: fileToUpload.size,
+          durationSec: draft.durationSec,
+          width: draft.width,
+          height: draft.height,
+          thumbnailUrl,
+        }) as StoryMediaItem;
+      });
 
       const coverUrl = uploadedMedia[0]?.thumbnailUrl || uploadedMedia[0]?.url || "";
-      const expiresAt = Timestamp.fromMillis(Date.now() + STORY_LIFETIME_MS);
+      const expiresAt = Timestamp.fromMillis(Date.now() + hours * 60 * 60 * 1000);
 
       // The number goes where the app keeps it, at the top of the document; the server copies it from there.
       const { phone, whatsapp, ...details } = payload as StoryPayload;
@@ -343,17 +504,27 @@ export function StoryCreateModal({ open, onClose }: Props) {
         expiresAt,
       };
 
-      await addDoc(collection(db, "stories"), storyDoc);
-
-      toast.success("تم نشر القصة بنجاح وتبقى لمدة 24 ساعة.");
-      handleClose();
-    } catch (error: any) {
-      for (const path of uploadedPaths) {
-        try {
-          await deleteObject(ref(storage, path));
-        } catch {}
+      setStatusText("جاري حفظ القصة…");
+      const tried = session.saving;
+      session.saving = true;
+      try {
+        await setDoc(doc(db, "stories", id), storyDoc);
+      } catch (e) {
+        // محاولة سابقة ضاع ردّها ربما حفظت القصة، فيُرفض حفظها ثانية.
+        if (!tried || !(await saved(id).catch(() => false))) {
+          const code = (e as { code?: string })?.code;
+          // رفض قاطع من أول محاولة: لم تُحفظ.
+          if (!tried && (code === "permission-denied" || code === "invalid-argument")) session.saving = false;
+          throw e;
+        }
       }
+      session.published = true;
 
+      toast.success(`تم نشر القصة بنجاح وتبقى لمدة ${lifetime.label}.`);
+      finish();
+    } catch (error: any) {
+      // ما رُفع يبقى لإعادة المحاولة، ويُحذف عند إغلاق النافذة دون نشر.
+      setFailed(true);
       const code: string = error?.code || "";
       let message = error?.message || "تعذّر نشر القصة الآن.";
 
@@ -370,6 +541,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
 
       toast.error(message);
     } finally {
+      busy.current = false;
       setPublishing(false);
       setStatusText("");
     }
@@ -460,13 +632,13 @@ export function StoryCreateModal({ open, onClose }: Props) {
                           الوسائط
                         </h4>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          الصور حتى {STORY_IMAGE_LIMIT} — أو فيديو واحد قصير حتى {STORY_MAX_VIDEO_DURATION_SEC} ثانية
+                          حتى {STORY_IMAGE_LIMIT} صور، أو فيديو واحد. الأطول من {STORY_MAX_VIDEO_DURATION_SEC} ثانية تختار منه الجزء الذي تريده.
                         </p>
                       </div>
 
-                      <label className="btn-secondary cursor-pointer !px-4 !py-2.5 text-xs">
-                        <Upload size={15} />
-                        رفع ملفات
+                      <label className={`btn-secondary shrink-0 cursor-pointer !px-4 !py-2.5 text-xs ${working ? "pointer-events-none opacity-50" : ""}`}>
+                        {working ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+                        {mediaKind === "image" ? "إضافة صور" : "رفع ملفات"}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
@@ -477,6 +649,14 @@ export function StoryCreateModal({ open, onClose }: Props) {
                       </label>
                     </div>
 
+                    <input
+                      ref={replaceInput}
+                      type="file"
+                      aria-label="استبدال الملف"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                      className="hidden"
+                      onChange={(event) => void handleReplace(event)}
+                    />
                     {drafts.length ? (
                       <div className="mt-4 space-y-3">
                         <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-black dark:border-slate-800">
@@ -499,55 +679,77 @@ export function StoryCreateModal({ open, onClose }: Props) {
                           </div>
                         </div>
 
-                        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                          {drafts.map((draft, index) => (
-                            <button
-                              key={draft.id}
-                              type="button"
-                              onClick={() => setActiveIndex(index)}
-                              className={[
-                                "relative overflow-hidden rounded-2xl border transition",
-                                activeIndex === index
-                                  ? "border-brand-500 ring-2 ring-brand-200 dark:ring-brand-900/40"
-                                  : "border-slate-200 dark:border-slate-700",
-                              ].join(" ")}
-                            >
-                              <div className="relative h-16 w-14 bg-slate-200 dark:bg-slate-800">
-                                {draft.kind === "video" ? (
-                                  <video
-                                    src={draft.previewUrl}
-                                    className="h-full w-full object-cover"
-                                    muted
-                                    playsInline
-                                  />
-                                ) : (
-                                  <img
-                                    src={draft.previewUrl}
-                                    alt={`وسيط ${index + 1}`}
-                                    className="h-full w-full object-cover"
-                                  />
-                                )}
-                              </div>
-                              <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-[10px] font-bold text-white">
-                                {draft.kind === "video" ? "فيديو" : `صورة ${index + 1}`}
-                              </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          {activeDraft?.kind === "image" ? (
+                            <>
+                              <button type="button" disabled={working} onClick={() => void changePhoto(editStoryPhoto)} className={mediaTool}>
+                                <Crop size={15} /> قص وتعديل
+                              </button>
+                              <button
+                                type="button"
+                                disabled={working}
+                                onClick={() => void changePhoto((p) => decorateStoryPhoto(p, payload.city?.trim()))}
+                                className={mediaTool}
+                              >
+                                <Smile size={15} /> نص وملصقات
+                              </button>
+                            </>
+                          ) : canTrimVideo() ? (
+                            <button type="button" disabled={working} onClick={() => void trimAgain()} className={`${mediaTool} col-span-2`}>
+                              <Scissors size={15} /> قص الفيديو
                             </button>
-                          ))}
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={working}
+                            onClick={() => {
+                              replaceIndex.current = activeIndex;
+                              replaceInput.current?.click();
+                            }}
+                            className={mediaTool}
+                          >
+                            <RefreshCw size={15} /> استبدال
+                          </button>
+                          <button type="button" disabled={working} onClick={() => removeDraft(activeIndex)} className={`${mediaTool} !text-rose-600`}>
+                            <Trash2 size={15} /> حذف
+                          </button>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
-                          {drafts.map((draft) => (
-                            <button
-                              key={draft.id}
-                              type="button"
-                              onClick={() => removeDraft(draft.id)}
-                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:border-rose-300 dark:border-slate-700"
-                            >
-                              <Trash2 size={12} />
-                              حذف {draft.kind === "video" ? "الفيديو" : "صورة"}
-                            </button>
-                          ))}
-                        </div>
+                        {drafts.length > 1 ? (
+                          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                            {drafts.map((draft, index) => (
+                              <div
+                                key={draft.id}
+                                data-photo-index={index}
+                                className={[
+                                  "relative shrink-0 overflow-hidden rounded-2xl border transition",
+                                  order.over === index
+                                    ? "border-orange-500"
+                                    : activeIndex === index
+                                      ? "border-brand-500 ring-2 ring-brand-200 dark:ring-brand-900/40"
+                                      : "border-slate-200 dark:border-slate-700",
+                                ].join(" ")}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={`عرض الصورة ${index + 1}`}
+                                  onClick={() => setActiveIndex(index)}
+                                  className="block h-24 w-16 bg-slate-200 dark:bg-slate-800"
+                                >
+                                  <img src={draft.previewUrl} alt={`صورة ${index + 1}`} className="h-full w-full object-cover" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`اسحب لترتيب الصورة ${index + 1}`}
+                                  className="absolute inset-x-0 bottom-0 flex h-8 cursor-grab touch-none items-center justify-center gap-1 bg-black/60 text-[11px] font-bold text-white active:cursor-grabbing"
+                                  {...order.handle(index)}
+                                >
+                                  <GripVertical size={13} /> {index + 1}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     ) : (
                       <label
@@ -573,7 +775,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
                           اضغط لإضافة صور أو فيديو
                         </span>
                         <span className="mt-1 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                          صور متعددة كشرائح، أو فيديو واحد قصير يظهر داخل القصة
+                          تُقص الصور تلقائياً إلى شكل القصة، ثم تضيف نصاً وملصقات
                         </span>
                         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-xs font-black text-white shadow-sm">
                           <Upload size={14} />
@@ -608,12 +810,33 @@ export function StoryCreateModal({ open, onClose }: Props) {
                     ) : null}
                   </div>
 
+                  <fieldset className="rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/40">
+                    <legend className="float-right mb-3 w-full text-sm font-black text-slate-900 dark:text-white">مدة ظهور القصة</legend>
+                    <div className="flex w-full flex-wrap gap-2">
+                      {STORY_LIFETIMES.map((l) => (
+                        <button
+                          key={l.hours}
+                          type="button"
+                          aria-pressed={hours === l.hours}
+                          onClick={() => setHours(l.hours)}
+                          className={`min-h-[40px] rounded-full border px-4 text-[13px] font-black ${
+                            hours === l.hours
+                              ? "border-orange-500 bg-orange-500 text-slate-950"
+                              : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          }`}
+                        >
+                          {l.label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <button
                       type="button"
                       onClick={goToPreview}
                       className="btn-primary flex-1"
-                      disabled={!drafts.length}
+                      disabled={!drafts.length || working}
                     >
                       <Check size={16} />
                       معاينة القصة
@@ -714,7 +937,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span>مدة الظهور</span>
-                        <span className="font-black text-slate-900 dark:text-white">24 ساعة</span>
+                        <span className="font-black text-slate-900 dark:text-white">{lifetime.label}</span>
                       </div>
                     </div>
                   </div>
@@ -722,6 +945,12 @@ export function StoryCreateModal({ open, onClose }: Props) {
                   {publishing && statusText ? (
                     <p className="mb-2 text-center text-[12px] font-bold text-action-600 dark:text-action-400">
                       {statusText}
+                    </p>
+                  ) : null}
+
+                  {failed && !publishing ? (
+                    <p role="alert" className="text-center text-[12px] font-bold text-rose-700 dark:text-rose-300">
+                      لم تُنشر القصة. الملفات التي رُفعت محفوظة، وستكمل إعادة المحاولة من حيث توقفت.
                     </p>
                   ) : null}
 
@@ -733,7 +962,7 @@ export function StoryCreateModal({ open, onClose }: Props) {
                       disabled={publishing}
                     >
                       {publishing ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-                      {publishing ? "جارٍ النشر..." : "نشر القصة"}
+                      {publishing ? "جارٍ النشر..." : failed ? "إعادة المحاولة" : "نشر القصة"}
                     </button>
                     <button type="button" onClick={handleBack} className="btn-secondary flex-1" disabled={publishing}>
                       تعديل

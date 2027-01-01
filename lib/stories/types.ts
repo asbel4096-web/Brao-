@@ -1,5 +1,7 @@
 import type { FieldValue, Timestamp } from "firebase/firestore";
 import type { PublicNumbers } from "../contact-core";
+import type { StoryPhoto } from "../media/story-photo";
+import type { VideoRange } from "../media/video-range";
 
 export type StoryType = "car" | "service" | "offer";
 export type StoryMediaKind = "image" | "video";
@@ -28,6 +30,10 @@ export interface StoryUploadDraft {
   durationSec?: number;
   width?: number;
   height?: number;
+  /** الصورة المقصوصة وما عليها من نص وملصقات. */
+  photo?: StoryPhoto;
+  /** الفيديو كما اختير، والجزء المحفوظ منه. */
+  source?: { file: File; totalMs: number; range: VideoRange };
 }
 
 export interface CarStoryPayload {
