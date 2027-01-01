@@ -8,6 +8,7 @@ import {
   FieldValue,
 } from "@/lib/admin/api-helpers";
 import { isElectronicsReport } from "@/lib/electronics/staff";
+import { isPartsReport } from "@/lib/parts-stores/core";
 import { getTargetOwner } from "@/lib/moderation/report-owner";
 
 export const dynamic = "force-dynamic";
@@ -88,6 +89,9 @@ export async function POST(
 
   if (isElectronicsReport(report.targetType) && resolution === "delete_target") {
     return jsonError("افتح المنتج أو المتجر من البلاغ لاتخاذ القرار", 400);
+  }
+  if (isPartsReport(report.targetType) && resolution === "delete_target") {
+    return jsonError("افتح القطعة أو المحل من البلاغ لاتخاذ القرار", 400);
   }
 
   // 2) تنفيذ الـresolution

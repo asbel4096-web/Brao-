@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { BadgeCheck, Building2, Car, MapPin, Smartphone, Star } from "lucide-react";
+import { BadgeCheck, Building2, Car, MapPin, Smartphone, Star, Wrench } from "lucide-react";
 import { SmartImage } from "@/components/listing-images/smart-image";
 import { ACTIVITIES, countLabel, storePath, type Activity, type TrustedStore } from "@/lib/trusted-stores/core";
 import { cn } from "@/lib/utils";
 
-export const ACTIVITY_ICONS: Record<Activity, typeof Car> = { cars: Car, real_estate: Building2, electronics: Smartphone };
+export const ACTIVITY_ICONS: Record<Activity, typeof Car> = { cars: Car, real_estate: Building2, electronics: Smartphone, parts: Wrench };
 
 /** A trusted store; the whole card opens the page of its own activity. */
 export function TrustedStoreCard({ store: s, className }: { store: TrustedStore; className?: string }) {

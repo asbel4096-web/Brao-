@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { isElectronicsReport } from "@/lib/electronics/staff";
+import { isPartsReport } from "@/lib/parts-stores/core";
 import type {
   ReportDoc,
   ReportStatus,
@@ -37,7 +38,7 @@ import type {
 const PAGE_SIZE = 30;
 
 export type StatusFilter = "all" | ReportStatus;
-export type TypeFilter = "all" | ReportTargetType | "real_estate" | "electronics";
+export type TypeFilter = "all" | ReportTargetType | "real_estate" | "electronics" | "parts";
 
 interface State {
   items: ReportDoc[];
@@ -178,6 +179,7 @@ export function useReportsList(statusFilter: StatusFilter, typeFilter: TypeFilte
     if (typeFilter === "all") return true;
     // Listings and stores of electronics are one kind here.
     if (typeFilter === "electronics") return isElectronicsReport(r.targetType);
+    if (typeFilter === "parts") return isPartsReport(r.targetType);
     return r.targetType === typeFilter;
   });
 

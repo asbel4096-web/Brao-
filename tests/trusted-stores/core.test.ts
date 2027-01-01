@@ -49,11 +49,11 @@ test("a damaged card is left out, and damaged parts of a good one are ignored", 
 
 test("only the activities whose section is open are read; the showrooms are open until closed", () => {
   assert.deepEqual(openActivities(() => undefined), ["cars"]);
-  assert.deepEqual(openActivities((k) => k !== "dealers"), ["real_estate", "electronics"]);
+  assert.deepEqual(openActivities((k) => k !== "dealers"), ["real_estate", "electronics", "parts"]);
 });
 
 test("what the server is asked for", () => {
-  assert.deepEqual(askOf(ACTIVITY_IDS), { equals: { shown: true }, among: null });
+  assert.deepEqual(askOf(ACTIVITY_IDS), { equals: { shown: true }, among: ACTIVITY_IDS });
   assert.deepEqual(askOf(["cars", "electronics"]), { equals: { shown: true }, among: ["cars", "electronics"] });
   assert.deepEqual(askOf(ACTIVITY_IDS, { activity: "cars", city: "سبها", text: "" }), { equals: { shown: true, activity: "cars", city: "سبها" }, among: null });
 });

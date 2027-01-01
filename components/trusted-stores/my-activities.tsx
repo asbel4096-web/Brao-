@@ -14,7 +14,7 @@ const STATUS: Record<string, [string, string]> = {
   rejected: ["مرفوض", "bg-rose-500"],
   suspended: ["موقوف", "bg-rose-500"],
 };
-const DESK: Record<Activity, string> = { cars: "إعلاناتي", real_estate: "إعلاناتي العقارية", electronics: "متجر الإلكترونيات" };
+const DESK: Record<Activity, string> = { cars: "إعلاناتي", real_estate: "إعلاناتي العقارية", electronics: "متجر الإلكترونيات", parts: "إدارة المحل" };
 
 /** «أنشطتي التجارية»: every activity of the account with its status and the way to its own desk. Nothing without one. */
 export function MyActivities() {

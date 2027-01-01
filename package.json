@@ -26,6 +26,7 @@
     "test:storefront": "tsc -p tsconfig.storefront-unit.json && node --test .storefront-unit-build/tests/storefront/",
     "test:merchant": "tsc -p tsconfig.merchant-unit.json && node --test .merchant-unit-build/tests/merchant/",
     "test:trusted-stores": "tsc -p tsconfig.trusted-unit.json && node --test .trusted-unit-build/tests/trusted-stores/",
+    "test:parts-stores": "tsc -p tsconfig.partsstores-unit.json && node --test .partsstores-unit-build/tests/parts-stores/",
     "test:parts-finder": "tsc -p tsconfig.parts-unit.json && node --test .parts-unit-build/tests/parts-finder/",
     "test:part-requests": "tsc -p tsconfig.partreq-unit.json && node --test .partreq-unit-build/tests/part-requests/",
     "test:service-providers": "tsc -p tsconfig.svcprov-unit.json && node --test .svcprov-unit-build/tests/service-providers/",

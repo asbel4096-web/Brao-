@@ -40,7 +40,7 @@ beforeEach(() => {
 
 test("the home page asks once for twelve, in order, and keeps the answer", async () => {
   assert.equal((await fetchHomeStores([...EVERY])).length, 1);
-  assert.deepEqual(asked, ['trustedStores where("shown","==",true) orderBy("rank") limit(12)']);
+  assert.deepEqual(asked, ['trustedStores where("shown","==",true) where("activity","in",["cars","real_estate","electronics"]) orderBy("rank") limit(12)']);
   assert.equal((await fetchHomeStores([...EVERY])).length, 1);
   assert.equal(asked.length, 1);
   await fetchHomeStores(["cars"]);

@@ -8,14 +8,13 @@ import { ShareButton } from "@/components/share-button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useAccount, useBlocked, useCatalog, useFavorites, useFeed, useMember, useRead, useStore } from "@/hooks/electronics/use-electronics";
-import { useFollowTraderState } from "@/hooks/useListingEngagement";
 import { fetchPage, fetchStores, readSlug, record, storeFits, type MyStore, type StoreFilter } from "@/lib/electronics/client";
 import { CITIES, isListingVisible, queryToken, type Store } from "@/lib/electronics/core";
 import { matches, parseQuery, pathOf } from "@/lib/electronics/query";
 import { storeLink, storePath } from "@/lib/electronics/text";
 import { cn, formatNumber } from "@/lib/utils";
 import { PRODUCT_GRID, ProductCard } from "./card";
-import { ReportLink, StoreContact } from "./contact";
+import { FollowButton, ReportLink, StoreContact } from "./contact";
 import { StoreStaffPanel } from "./staff-tools";
 import { StoreQrSheet, StoreStrip } from "./store-tools";
 import { Avatar, Block, Chip, FeedGrid, LOAD_FAILED, Loading, Message, Retry, SectionHead, VerifiedMark, tool } from "./ui";
@@ -91,24 +90,6 @@ export function StoresList() {
 const Gone = () => (
   <Message icon={StoreIcon} text="هذا المتجر غير متاح حالياً" action={<Link href="/electronics/stores" className="btn-primary">متاجر الإلكترونيات</Link>} />
 );
-
-function FollowButton({ uid }: { uid: string }) {
-  const { isFollowing, loading, toggleFollow } = useFollowTraderState(uid);
-  const member = useMember();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const toggle = async () => {
-    setBusy(true);
-    await toggleFollow().catch(() => toast.error("تعذّر تنفيذ المتابعة. حاول مرة أخرى."));
-    setBusy(false);
-  };
-  const Icon = isFollowing ? UserCheck : UserPlus;
-  return (
-    <button type="button" disabled={loading || busy} onClick={() => member(() => void toggle())} aria-pressed={isFollowing} className={isFollowing ? "btn-secondary" : "btn-primary"}>
-      <Icon size={17} /> {isFollowing ? "تتابع هذا المتجر" : "متابعة"}
-    </button>
-  );
-}
 
 /** `live`: the store as it is now, with the version a reviewer decides about. */
 function StoreBody({ store: s, live, mine }: { store: Store; live: MyStore | null; mine: boolean }) {

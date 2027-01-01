@@ -21,6 +21,7 @@ import {
   Clapperboard,
   MessagesSquare,
   Smartphone,
+  Wrench,
 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -42,6 +43,7 @@ import {
 } from "@/lib/moderation/content";
 import { reportedPropertyPath } from "@/lib/real-estate/core";
 import { isElectronicsReport, reportedPath } from "@/lib/electronics/staff";
+import { isPartsReport, reportedPath as reportedPartPath } from "@/lib/parts-stores/core";
 
 /**
  * صفحة تفاصيل بلاغ + الإجراءات.
@@ -165,6 +167,9 @@ export default function ReportDetailPage() {
   } else if (isElectronicsReport(report.targetType)) {
     targetLink = reportedPath(report as never, isPending ? report.id : null);
     targetLinkLabel = "فتح المنتج أو المتجر للمراجعة";
+  } else if (isPartsReport(report.targetType)) {
+    targetLink = reportedPartPath(report as never, isPending ? report.id : null);
+    targetLinkLabel = "فتح القطعة أو المحل للمراجعة";
   }
 
   // 2026-11-21: الإعلانات/المنشورات/القصص تُدار من «إدارة المحتوى» (حذف قابل للاستعادة/إيقاف مع السبب)،
@@ -255,6 +260,8 @@ export default function ReportDetailPage() {
       ? Building2
       : isElectronicsReport(contentType)
       ? Smartphone
+      : isPartsReport(contentType)
+      ? Wrench
       : UserIcon;
 
   return (
