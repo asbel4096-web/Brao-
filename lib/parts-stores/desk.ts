@@ -10,7 +10,7 @@ export class Counter {
   private timer: ReturnType<typeof setTimeout> | undefined;
   constructor(
     private stored: number, private readonly send: (delta: number) => Promise<number>, private readonly changed: () => void,
-    private readonly failed: (e: unknown) => void, private readonly wait = 700,
+    private readonly failed: (e: unknown) => void, private readonly wait = 700, private readonly reread?: () => Promise<number | undefined>,
   ) {}
   get shown() {
     return Math.min(LIMITS.quantity, Math.max(0, this.stored + this.sending + this.pressed));
@@ -31,7 +31,11 @@ export class Counter {
     if (this.sending || !this.pressed) return;
     this.sending = this.pressed;
     this.pressed = 0;
-    this.send(this.sending).then((q) => void (this.stored = q), this.failed).finally(() => {
+    this.send(this.sending).then((q) => void (this.stored = q), async (e) => {
+      this.failed(e);
+      // The change may have arrived and only its answer was lost: what the server has now is shown, so nobody presses again.
+      this.stored = (await this.reread?.().catch(() => undefined)) ?? this.stored;
+    }).finally(() => {
       this.sending = 0;
       this.changed();
       this.flush();
@@ -39,7 +43,22 @@ export class Counter {
   }
 }
 
+/* ------------------------------ the list ------------------------------ */
+/** Reads until there is enough to show: a rare condition would otherwise show an empty list between two full ones. The caller keeps `cursor` once everything else worked. */
+export async function gather(read: (cursor: unknown) => Promise<{ items: PartsItem[]; cursor: unknown; more: boolean }>, cursor: unknown, wanted: (i: PartsItem) => boolean) {
+  const found: PartsItem[] = [];
+  let more = true;
+  for (let n = 0; n < 8 && more && found.length < 12; n++) {
+    const page = await read(cursor);
+    found.push(...page.items.filter(wanted));
+    ({ cursor, more } = page);
+  }
+  return { found, cursor, more };
+}
+
 /* ------------------------------ the form of a part ------------------------------ */
+/** The years of a car as they were chosen: one side alone is «from then on» or «until then». */
+export const carYears = (from: string, to: string) => ({ from: Number(from) || null, to: Number(to) || null });
 export interface ItemForm {
   name: string; partNumber: string; maker: string; price: string; quantity: string; sku: string; shelf: string; description: string;
   categoryId: string | null; condition: string | null; originality: string | null;
@@ -51,14 +70,16 @@ export const emptyItem = (): ItemForm => ({
   name: "", partNumber: "", maker: "", price: "", quantity: "", sku: "", shelf: "", description: "",
   categoryId: null, condition: null, originality: null, universal: false, hidden: false, cars: [], images: [],
 });
-/** `copy`: another part like it, which has no count and no code yet. */
+/** `copy`: another part like it, which has no count, no code and no photos yet: a photo is deleted together with its part. */
 export const itemForm = (i: PartsItem, own: PartsPrivate, copy: boolean): ItemForm => ({
   name: i.name, partNumber: i.partNumber ?? "", maker: i.maker ?? "", price: i.price === null ? "" : String(i.price), quantity: copy ? "0" : String(own.quantity),
   sku: copy ? "" : own.sku ?? "", shelf: own.shelf ?? "", description: i.description ?? "", categoryId: i.categoryId, condition: i.condition, originality: i.originality,
-  universal: i.universal, hidden: i.hidden, cars: i.cars, images: i.images,
+  universal: i.universal, hidden: i.hidden, cars: i.cars, images: copy ? [] : i.images,
 });
+/** As in a file of the shop: «12,000» is twelve thousand, «85,5» is a half. */
 const number = (typed: string) => {
-  const s = latinDigits(typed).replace(/[٫,]/g, ".").trim();
+  const t = latinDigits(typed).replace(/[\s٬]/g, "").replace(/٫/g, ".");
+  const s = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, "") : t.replace(/^(\d+),(\d{1,2})$/, "$1.$2");
   return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
 };
 export function itemProblems(f: ItemForm): Record<string, string> {

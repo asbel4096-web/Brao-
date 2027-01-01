@@ -1,7 +1,7 @@
 // The desk of the shop: pressing «+» and «−», the form of a part, and where the shop stands.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Counter, deskNote, emptyItem, fieldError, itemForm, itemPayload, itemProblems, parseReview } from "../../lib/parts-stores/desk";
+import { Counter, carYears, deskNote, emptyItem, fieldError, gather, itemForm, itemPayload, itemProblems, parseReview } from "../../lib/parts-stores/desk";
 import { LIMITS, parseItem, parseShop, type PartsItem, type PartsShop } from "../../lib/parts-stores/core";
 
 const tick = (ms = 30) => new Promise((done) => setTimeout(done, ms));
@@ -53,6 +53,17 @@ test("a failed change shows the old count and says so; nothing goes under zero o
   top.press(1);
   assert.equal(top.shown, LIMITS.quantity);
 });
+test("a lost answer: the count is read again, so the same press is not made twice", async () => {
+  let asked = 0;
+  const c = new Counter(5, async () => { throw new Error("lost"); }, () => {}, () => {}, 5, async () => (asked++, 4));
+  c.press(-1);
+  await tick();
+  assert.deepEqual([c.shown, c.busy, asked], [4, false, 1]);
+  const off = new Counter(5, async () => { throw new Error("lost"); }, () => {}, () => {}, 5, async () => { throw new Error("offline"); });
+  off.press(-1);
+  await tick();
+  assert.deepEqual([off.shown, off.busy], [5, false]);
+});
 test("leaving the page sends what was pressed", async () => {
   const s = server(5), c = new Counter(5, s.send, () => {}, () => {}, 10_000);
   c.press(2);
@@ -72,13 +83,28 @@ test("the form of a part keeps everything; a copy starts without count and code"
     images: ["https://x/1.jpg"], description: null, hidden: false, quantity: 3, sku: "A1", shelf: "رف",
   });
   const copy = itemPayload(itemForm(ITEM, OWN, true), {});
-  assert.deepEqual([copy.quantity, copy.sku, copy.shelf], [0, null, "رف"]);
+  assert.deepEqual([copy.quantity, copy.sku, copy.shelf, copy.images], [0, null, "رف", []], "the photos belong to the first part and go when it goes");
 });
 test("numbers typed in Arabic are read, photos of this device become links, and every car means no list", () => {
   const f = { ...emptyItem(), name: " فلتر ", categoryId: "engine", condition: "new", quantity: "١٢", price: "٨٥٫٥", images: ["local:1"], universal: true, cars: ITEM.cars };
   assert.deepEqual(itemProblems(f), {});
   const p = itemPayload(f, { "local:1": "https://x/2.jpg" });
   assert.deepEqual([p.name, p.quantity, p.price, p.images, p.cars, p.universal], ["فلتر", 12, 85.5, ["https://x/2.jpg"], [], true]);
+});
+test("a comma before three digits is thousands, before one or two it is a fraction", () => {
+  const price = (v: string) => itemPayload({ ...emptyItem(), price: v }, {}).price;
+  assert.deepEqual(["12,000", "1,500", "١٬٥٠٠", "1,250.5", "85,5", "٨٥٫٥"].map(price), [12000, 1500, 1500, 1250.5, 85.5, 85.5]);
+  assert.equal(itemProblems({ ...emptyItem(), price: "1,2,3" }).price, "invalid");
+});
+test("one year alone leaves the other side open", () => {
+  assert.deepEqual([carYears("2015", ""), carYears("", "2018"), carYears("2015", "2015"), carYears("", "")], [{ from: 2015, to: null }, { from: null, to: 2018 }, { from: 2015, to: 2015 }, { from: null, to: null }]);
+});
+test("pages are gathered until there is enough, and a failed page leaves the place where it was", async () => {
+  const pages: Record<string, { items: PartsItem[]; cursor: unknown; more: boolean }> = { null: { items: [ITEM], cursor: "b", more: true }, b: { items: [ITEM], cursor: "c", more: false } };
+  const read = async (cursor: unknown) => pages[String(cursor)];
+  assert.deepEqual(await gather(read, null, () => true), { found: [ITEM, ITEM], cursor: "c", more: false });
+  assert.deepEqual((await gather(read, null, () => false)).found, []);
+  await assert.rejects(gather(async (c) => { if (c) throw new Error("offline"); return pages.null; }, null, () => true));
 });
 test("what is missing or wrong is named before sending", () => {
   assert.deepEqual(itemProblems(emptyItem()), { name: "required", categoryId: "required", condition: "required", quantity: "required" });

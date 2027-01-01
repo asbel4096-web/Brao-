@@ -10,7 +10,7 @@ import { useRead } from "@/hooks/electronics/use-electronics";
 import { CallError, errorMessage } from "@/lib/electronics/client";
 import { CAR_MODELS } from "@/lib/parts-stores/carModels";
 import { CATEGORIES, CONDITIONS, LIMITS, ORIGINALITY, type PartsItem, type PartsPrivate } from "@/lib/parts-stores/core";
-import { emptyItem, itemForm, itemProblems, type ItemForm } from "@/lib/parts-stores/desk";
+import { carYears, emptyItem, itemForm, itemProblems, type ItemForm } from "@/lib/parts-stores/desk";
 import { CARS_MAX, YEAR_MIN, findModel, formatCar, type CarLine } from "@/lib/parts-stores/fit";
 import { readMyItem, saveItem } from "@/lib/parts-stores/my-client";
 import { Choices, DESK, MyShop, NeedsShop, PickImages, Picture, Problem, Tag, TextField, Thumb, useFormState } from "./shared";
@@ -150,7 +150,7 @@ function CarLineForm({ last, onAdd }: { last?: CarLine; onAdd: (c: CarLine) => v
     const text = model === OTHER ? typed.trim() : "";
     // A typed name is looked up too: «camry» is the model of the list.
     const modelId = text ? findModel(brandId, text) : model && model !== OTHER ? model : null;
-    onAdd({ brandId, modelId, model: modelId || !text ? null : text, from: Number(from || to) || null, to: Number(to || from) || null });
+    onAdd({ brandId, modelId, model: modelId || !text ? null : text, ...carYears(from, to) });
   };
   const year = (label: string, value: string, onChange: (v: string) => void) => (
     <label className="block"><span className="label">{label}</span>
@@ -179,6 +179,7 @@ function CarLineForm({ last, onAdd }: { last?: CarLine; onAdd: (c: CarLine) => v
           </label>
           {model === OTHER && <label className="block"><span className="label">اكتب الموديل</span><input className="input" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
           <div className="grid grid-cols-2 gap-3">{year("من سنة", from, setFrom)}{year("إلى سنة", to, setTo)}</div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">لسنة واحدة اخترها في الخانتين. الخانة الفارغة تعني بلا حد.</p>
           {wrong && <p role="alert" className="text-sm font-bold text-rose-700 dark:text-rose-300">السنة الأولى أكبر من الأخيرة</p>}
         </>
       )}

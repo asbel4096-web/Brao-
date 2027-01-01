@@ -7,7 +7,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { errorMessage, isFinal } from "@/lib/electronics/client";
 import { LIMITS, countLabel } from "@/lib/parts-stores/core";
 import {
-  badRowsFile, checkRows, countsOf, exportTable, fileId, readTable, runImport, templateSheets, titleOf, toRows, type Answer, type CellError, type Progress, type Row,
+  badRowsFile, checkRows, countsOf, exportTable, fileId, readTable, runImport, templateSheets, titleOf, toRows, unreadTitles, type Answer, type CellError, type Progress, type Row,
 } from "@/lib/parts-stores/import";
 import { readStock, sendRows } from "@/lib/parts-stores/my-client";
 import { SheetError } from "@/lib/parts-stores/table";
@@ -25,7 +25,7 @@ async function download(name: string, sheets: Sheet[]) {
 const today = () => new Date().toLocaleDateString("en-CA");
 
 /** One chosen file. `checked` and `saved` are by row; `wrong`: what is not saved, and why. */
-interface Work { name: string; id: string; rows: Row[]; wrong: Map<number, CellError[]>; checked: Map<number, Answer>; saved: Map<number, Answer> }
+interface Work { name: string; id: string; rows: Row[]; unread: string[]; wrong: Map<number, CellError[]>; checked: Map<number, Answer>; saved: Map<number, Answer> }
 const put = (into: Map<number, Answer>, answers: Answer[]) => new Map([...into, ...answers.map((a) => [a.row, a] as const)]);
 const problems = (wrong: Work["wrong"], answers: Answer[]) =>
   new Map([...wrong, ...answers.filter((a) => a.kind === "error").map((a) => [a.row, a.errors ?? []] as const)]);
@@ -59,8 +59,8 @@ function Excel({ uid }: { uid: string }) {
     setStep("reading");
     try {
       if (file.size > LIMITS.fileBytes) throw new SheetError("الملف أكبر من 5 ميغابايت. قسّمه إلى ملفين.");
-      const data = await file.arrayBuffer(), rows = toRows(await readTable(data));
-      const w: Work = { name: file.name, id: await fileId(data), rows, wrong: checkRows(rows), checked: new Map(), saved: new Map() };
+      const data = await file.arrayBuffer(), table = await readTable(data), rows = toRows(table);
+      const w: Work = { name: file.name, id: await fileId(data), rows, unread: unreadTitles(table), wrong: checkRows(rows), checked: new Map(), saved: new Map() };
       setWork(w);
       await check(w);
     } catch (e) {
@@ -155,6 +155,11 @@ function Preview({ work: w, stock, setStock, waiting, onSave }: { work: Work; st
         <Fact n={checked.same + checked.done}>كما هي</Fact>
         <Fact n={w.wrong.size}>فيها خطأ</Fact>
       </dl>
+      {w.unread.length > 0 && before && (
+        <p role="note" className="break-words rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold leading-7 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          أعمدة لم نتعرّف عليها ولن تُحفظ: {w.unread.slice(0, 20).map((t) => `«${t.slice(0, 40)}»`).join("، ")}. إن كان فيها سعر أو رقم قطعة، فاكتب عنوان العمود كما في النموذج قبل الحفظ.
+        </p>
+      )}
       {checked.done > 0 && <p className="text-sm text-slate-600 dark:text-slate-300">حفظنا {countLabel(checked.done)} من هذا الملف من قبل، ولن نكررها.</p>}
       {kept.length > 0 && before && (
         <fieldset className="space-y-2">

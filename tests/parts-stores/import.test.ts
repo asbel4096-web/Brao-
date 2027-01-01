@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CATEGORIES, CONDITIONS, LIMITS, ORIGINALITY, parseItem, type PartsItem } from "../../lib/parts-stores/core";
-import { COLUMNS, badRowsFile, checkRows, countsOf, exportTable, fileId, runImport, templateSheets, toRows, type Batch, type Row } from "../../lib/parts-stores/import";
+import { COLUMNS, badRowsFile, checkRows, countsOf, exportTable, fileId, runImport, templateSheets, toRows, unreadTitles, type Batch, type Row } from "../../lib/parts-stores/import";
 import contract from "../../contracts/bratsho_contracts.json";
 
 const says = (re: RegExp) => (e: Error) => e.name === "SheetError" && re.test(e.message);
@@ -21,6 +21,14 @@ test("columns are found by title, in any order, under a line of text, and others
     { row: 4, cells: { quantity: "3", name: "فحمات", condition: "جديدة", category: "فرامل" } },
     { row: 6, cells: { quantity: "٤", name: "فلتر" } },
   ]);
+});
+test("titles shops often use are known, and columns nobody reads are named", () => {
+  const own = [["البيان", "القسم", "الحالة", "المخزون", "سعر البيع", "رقم", "", "ملاحظات"], ["فحمات", "فرامل", "جديدة", "3", "85", "7", "", "x"]];
+  assert.deepEqual(toRows(own)[0].cells, { name: "فحمات", category: "فرامل", condition: "جديدة", quantity: "3", price: "85" });
+  assert.deepEqual(unreadTitles(own), ["رقم", "ملاحظات"]);
+  const both = [[...HEAD, "السعر", "سعر البيع"], ["a", "b", "c", "1", "5", "6"]];
+  assert.equal(toRows(both)[0].cells.price, "5");
+  assert.deepEqual(unreadTitles(both), ["سعر البيع"]);
 });
 test("a missing required column is named, unless the file says which parts it changes", () => {
   assert.throws(() => toRows([["اسم القطعة", "الحالة"], ["a", "b"]]), says(/القسم.*الكمية/));

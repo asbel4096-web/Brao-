@@ -9,7 +9,7 @@ import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-fram
 import { useToast } from "@/contexts/ToastContext";
 import { errorMessage } from "@/lib/electronics/client";
 import { AVAILABILITY, LIMITS, countLabel, itemPath, priceLabel, type PartsItem } from "@/lib/parts-stores/core";
-import { Counter } from "@/lib/parts-stores/desk";
+import { Counter, gather } from "@/lib/parts-stores/desk";
 import { latinDigits } from "@/lib/parts-stores/fit";
 import { changeMany, changeStock, readMine, readPrivates, type BulkAction, type StockFilter } from "@/lib/parts-stores/my-client";
 import { matchesText } from "@/lib/parts-stores/search";
@@ -68,18 +68,12 @@ export function StockList({ uid, canEdit, onChanged }: { uid: string; canEdit: b
     q.loading = true;
     setList((l) => ({ ...l, loading: true, failed: false }));
     try {
-      const found: PartsItem[] = [];
-      let more = true;
-      // A rare condition would otherwise show an empty list between two full ones.
-      for (let n = 0; n < 8 && more && found.length < 12; n++) {
-        const page = await readMine(uid, filter, text, q.cursor);
-        if (q !== question.current) return;
-        found.push(...page.items.filter((i) => wanted(i, filter, text)));
-        q.cursor = page.cursor;
-        more = page.more;
-      }
+      const { found, cursor, more } = await gather((from) => readMine(uid, filter, text, from), q.cursor, (i) => wanted(i, filter, text));
+      if (q !== question.current) return;
       const own = await readPrivates(found.map((i) => i.id));
       if (q !== question.current) return;
+      // Only now: after a failure the same pages are asked for again.
+      q.cursor = cursor;
       for (const [id, p] of own) {
         if (counters.current.get(id)?.busy) continue;
         counters.current.set(id, new Counter(p.quantity, async (delta) => {
@@ -87,7 +81,7 @@ export function StockList({ uid, canEdit, onChanged }: { uid: string; canEdit: b
           setList((l) => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, availability: r.availability, inStock: r.availability !== "out" } : i)) }));
           changed.current();
           return r.quantity;
-        }, () => draw((n) => n + 1), (e) => say.current.error(errorMessage(e))));
+        }, () => draw((n) => n + 1), (e) => say.current.error(errorMessage(e)), 700, async () => (await readPrivates([id])).get(id)?.quantity));
       }
       setList((l) => ({ items: [...l.items, ...found.filter((i) => !l.items.some((x) => x.id === i.id))], more, loading: false, failed: false }));
     } catch (e) {

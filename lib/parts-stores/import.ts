@@ -38,15 +38,33 @@ export const fileId = async (data: ArrayBuffer): Promise<string> =>
 
 const KNOWN = new Map([
   ...COLUMNS.flatMap((c) => [[normalize(c.title), c.id], [normalize(c.id), c.id]]),
-  ...Object.entries({ "الاسم": "name", "القطعة": "name", "العدد": "quantity", "السيارات": "cars", "السيارة": "cars", "الرف": "shelf", "الرمز": "sku" }).map(([t, id]) => [normalize(t), id]),
 ] as [string, string][]);
+/** Titles shops use. A column with the title of the template comes before them. */
+const ALSO = new Map(Object.entries({
+  "الاسم": "name", "القطعة": "name", "الصنف": "name", "اسم الصنف": "name", "البيان": "name", "العدد": "quantity", "المخزون": "quantity", "الكمية المتوفرة": "quantity", qty: "quantity",
+  "سعر البيع": "price", "سعر القطعة": "price", "الثمن": "price", "السيارات": "cars", "السيارة": "cars", "الرف": "shelf", "الرمز": "sku", "رقم القطعة الأصلي": "partNumber", "part number": "partNumber", oem: "partNumber",
+  "الشركة": "maker", "المصنع": "maker", "الملاحظات": "description",
+}).map(([t, id]) => [normalize(t), id] as const));
 const EXAMPLE = "مثال:";
 
+const columnsOf = (titles: string[]): (string | null)[] => {
+  const exact = titles.map((t) => KNOWN.get(normalize(t)) ?? null);
+  return titles.map((t, i) => {
+    const also = ALSO.get(normalize(t));
+    return exact[i] ?? (also && !exact.includes(also) ? also : null);
+  });
+};
+const headOf = (table: string[][]) => table.slice(0, 10).findIndex((r) => columnsOf(r).filter(Boolean).length > 1);
+/** The titles of the columns that are not read, so a price under another title is not lost in silence. */
+export function unreadTitles(table: string[][]): string[] {
+  const titles = table[headOf(table)] ?? [], columns = columnsOf(titles);
+  return titles.flatMap((t, i) => (t?.trim() && !columns[i] ? [t.trim()] : []));
+}
+
 export function toRows(table: string[][]): Row[] {
-  const found = (r: string[]) => r.map((t) => KNOWN.get(normalize(t)) ?? null);
-  const head = table.slice(0, 10).findIndex((r) => found(r).filter(Boolean).length > 1);
+  const head = headOf(table);
   if (head < 0) throw new SheetError("لم نجد عناوين الأعمدة. نزّل النموذج وانسخ قطعك إليه.");
-  const columns = found(table[head]), has = (id: string) => columns.includes(id);
+  const columns = columnsOf(table[head]), has = (id: string) => columns.includes(id);
   const twice = columns.find((id, i) => id && columns.indexOf(id) !== i);
   if (twice) throw new SheetError(`عمود «${titleOf(twice)}» مكرر في الملف. احذف أحدهما.`);
   const missing = has("id") || has("sku") ? [] : NEEDED.filter((id) => !has(id));
