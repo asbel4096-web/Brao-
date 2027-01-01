@@ -104,12 +104,15 @@ export function parsePosition(typed: string): number | null | undefined {
   return n >= 1 && n <= POSITION_MAX ? n : undefined;
 }
 
-/** `application`: the type of the showroom's verification request. Null: an old request, which only the app can decide. */
-export function reviewLink(activity: Activity, facts?: { application: string | null; oldRequest: boolean }): string | null {
+export interface ShowroomFacts { application: { type: unknown; status: unknown } | null; oldRequest: boolean }
+
+/** A showroom asks in one of two places, and what waits decides. Null: an old request (`oldRequest`: one waits), which only the app can decide. */
+export function reviewLink(activity: Activity, facts?: ShowroomFacts): string | null {
   if (activity === "real_estate") return "/admin/real-estate/business";
   if (activity === "electronics") return "/admin/electronics";
-  if (facts?.application && facts.application !== "account") return "/admin/seller-verification";
-  return facts?.oldRequest ? null : "/admin/users";
+  const asked = facts?.application && facts.application.type !== "account" ? facts.application : null;
+  if (facts?.oldRequest && asked?.status !== "pending" && asked?.status !== "under_review") return null;
+  return asked ? "/admin/seller-verification" : "/admin/users";
 }
 
 const DESKS: Record<Activity, string> = { cars: "/my-listings", real_estate: "/real-estate/mine", electronics: "/electronics/my-store" };

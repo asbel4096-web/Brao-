@@ -23,15 +23,18 @@ const M = Module as unknown as { _load: (id: string, ...rest: unknown[]) => unkn
 const load = M._load;
 M._load = (id, ...rest) => (id === "firebase/firestore" ? firestore : id.endsWith("/firebase") ? { db: {} } : load(id, ...rest));
 const memory = new Map<string, string>();
+const lasting = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => lasting.get(k) ?? null, setItem: (k: string, v: string) => lasting.set(k, v), removeItem: (k: string) => lasting.delete(k) };
 (globalThis as { sessionStorage?: unknown }).sessionStorage = { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => memory.set(k, v) };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { fetchHomeStores, fetchStores } = require("../../lib/trusted-stores/client") as typeof import("../../lib/trusted-stores/client");
+const { fetchHomeStores, fetchStores, homeWasEmpty } = require("../../lib/trusted-stores/client") as typeof import("../../lib/trusted-stores/client");
 
 const card = (more: object = {}) => ({ uid: "u1", activity: "cars", name: "متجر", status: "verified", shown: true, ...more });
 const EVERY = ["cars", "real_estate", "electronics"] as const;
 beforeEach(() => {
   asked = [];
   memory.clear();
+  lasting.clear();
   answer = { rows: [card(), card({ name: null })] };
 });
 
@@ -51,6 +54,21 @@ test("a failed read and an answer without a connection are not kept as an empty 
   await assert.rejects(fetchHomeStores([...EVERY]));
   answer = { rows: [card()] };
   assert.equal((await fetchHomeStores([...EVERY])).length, 1);
+});
+
+test("a place is kept on the home page unless the last answer was nothing", async () => {
+  assert.equal(homeWasEmpty(["cars"]), false);
+  answer = { rows: [] };
+  await fetchHomeStores(["cars"]);
+  assert.equal(homeWasEmpty(["cars"]), true);
+  assert.equal(homeWasEmpty(["electronics"]), false);
+  memory.clear();
+  answer = { rows: [], error: new Error("x") };
+  await assert.rejects(fetchHomeStores(["cars"]));
+  assert.equal(homeWasEmpty(["cars"]), true);
+  answer = { rows: [card()] };
+  await fetchHomeStores(["cars"]);
+  assert.equal(homeWasEmpty(["cars"]), false);
 });
 
 test("damaged storage is read again", async () => {

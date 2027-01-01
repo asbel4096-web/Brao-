@@ -32,7 +32,7 @@ export async function findReview(s: TrustedStore): Promise<string | null> {
     getDocsFromServer(query(collection(db, "dealerVerificationRequests"), where("userId", "==", s.uid))),
   ]);
   return reviewLink("cars", {
-    application: application.exists() ? String(application.data().type) : null,
+    application: application.exists() ? { type: application.data().type, status: application.data().status } : null,
     oldRequest: old.docs.some((d) => d.data().status === "pending"),
   });
 }

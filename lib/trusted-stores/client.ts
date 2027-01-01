@@ -30,6 +30,16 @@ function ask(open: readonly Activity[], f?: Filter): Query {
   );
 }
 
+const noneKey = (open: readonly Activity[]) => `bratsho:trusted-stores-none:${open.join(",")}`;
+/** The last answer was nothing: no place is kept on the home page, so nothing jumps. */
+export function homeWasEmpty(open: readonly Activity[]): boolean {
+  try {
+    return localStorage.getItem(noneKey(open)) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Up to twelve, kept for five minutes of the visit. */
 export async function fetchHomeStores(open: readonly Activity[]): Promise<TrustedStore[]> {
   if (!open.length) return [];
@@ -43,6 +53,8 @@ export async function fetchHomeStores(open: readonly Activity[]): Promise<Truste
   const items = storesOf(await read(query(ask(open), limit(HOME_LIMIT))));
   try {
     sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), items }));
+    if (items.length) localStorage.removeItem(noneKey(open));
+    else localStorage.setItem(noneKey(open), "1");
   } catch {
     // Only read again next time.
   }

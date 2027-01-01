@@ -6,10 +6,13 @@ import { changeOf, dashboardPath, parsePosition, reviewLink } from "../../lib/tr
 test("each activity is decided on its own screen", () => {
   assert.equal(reviewLink("real_estate"), "/admin/real-estate/business");
   assert.equal(reviewLink("electronics"), "/admin/electronics");
-  assert.equal(reviewLink("cars", { application: "showroom", oldRequest: true }), "/admin/seller-verification");
-  assert.equal(reviewLink("cars", { application: "account", oldRequest: false }), "/admin/users");
+  assert.equal(reviewLink("cars", { application: { type: "showroom", status: "pending" }, oldRequest: true }), "/admin/seller-verification");
+  assert.equal(reviewLink("cars", { application: { type: "account", status: "pending" }, oldRequest: false }), "/admin/users");
   assert.equal(reviewLink("cars", { application: null, oldRequest: false }), "/admin/users");
   assert.equal(reviewLink("cars", { application: null, oldRequest: true }), null); // only the app has that screen
+  // Accepted once, taken away from the users screen, then asked again in the old form: what waits is the old request.
+  assert.equal(reviewLink("cars", { application: { type: "showroom", status: "verified" }, oldRequest: true }), null);
+  assert.equal(reviewLink("cars", { application: { type: "showroom", status: "verified" }, oldRequest: false }), "/admin/seller-verification");
 });
 
 test("only what changed is sent", () => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { fetchHomeStores } from "@/lib/trusted-stores/client";
+import { fetchHomeStores, homeWasEmpty } from "@/lib/trusted-stores/client";
 import type { Activity, TrustedStore } from "@/lib/trusted-stores/core";
 import { TrustedStoreCard } from "./card";
 
@@ -44,5 +44,6 @@ export function TrustedStoresHomeSection({ activities }: { activities: Activity[
     }).then((s) => alive && setStores(s));
     return () => void (alive = false);
   }, [key]);
-  return <TrustedStoresRow stores={stores} />;
+  // Drawn in the browser only (home-page.tsx), so what it remembers can be read here.
+  return !stores && homeWasEmpty(activities) ? null : <TrustedStoresRow stores={stores} />;
 }

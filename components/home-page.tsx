@@ -87,7 +87,7 @@ export function HomePage({ links }: { links?: ReactNode }) {
     featured: <FeaturedNearYou />,
     viewed: <MostViewedSection />,
     saved: <MostSavedSection />,
-    dealers: trusted.open === false && <VerifiedDealersRow />, // المفتوح يشمل المعارض
+    dealers: trusted.open !== true && <VerifiedDealersRow />, // المفتوح يشمل المعارض
     tow: towOn && <TowTrucksCTA />,
     more: <DynamicCategorySections />,
     stats: <PlatformStats />,
