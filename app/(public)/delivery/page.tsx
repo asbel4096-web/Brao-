@@ -5,5 +5,5 @@ import { DeliveryGate } from "@/components/delivery/ui";
 export const metadata: Metadata = { title: "توصيل براتشو", robots: { index: false, follow: false } };
 
 export default function Page() {
-  return <DeliveryGate><DeliveryHome /></DeliveryGate>;
+  return <DeliveryGate page="home"><DeliveryHome /></DeliveryGate>;
 }

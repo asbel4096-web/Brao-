@@ -6,18 +6,21 @@ import { notFound } from "next/navigation";
 import { Package, Package2, Truck } from "lucide-react";
 import { tajawal } from "@/components/electronics/font";
 import { LOAD_FAILED, Loading, Message, Retry } from "@/components/electronics/ui";
-import { useDeliveryOpen } from "@/hooks/delivery/use-delivery";
-import { HOME, isLate, isActive, statusLabel, type Order } from "@/lib/delivery/core";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDeliveryOpen, useMine } from "@/hooks/delivery/use-delivery";
+import { HOME, isLate, isActive, mayEnter, statusLabel, type Order } from "@/lib/delivery/core";
 import { cn } from "@/lib/utils";
 
 export const categoryIcon = (id: string) => (id === "vehicle_transport" ? Truck : id === "medium_cargo" ? Package2 : Package);
 
-/** Every page of the section but the public link: no page here for others while it is closed. */
-export function DeliveryGate({ children }: { children: ReactNode }) {
-  const open = useDeliveryOpen();
-  if (open === null) return <Loading />;
-  if (open === "failed") return <Message icon={Package} text={LOAD_FAILED} action={<Retry onClick={() => window.location.reload()} />} />;
-  if (!open) notFound();
+/** Every page of the section but the public link: no page here for others while it is closed, except to follow an order that was made. */
+export function DeliveryGate({ page = "new", children }: { page?: "new" | "home" | "order"; children: ReactNode }) {
+  const open = useDeliveryOpen(), { user } = useAuth();
+  const asked = page === "home" && open === false && !!user, mine = useMine(asked ? user.uid : undefined); // not asked stays "loading"
+  if (page === "order") return <Suspense fallback={<Loading />}><Page>{children}</Page></Suspense>;
+  if (open === null || (asked && mine.loading)) return <Loading />;
+  if (open === "failed" || (asked && mine.failed)) return <Message icon={Package} text={LOAD_FAILED} action={<Retry onClick={() => window.location.reload()} />} />;
+  if (!mayEnter(open, page, mine.value)) notFound();
   return <Suspense fallback={<Loading />}><Page>{children}</Page></Suspense>;
 }
 export const Page = ({ children }: { children: ReactNode }) => (

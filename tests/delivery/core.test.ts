@@ -103,3 +103,13 @@ test("a chat about an order opens the order", () => {
   assert.equal(chatListingPath(ID), `/delivery/orders/${ID}`);
   assert.equal(chatListingPath("AbC123listing"), "/listings/AbC123listing");
 });
+
+test("while the section is closed an order that was made is followed to its end, and nothing new begins", () => {
+  const list = (...s: string[]) => s.map((status) => ({ status })) as any;
+  assert.equal(m.mayEnter(true, "new", null), true);
+  assert.equal(m.mayEnter(false, "new", list("picked_up")), false);
+  assert.equal(m.mayEnter(false, "order", null), true);
+  for (const s of ["pending", "accepted", "picked_up"]) assert.equal(m.mayEnter(false, "home", list("delivered", s)), true);
+  assert.equal(m.mayEnter(false, "home", list("delivered", "cancelled")), false);
+  assert.equal(m.mayEnter(false, "home", null), false);
+});

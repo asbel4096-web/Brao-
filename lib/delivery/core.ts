@@ -105,6 +105,9 @@ export function parseOrder(id: string, d: Doc): Order | null {
 }
 export const isActive = (o: Pick<Order, "status">) => o.status === "accepted" || o.status === "picked_up";
 export const isOver = (o: Pick<Order, "status">) => o.status === "delivered" || o.status === "cancelled";
+/** The pages of the section while it is closed (`open` false): an order that was made is still followed to its end, and nothing new begins. */
+export const mayEnter = (open: boolean, page: "new" | "home" | "order", mine: Pick<Order, "status">[] | null): boolean =>
+  open || page === "order" || (page === "home" && !!mine?.some((o) => !isOver(o)));
 export const isLate = (o: Pick<Order, "status" | "dueAt">, now: number) => isActive(o) && o.dueAt !== null && o.dueAt < now;
 export const statusLabel = (o: Pick<Order, "status" | "returning">) => (isActive(o) && o.returning ? "عائد إلى صاحبه" : STATUSES[o.status]);
 const CANCELLED: Record<string, string> = {
