@@ -3,7 +3,7 @@
  * Everything a guest cannot open according to lib/guest-access.ts is here; tests/seo checks it.
  */
 const NOINDEX_SECTIONS = [
-  "add-listing", "admin", "ads-manager", "alerts", "chat", "dealer-verification", "electronics-plans", "electronics-promote", "favorites", "friday-market", "login",
+  "add-listing", "admin", "ads-manager", "alerts", "chat", "dealer", "dealer-verification", "electronics-plans", "electronics-promote", "favorites", "friday-market", "login",
   "messages", "moderation", "my-listings", "my-store", "office-package", "notifications", "ownership-proof", "p", "part-requests",
   "parts-finder", "pricing", "profile", "promote-property", "real-estate", "settings", "tow-trucks", "vehicle-report",
   "verification", "verify-phone", "wallet",

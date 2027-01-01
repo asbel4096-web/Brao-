@@ -2065,14 +2065,12 @@
     "storeDocumentFolder": "private-docs/{uid}/electronics-store/{name}",
     "reportTargetTypes": {
       "listing": "electronics",
-      "store": "electronics_store",
-      "wanted": "electronics_wanted"
+      "store": "electronics_store"
     },
     "links": {
       "listing": "/electronics/{listingId}",
       "store": "/electronics/store/{uid}",
-      "storeSlug": "/electronics/s/{slug}",
-      "wanted": "/electronics/wanted/{wantedId}"
+      "storeSlug": "/electronics/s/{slug}"
     },
     "conditions": [
       "new", "used"
@@ -2461,66 +2459,6 @@
       { "status": "removed", "changed": [ "price" ], "expect": null },
       { "status": "archived", "changed": [ "price" ], "expect": null }
     ],
-    "wanted": {
-      "note": "«مطلوب»: what a buyer looks for. electronicsWanted/{id} never names the buyer: electronicsWantedOwners/{id} does, and only the buyer and staff read it. electronicsWantedOffers/{wantedId}_{listingId} holds the products suggested, by the server (match) or a seller (seller). Written only by functions/src/electronics/wanted.ts.",
-      "collections": {"requests": "electronicsWanted/{id}", "owners": "electronicsWantedOwners/{id}", "offers": "electronicsWantedOffers/{wantedId}_{listingId}"},
-      "statuses": ["open", "closed", "expired", "removed"],
-      "conditions": ["any", "new", "used"],
-      "limits": {"days": 30, "maxOpen": 3, "perDay": 5, "noticesPerDay": 5, "perSeller": 3, "answersPerDay": 30, "titleMin": 2, "titleMax": 80, "noteMax": 500},
-      "valid": {"title": "iPhone 14 Pro", "categoryId": "phones", "condition": "used", "priceMax": 3000},
-      "validationNote": "set is merged into valid. Category phones and brand apple; noCategory and noBrand pass null; brandCategories replaces the categories of the brand.",
-      "validationCases": [
-        {"name":"smallest","set":{},"errors":{}},
-        {"name":"everything","set":{"subcategoryId":"smartphones","brandId":"apple","condition":"any","city":"طرابلس","note":"256 جيجا، بطارية جيدة"},"errors":{}},
-        {"name":"empty optional fields","set":{"subcategoryId":"","brandId":null,"city":"","note":"  "},"errors":{}},
-        {"name":"nothing","set":{"title":" ","categoryId":"","condition":null,"priceMax":null},"errors":{"title":"required","categoryId":"required","condition":"required","priceMax":"required"}},
-        {"name":"title too short","set":{"title":"a"},"errors":{"title":"too_short"}},
-        {"name":"title too long","set":{"title":"ااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااا"},"errors":{"title":"too_long"}},
-        {"name":"title is not a text","set":{"title":5},"errors":{"title":"invalid"}},
-        {"name":"note too long","set":{"note":"ااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااا"},"errors":{"note":"too_long"}},
-        {"name":"unknown category","set":{},"errors":{"categoryId":"invalid"},"noCategory":true},
-        {"name":"unknown kind","set":{"subcategoryId":"cars"},"errors":{"subcategoryId":"invalid"}},
-        {"name":"unknown brand","set":{"brandId":"nobody"},"errors":{"brandId":"invalid"},"noBrand":true},
-        {"name":"brand of other categories","set":{"brandId":"apple"},"errors":{"brandId":"invalid"},"brandCategories":["computers"]},
-        {"name":"unknown condition","set":{"condition":"broken"},"errors":{"condition":"invalid"}},
-        {"name":"price of zero","set":{"priceMax":0},"errors":{"priceMax":"out_of_range"}},
-        {"name":"price too large","set":{"priceMax":1000001},"errors":{"priceMax":"out_of_range"}},
-        {"name":"price is a text","set":{"priceMax":"3000"},"errors":{"priceMax":"invalid"}},
-        {"name":"price with dirhams","set":{"priceMax":99.5},"errors":{"priceMax":"invalid"}},
-        {"name":"unknown city","set":{"city":"تونس"},"errors":{"city":"invalid"}},
-        {"name":"phone number in the note","set":{"note":"اتصل 091 234 5678"},"errors":{"note":"contains_phone"}},
-        {"name":"phone number in Arabic digits in the title","set":{"title":"آيفون ٠٩٢١٢٣٤٥٦٧"},"errors":{"title":"contains_phone"}},
-        {"name":"phone number with the country code","set":{"note":"+218 91-2345678"},"errors":{"note":"contains_phone"}},
-        {"name":"IMEI in the note","set":{"note":"490154203237518"},"errors":{"note":"contains_imei"}}
-      ],
-      "matchNote": "A listing (published, 60 days left, LY, title 'آيفون 14 برو نظيف', model 'iPhone 14 Pro', brand apple, phones/smartphones, used, 3000 LYD, طرابلس) against a request (valid, LY, open). listing and request are merged into them; brand true gives the request brand apple. Times are relative to now, in hours.",
-      "matchCases": [
-        {"name":"fits","expect":true},
-        {"name":"one dinar over","request":{"priceMax":2999},"expect":false},
-        {"name":"a flash price brings it under","request":{"priceMax":2500},"listing":{"flashPrice":2400},"flashHours":5,"expect":true},
-        {"name":"a flash price that is over does not","request":{"priceMax":2500},"listing":{"flashPrice":2400},"flashHours":-1,"expect":false},
-        {"name":"same city","request":{"city":"طرابلس"},"expect":true},
-        {"name":"other city","request":{"city":"بنغازي"},"expect":false},
-        {"name":"any condition","request":{"condition":"any"},"expect":true},
-        {"name":"other condition","request":{"condition":"new"},"expect":false},
-        {"name":"same kind","request":{"subcategoryId":"smartphones"},"expect":true},
-        {"name":"other kind","request":{"subcategoryId":"tablets"},"expect":false},
-        {"name":"other category","listing":{"categoryId":"computers"},"expect":false},
-        {"name":"other country","listing":{"countryCode":"TN"},"expect":false},
-        {"name":"a word that is not there","request":{"title":"iPhone 14 Pro Max"},"expect":false},
-        {"name":"one letter counts","request":{"title":"iPhone X"},"expect":false},
-        {"name":"Arabic name","request":{"title":"ايفون ١٤ برو"},"expect":true},
-        {"name":"brand asked for","brand":true,"expect":true},
-        {"name":"another brand than asked for","brand":true,"listing":{"brandId":"samsung"},"expect":false},
-        {"name":"the brand's own name is not looked up","brand":true,"request":{"title":"آبل Apple iphone 14"},"expect":true},
-        {"name":"only the brand","brand":true,"request":{"title":"Apple"},"expect":true},
-        {"name":"nothing to compare","request":{"title":"!!"},"expect":false},
-        {"name":"paused","listing":{"status":"paused"},"expect":false},
-        {"name":"its time is over","listingHours":-1,"expect":false},
-        {"name":"the request is over","requestHours":-1,"expect":false},
-        {"name":"the request is closed","request":{"status":"closed"},"expect":false}
-      ]
-    },
     "store": {
       "note": "validateStore(doc) returns {field: code}. phone, whatsapp, bio, address, hours, logo and cover are optional and public. The server adds slug, status, needsRecheck, visible, verified, review, counters and dates.",
       "statuses": [ "pending", "approved", "rejected", "suspended" ],
