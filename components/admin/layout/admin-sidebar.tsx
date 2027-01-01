@@ -166,6 +166,12 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "listings.approve",
       },
       {
+        href: "/admin/parts-stores",
+        label: "محلات قطع الغيار",
+        Icon: Wrench,
+        permission: "listings.approve",
+      },
+      {
         href: "/admin/featured-requests",
         label: "طلبات التمييز",
         Icon: Sparkles,

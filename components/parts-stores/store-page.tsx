@@ -14,6 +14,7 @@ import { REPORT_TARGETS, STATUSES, countLabel, shopLink, type PartsShop } from "
 import { brandName } from "@/lib/parts-stores/fit";
 import { ShopContact } from "./contact";
 import { PartsResults, PartsSearchBox, usePartsSearch } from "./search-list";
+import { ShopStaffPanel } from "./staff-tools";
 import { PartsHead, ShopName } from "./ui";
 
 function ShopBody({ shop: s, mine }: { shop: PartsShop; mine: boolean }) {
@@ -63,6 +64,7 @@ function ShopBody({ shop: s, mine }: { shop: PartsShop; mine: boolean }) {
           </div>
         </div>
       </section>
+      <ShopStaffPanel shop={s} />
       <PartsSearchBox {...search} />
       {s.visible && <PartsResults query={search.query} favorites={mine ? undefined : favorites} />}
       {!mine && s.visible && <div className="flex justify-center"><ReportLink label="الإبلاغ عن المحل" targetUserId={s.uid} about={{ targetType: REPORT_TARGETS.store }} /></div>}

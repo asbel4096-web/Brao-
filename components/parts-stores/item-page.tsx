@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { FitText, ITEMS_GRID, PartCard, ShopTile } from "./card";
 import { CarBar } from "./car-bar";
 import { ShopContact } from "./contact";
+import { ItemStaffPanel } from "./staff-tools";
 import { PartsHead, categoryIcon, stockColor } from "./ui";
 
 function PartBody({ item: i, shop: s, mine }: { item: PartsItem; shop: PartsShop; mine: boolean }) {
@@ -82,6 +83,7 @@ export function PartPage({ id, initial = null }: { id: string; initial?: { item:
   return (
     <>
       <PartsHead title="قطعة غيار" heading={false} />
+      {p && <div className="mb-6 empty:hidden"><ItemStaffPanel item={p.item} onChanged={read.retry} /></div>}
       {p ? <PartBody item={p.item} shop={p.shop} mine={p.item.ownerId === uid} />
         : read.loading ? <Loading />
         : read.failed ? <Message icon={PackageX} text={LOAD_FAILED} action={<Retry onClick={read.retry} />} />
