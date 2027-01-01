@@ -17,7 +17,7 @@ export function Offers({ orderId }: { orderId: string }) {
   const offers = useOffers(orderId, true), confirm = useConfirm(), toast = useToast();
   const [busy, setBusy] = useState(false);
   const accept = async (o: Offer) => {
-    if (!(await confirm({ title: "قبول هذا العرض؟", message: `تدفع للسائق ${formatPrice(o.amount)}، وتُغلق العروض الأخرى.`, confirmLabel: "قبول العرض" }))) return;
+    if (!(await confirm({ title: "قبول هذا العرض؟", message: `تدفع للسائق ${formatPrice(o.amount)}، وتُغلق العروض الأخرى.`, confirmLabel: "قبول العرض", tone: "info" }))) return;
     setBusy(true);
     try {
       await acceptOffer(orderId, o);

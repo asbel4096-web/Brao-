@@ -81,7 +81,7 @@ export interface Order {
   trial: boolean;
   createdAt: number | null;
 }
-/** Null for what this page cannot show. */
+/** Null for what this page cannot show. A plate like 8-4411 is kept in its order inside Arabic text. */
 export function parseOrder(id: string, d: Doc): Order | null {
   const customerId = text(d.customerId);
   if (!customerId || !has(STATUSES, d.status) || !has(CATEGORIES, d.category)) return null;
@@ -90,7 +90,7 @@ export function parseOrder(id: string, d: Doc): Order | null {
     id, customerId, driverId: text(d.driverId), status: d.status, category: d.category, description: text(d.description) ?? "", images: links(d.images),
     driver: text(d.driverId) && text(driver.name) ? {
       name: text(driver.name), phone: text(driver.phone), rating: rating && rating > 0 ? rating : null,
-      vehicle: [VEHICLES[String(driver.vehicleType)], text(driver.plateNumber)].filter(Boolean).join(" · "),
+      vehicle: [VEHICLES[String(driver.vehicleType)], text(driver.plateNumber) && `\u2066${text(driver.plateNumber)}\u2069`].filter(Boolean).join(" · "),
     } : null,
     pickup: placeOf(d.pickupLocation), dropoff: placeOf(d.dropoffLocation),
     pickupName: text(d.pickupName), pickupPhone: text(d.pickupPhone), recipientName: text(d.recipientName), recipientPhone: text(d.recipientPhone),

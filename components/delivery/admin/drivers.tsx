@@ -82,7 +82,7 @@ function DriverBody({ driver: d, file, onDone }: { driver: Driver; file: DriverF
   };
   const decide = async (a: DriverDecision) => {
     if (needsReason(a)) return setAsking(a);
-    if (await confirm({ title: `${LOOKS[a].label}؟`, message: a === "approve" ? "تأكد أن الاسم واللوحة يطابقان الأوراق. بعد الاعتماد يستقبل الطلبات." : "يعود إلى استقبال الطلبات.", confirmLabel: LOOKS[a].label })) await send(a, null);
+    if (await confirm({ title: `${LOOKS[a].label}؟`, message: a === "approve" ? "تأكد أن الاسم واللوحة يطابقان الأوراق. بعد الاعتماد يستقبل الطلبات." : "يعود إلى استقبال الطلبات.", confirmLabel: LOOKS[a].label, tone: "info" })) await send(a, null);
   };
   const facts: [string, React.ReactNode][] = [
     ["الحالة", stateOf(d)], ["المركبة", d.vehicle], ["رقم اللوحة", <bdi key="p">{d.plate}</bdi>], ["الهاتف", file.phone && <a key="t" href={`tel:${file.phone}`} dir="ltr" className="text-brand-700 underline dark:text-brand-200">{file.phone}</a>],

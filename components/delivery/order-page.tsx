@@ -61,7 +61,7 @@ function OrderBody({ order: o, uid }: { order: Order; uid: string }) {
     setBusy(false);
   };
   const renew = async () => {
-    if (await confirm({ title: "إصدار رمز جديد؟", message: "لن يعمل الرمز الحالي بعد ذلك.", confirmLabel: "رمز جديد" })) await run(() => newCode(o.id), "هذا رمزك الجديد. لم يعد القديم يعمل.");
+    if (await confirm({ title: "إصدار رمز جديد؟", message: "لن يعمل الرمز الحالي بعد ذلك.", confirmLabel: "رمز جديد", tone: "warning" })) await run(() => newCode(o.id), "هذا رمزك الجديد. لم يعد القديم يعمل.");
   };
   return (
     <div className="space-y-4">

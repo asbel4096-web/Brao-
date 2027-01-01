@@ -59,7 +59,7 @@ test("an order is read as stored, and a damaged one is not shown", () => {
   assert.deepEqual([o.price, o.payment, o.images, o.pickup.point, o.driver, o.createdAt], [40, "نقداً عند التسليم", ["https://x/1.jpg"], { lat: 32.88, lng: 13.19 }, null, 5]);
   const taken = m.parseOrder(ID, doc({ status: "accepted", driverId: "d", agreedLYD: 35, dueAt: at(100), driver: { name: "سالم", phone: "0912345678", vehicleType: "sedan", plateNumber: "5-123", rating: 0 } }))!;
   assert.equal(taken.price, 35);
-  assert.deepEqual(taken.driver, { name: "سالم", phone: "0912345678", rating: null, vehicle: "سيارة · 5-123" });
+  assert.deepEqual(taken.driver, { name: "سالم", phone: "0912345678", rating: null, vehicle: "سيارة · \u20665-123\u2069" });
   assert.ok(m.isLate(taken, 101) && !m.isLate(taken, 99) && !m.isLate({ ...taken, status: "delivered" }, 101));
   for (const bad of [{ customerId: "" }, { status: "lost" }, { category: "toString" }]) assert.equal(m.parseOrder(ID, doc(bad)), null);
   const old = m.parseOrder(ID, doc({ status: "delivered", erased: true, pickupLocation: { city: "سبها" }, dropoffLocation: { city: "غات" } }))!;
