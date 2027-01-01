@@ -21,6 +21,7 @@ test("places: what is private, what may be deleted", () => {
     assert.equal(placeOf(p).isPrivate, true, p);
     assert.equal(placeOf(p).deletable, false, p);
   }
+  assert.deepEqual(placeOf("parts-images/u/x.jpg"), { section: "parts", isPrivate: false, deletable: true, isPublic: false });
   assert.equal(placeOf("electronics-images/u/x.jpg").deletable, false);
   assert.equal(placeOf("listing-videos/l/x.mp4").deletable, false);
 });
@@ -99,6 +100,9 @@ test("uses: private records show no id", () => {
   assert.equal(useOf("users/u/notifications/1"), "other");
   assert.deepEqual(showRef("chats/c/messages/m"), { use: "other", label: "سجل آخر" });
   assert.equal(showRef("listings/1").href, "/listings/1");
+  assert.equal(showRef("partsItems/1").href, "/parts/item/1");
+  assert.equal(useOf("partsStores/u"), "store");
+  assert.equal(useOf("partsItemsPrivate/1"), "other");
 });
 
 const files = [

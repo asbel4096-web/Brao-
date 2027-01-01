@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils";
 import { formatDay, smallButton } from "./owner-tools";
 import { Chip, Chips } from "./ui";
 
-type Look = { label: string; done: string; className: string };
-const RED = "btn-secondary text-rose-600 dark:text-rose-400";
+export type Look = { label: string; done: string; className: string };
+export const RED = "btn-secondary text-rose-600 dark:text-rose-400";
 const LISTING: Record<ListingDecision, Look> = {
   approve: { label: "قبول ونشر", done: "نُشر الإعلان", className: "btn-success" },
   requestChanges: { label: "طلب تعديل", done: "أُرسل طلب التعديل إلى المالك", className: "btn-secondary" },
@@ -49,7 +49,7 @@ const CHANGE: Partial<Record<StoreDecision, Look>> = {
 };
 
 /** The report that led here, read when the decision is sent. */
-const reportId = () => new URLSearchParams(window.location.search).get("report");
+export const reportId = () => new URLSearchParams(window.location.search).get("report");
 
 /** Nobody reviews what is their own, except the super admin. */
 export function useCanReview(ownerId: string) {
@@ -87,7 +87,7 @@ export function ReasonSheet({ title, decision, busy, onClose, onSend }: {
   );
 }
 
-const Panel = ({ children }: { children: ReactNode }) => (
+export const Panel = ({ children }: { children: ReactNode }) => (
   <section dir="rtl" className="space-y-4 rounded-3xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-900/20">
     <p className="flex items-center gap-2 text-sm font-black text-brand-800 dark:text-brand-200"><ShieldCheck size={17} /> إجراءات الإدارة</p>
     {children}
@@ -95,14 +95,14 @@ const Panel = ({ children }: { children: ReactNode }) => (
 );
 
 /** Opens private papers one at a time. Each opening is recorded by the server. */
-function Papers({ about, count, label }: { about: { listingId: string } | { storeId: string }; count: number; label: string }) {
+export function Papers({ open: read, count, label }: { open: (index: number) => Promise<string>; count: number; label: string }) {
   const toast = useToast();
   const [shown, setShown] = useState<{ index: number; src: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const open = async (index: number) => {
     setBusy(true);
     try {
-      setShown({ index, src: await openPaper(about, index) });
+      setShown({ index, src: await read(index) });
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -202,7 +202,7 @@ export function ListingStaffPanel({ listing: l }: { listing: Item }) {
             <Fact label="الرقم التسلسلي" value={hidden.serial} />
             <Fact label="هاتف البائع" value={hidden.contactPhone} />
           </dl>
-          {hidden.invoicePaths.length ? <Papers about={{ listingId: l.id }} count={hidden.invoicePaths.length} label="الفاتورة" />
+          {hidden.invoicePaths.length ? <Papers open={(i) => openPaper({ listingId: l.id }, i)} count={hidden.invoicePaths.length} label="الفاتورة" />
             : <p className="text-xs text-slate-500 dark:text-slate-400">لم يرفع البائع فاتورة.</p>}
         </div>
       ) : (
@@ -227,7 +227,7 @@ export function ListingStaffPanel({ listing: l }: { listing: Item }) {
       <Sheet open={invoice !== null} title="هل الفاتورة سليمة؟" onClose={() => setInvoice(null)} busy={busy}>
         <div className="space-y-4">
           <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">إن وثّقتها ظهرت للمشترين علامة «فاتورة موثّقة». افتحها وقارنها بالجهاز أولاً.</p>
-          {hidden ? <Papers about={{ listingId: l.id }} count={hidden.invoicePaths.length} label="الفاتورة" />
+          {hidden ? <Papers open={(i) => openPaper({ listingId: l.id }, i)} count={hidden.invoicePaths.length} label="الفاتورة" />
             : <p role="alert" className="text-sm font-bold text-rose-600">عدّل المالك الإعلان. أغلق هذه النافذة وراجعه من جديد.</p>}
           <button type="button" className="btn-success w-full" disabled={busy} onClick={() => invoice && send(invoice, "approve", { invoiceVerified: true })}>سليمة: انشر ووثّق الفاتورة</button>
           <button type="button" className="btn-secondary w-full" disabled={busy} onClick={() => invoice && send(invoice, "approve", { invoiceVerified: false })}>انشر دون توثيق الفاتورة</button>
@@ -286,9 +286,10 @@ export function Promos({ listing: l, mine, busy, run, onChanged }: {
 }
 
 /* ------------------------------ a store ------------------------------ */
+type Face = { name: string; logo: string | null; cover: string | null };
 /** The new name and pictures beside the ones everybody sees now. */
-function Compare({ store: s, change: c }: { store: MyStore; change: StoreChange }) {
-  const side = (title: string, x: { name: string; logo: string | null; cover: string | null }) => (
+export function Compare({ store: s, change: c }: { store: Face; change: Face }) {
+  const side = (title: string, x: Face) => (
     <div className="card overflow-hidden p-0">
       <p className="px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-400">{title}</p>
       <div className="relative h-24 bg-slate-200 dark:bg-slate-800">{x.cover && <SmartImage src={x.cover} alt={`غلاف المتجر (${title})`} boxRatio={3} sizes="400px" />}</div>
@@ -358,7 +359,7 @@ export function StoreStaffPanel({ store: s }: { store: MyStore }) {
         <div className="space-y-2">
           <p className="text-sm font-bold">{badge.status === "pending" ? "يطلب صاحب المتجر توثيقه" : "مستندات التوثيق"}</p>
           {badge.note && <p className="whitespace-pre-line break-words text-sm text-slate-600 dark:text-slate-300">{badge.note}</p>}
-          <Papers about={{ storeId: s.uid }} count={badge.documents} label="المستند" />
+          <Papers open={(i) => openPaper({ storeId: s.uid }, i)} count={badge.documents} label="المستند" />
         </div>
       )}
       <div className="flex flex-wrap gap-2">

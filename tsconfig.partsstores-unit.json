@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": ["node"],
+    "outDir": ".partsstores-unit-build",
+    "rootDir": ".",
+    "baseUrl": ".",
+    "paths": { "@/*": ["./*"] }
+  },
+  "include": ["lib/parts-stores/core.ts", "lib/parts-stores/fit.ts", "lib/parts-stores/search.ts", "lib/trusted-stores/core.ts", "lib/guest-access.ts", "lib/chat-listing-path.ts", "lib/moderation/report-owner.ts", "lib/parts-stores/server.ts", "tests/parts-stores/*.test.ts"]
+}

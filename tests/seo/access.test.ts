@@ -33,7 +33,7 @@ test("every page a guest cannot open is kept out of search engines, and no open 
   const cfg = (await load(pathToFileURL("next.config.mjs").href)).default;
   const rules = (await cfg.headers()).filter((h: any) => h.headers.some((x: any) => x.key === "X-Robots-Tag"));
   const hidden = (path: string) => rules.some((r: any) => {
-    const m = /^(\/electronics)?\/:section\((.+)\)\/:path\*$/.exec(r.source);
+    const m = /^(\/electronics|\/parts)?\/:section\((.+)\)\/:path\*$/.exec(r.source);
     if (!m) return r.source === path;
     const rest = path.startsWith(`${m[1] ?? ""}/`) ? path.slice((m[1] ?? "").length) : "";
     return m[2].split("|").includes(rest.split("/")[1]);

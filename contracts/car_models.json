@@ -1,0 +1,1140 @@
+{
+  "toyota": {
+    "names": ["تويوتا","Toyota","toyota","تيوتا"],
+    "models": [
+      {"id":"corolla","names":["كورولا","Corolla","كرولا"]},
+      {"id":"camry","names":["كامري","Camry","كامرى"]},
+      {"id":"yaris","names":["يارس","Yaris","ياريس"]},
+      {"id":"avalon","names":["أفالون","Avalon","افالون"]},
+      {"id":"corolla-cross","names":["كورولا كروس","Corolla Cross","كرولا كروس"]},
+      {"id":"rav4","names":["راف4","RAV4","راف فور","RAV 4"]},
+      {"id":"hilux","names":["هايلكس","Hilux","هيلوكس","هايلوكس"]},
+      {"id":"land-cruiser","names":["لاند كروزر","Land Cruiser","لاندكروزر","لاندكروز"]},
+      {"id":"prado","names":["برادو","Prado","Land Cruiser Prado","لاند كروزر برادو"]},
+      {"id":"fortuner","names":["فورتشنر","Fortuner","فورتنر"]},
+      {"id":"sequoia","names":["سيكويا","Sequoia","سكويا"]},
+      {"id":"hiace","names":["هايس","Hiace","هاي اس","هايأس"]},
+      {"id":"highlander","names":["هايلندر","Highlander","Kluger"]},
+      {"id":"c-hr","names":["C-HR","CHR","سي اتش ار"]},
+      {"id":"prius","names":["بريوس","Prius"]},
+      {"id":"supra","names":["سوبرا","Supra"]},
+      {"id":"fj-cruiser","names":["FJ كروزر","FJ Cruiser","اف جي كروزر"]},
+      {"id":"tundra","names":["تندرا","Tundra"]},
+      {"id":"tacoma","names":["تاكوما","Tacoma"]},
+      {"id":"innova","names":["إنوفا","Innova"]},
+      {"id":"yaris-cross","names":["يارس كروس","Yaris Cross"]},
+      {"id":"4runner","names":["فورنر","4Runner","فور رنر"]},
+      {"id":"sienna","names":["سيينا","Sienna"]},
+      {"id":"echo","names":["ايكو","Echo"]},
+      {"id":"venza","names":["فينزا","Venza"]},
+      {"id":"matrix","names":["ماتريكس","Matrix"]},
+      {"id":"auris","names":["اوريس","Auris"]},
+      {"id":"avanza","names":["افانزا","Avanza"]},
+      {"id":"rush","names":["راش","Rush"]},
+      {"id":"coaster","names":["كوستر","Coaster"]},
+      {"id":"previa","names":["بريفيا","Previa"]}
+    ]
+  },
+  "lexus": {
+    "names": ["لكزس","Lexus","lexus","لكسس","لكسز"],
+    "models": [
+      {"id":"es","names":["ES"]},
+      {"id":"is","names":["IS"]},
+      {"id":"ls","names":["LS"]},
+      {"id":"rx","names":["RX"]},
+      {"id":"lx","names":["LX"]},
+      {"id":"gx","names":["GX"]},
+      {"id":"nx","names":["NX"]},
+      {"id":"ux","names":["UX"]},
+      {"id":"rc","names":["RC"]},
+      {"id":"lc","names":["LC"]},
+      {"id":"rz","names":["RZ"]}
+    ]
+  },
+  "nissan": {
+    "names": ["نيسان","Nissan","nissan","نسان","نيسن"],
+    "models": [
+      {"id":"sunny","names":["صني","Sunny","صنى"]},
+      {"id":"altima","names":["ألتيما","Altima"]},
+      {"id":"maxima","names":["ماكسيما","Maxima"]},
+      {"id":"sentra","names":["سنترا","Sentra"]},
+      {"id":"patrol","names":["باترول","Patrol"]},
+      {"id":"x-trail","names":["إكس-تريل","X-Trail","اكستريل","اكس تريل"]},
+      {"id":"qashqai","names":["قاشقاي","Qashqai","كشكاي"]},
+      {"id":"kicks","names":["كيكس","Kicks"]},
+      {"id":"murano","names":["مورانو","Murano"]},
+      {"id":"pathfinder","names":["باثفايندر","Pathfinder","باث فايندر"]},
+      {"id":"navara","names":["نافارا","Navara"]},
+      {"id":"juke","names":["جوك","Juke"]},
+      {"id":"armada","names":["أرمادا","Armada"]},
+      {"id":"tiida","names":["تيدا","Tiida"]},
+      {"id":"micra","names":["مايكرا","Micra"]},
+      {"id":"gt-r","names":["GT-R","GTR"]},
+      {"id":"370z","names":["370Z"]},
+      {"id":"rogue","names":["روج","Rogue"]},
+      {"id":"versa","names":["فيرسا","Versa"]},
+      {"id":"frontier","names":["فرونتير","Frontier"]},
+      {"id":"almera","names":["الميرا","Almera"]},
+      {"id":"primera","names":["بريميرا","Primera"]},
+      {"id":"xterra","names":["اكستيرا","Xterra"]},
+      {"id":"note","names":["نوت","Note"]},
+      {"id":"urvan","names":["اورفان","Urvan"]},
+      {"id":"quest","names":["كويست","Quest"]}
+    ]
+  },
+  "infiniti": {
+    "names": ["إنفينيتي","Infiniti","infiniti","انفينيتي"],
+    "models": [
+      {"id":"q50","names":["Q50"]},
+      {"id":"q60","names":["Q60"]},
+      {"id":"q70","names":["Q70"]},
+      {"id":"qx50","names":["QX50"]},
+      {"id":"qx60","names":["QX60"]},
+      {"id":"qx70","names":["QX70"]},
+      {"id":"qx80","names":["QX80"]},
+      {"id":"qx55","names":["QX55"]}
+    ]
+  },
+  "honda": {
+    "names": ["هوندا","Honda","honda","هوندة"],
+    "models": [
+      {"id":"civic","names":["سيفيك","Civic"]},
+      {"id":"accord","names":["أكورد","Accord"]},
+      {"id":"cr-v","names":["CR-V","CRV","سي ار في"]},
+      {"id":"city","names":["سيتي","City"]},
+      {"id":"hr-v","names":["HR-V","HRV"]},
+      {"id":"pilot","names":["بايلوت","Pilot"]},
+      {"id":"odyssey","names":["أوديسي","Odyssey"]},
+      {"id":"jazz","names":["جاز","Jazz","Fit"]},
+      {"id":"passport","names":["باسبورت","Passport"]},
+      {"id":"ridgeline","names":["ريدجلاين","Ridgeline"]},
+      {"id":"insight","names":["إنسايت","Insight"]},
+      {"id":"crosstour","names":["كروستور","Crosstour"]}
+    ]
+  },
+  "acura": {
+    "names": ["أكورا","Acura","acura","اكورا"],
+    "models": [
+      {"id":"ilx","names":["ILX"]},
+      {"id":"tlx","names":["TLX"]},
+      {"id":"rlx","names":["RLX"]},
+      {"id":"mdx","names":["MDX"]},
+      {"id":"rdx","names":["RDX"]},
+      {"id":"nsx","names":["NSX"]},
+      {"id":"integra","names":["Integra","انتيغرا"]}
+    ]
+  },
+  "mazda": {
+    "names": ["مازدا","Mazda","mazda","مزدا"],
+    "models": [
+      {"id":"mazda-2","names":["مازدا 2","Mazda 2","2","Mazda2","مازدا2"]},
+      {"id":"mazda-3","names":["مازدا 3","Mazda 3","3","Mazda3","مازدا3"]},
+      {"id":"mazda-6","names":["مازدا 6","Mazda 6","6","Mazda6","مازدا6"]},
+      {"id":"cx-3","names":["CX-3"]},
+      {"id":"cx-30","names":["CX-30"]},
+      {"id":"cx-5","names":["CX-5"]},
+      {"id":"cx-9","names":["CX-9"]},
+      {"id":"cx-60","names":["CX-60"]},
+      {"id":"mx-5","names":["MX-5"]},
+      {"id":"bt-50","names":["BT-50"]},
+      {"id":"mazda-5","names":["مازدا 5","Mazda 5","5","Mazda5"]},
+      {"id":"323","names":["323","Mazda 323"]},
+      {"id":"626","names":["626","Mazda 626"]},
+      {"id":"cx-7","names":["CX-7"]},
+      {"id":"tribute","names":["تريبيوت","Tribute"]}
+    ]
+  },
+  "mitsubishi": {
+    "names": ["ميتسوبيشي","Mitsubishi","mitsubishi","متسوبيشي","ميتسوبيشى","متسوبيشى","ميتسوبيتشي"],
+    "models": [
+      {"id":"lancer","names":["لانسر","Lancer"]},
+      {"id":"pajero","names":["باجيرو","Pajero","مونتيرو","Montero"]},
+      {"id":"outlander","names":["أوتلاندر","Outlander"]},
+      {"id":"l200","names":["L200"]},
+      {"id":"asx","names":["ASX"]},
+      {"id":"attrage","names":["أتراج","Attrage"]},
+      {"id":"eclipse-cross","names":["إكليبس كروس","Eclipse Cross"]},
+      {"id":"xpander","names":["إكسباندر","Xpander"]},
+      {"id":"mirage","names":["ميراج","Mirage"]},
+      {"id":"pajero-sport","names":["باجيرو سبورت","Pajero Sport","مونتيرو سبورت","Montero Sport"]},
+      {"id":"galant","names":["جالانت","Galant","غالانت"]},
+      {"id":"eclipse","names":["اكليبس","Eclipse"]},
+      {"id":"colt","names":["كولت","Colt"]},
+      {"id":"canter","names":["كانتر","Canter"]}
+    ]
+  },
+  "subaru": {
+    "names": ["سوبارو","Subaru","subaru","سباروا"],
+    "models": [
+      {"id":"impreza","names":["إمبريزا","Impreza"]},
+      {"id":"legacy","names":["ليجاسي","Legacy"]},
+      {"id":"forester","names":["فورستر","Forester"]},
+      {"id":"outback","names":["أوتباك","Outback"]},
+      {"id":"xv","names":["XV"]},
+      {"id":"wrx","names":["WRX"]},
+      {"id":"brz","names":["BRZ"]},
+      {"id":"ascent","names":["أسنت","Ascent"]}
+    ]
+  },
+  "suzuki": {
+    "names": ["سوزوكي","Suzuki","suzuki","سوزكي"],
+    "models": [
+      {"id":"swift","names":["سويفت","Swift"]},
+      {"id":"vitara","names":["فيتارا","Vitara"]},
+      {"id":"baleno","names":["بالينو","Baleno"]},
+      {"id":"jimny","names":["جيمني","Jimny"]},
+      {"id":"ciaz","names":["سياز","Ciaz"]},
+      {"id":"ertiga","names":["إرتيجا","Ertiga"]},
+      {"id":"celerio","names":["سيليريو","Celerio"]},
+      {"id":"s-cross","names":["إس-كروس","S-Cross","SX4 S-Cross"]},
+      {"id":"kizashi","names":["كيزاشي","Kizashi"]},
+      {"id":"grand-vitara","names":["جراند فيتارا","Grand Vitara","غراند فيتارا"]},
+      {"id":"alto","names":["التو","Alto"]},
+      {"id":"sx4","names":["SX4"]}
+    ]
+  },
+  "daihatsu": {
+    "names": ["دايهاتسو","Daihatsu","daihatsu","دايهتسو"],
+    "models": [
+      {"id":"terios","names":["تيريوس","Terios"]},
+      {"id":"sirion","names":["سيريون","Sirion"]},
+      {"id":"materia","names":["ماتيريا","Materia"]},
+      {"id":"gran-move","names":["جراند مووف","Gran Move","Grand Move"]},
+      {"id":"rocky","names":["روكي","Rocky"]},
+      {"id":"charade","names":["شاريد","Charade"]}
+    ]
+  },
+  "isuzu": {
+    "names": ["إيسوزو","Isuzu","isuzu","ايسوزو","ازوزو"],
+    "models": [
+      {"id":"d-max","names":["D-Max","ديماكس","دي ماكس"]},
+      {"id":"mu-x","names":["MU-X"]},
+      {"id":"trooper","names":["تروبر","Trooper"]},
+      {"id":"rodeo","names":["روديو","Rodeo"]},
+      {"id":"npr","names":["NPR"]}
+    ]
+  },
+  "hyundai": {
+    "names": ["هونداي","Hyundai","hyundai","هيونداي","هيوندي","هونداى","هيوندا"],
+    "models": [
+      {"id":"accent","names":["أكسنت","Accent","اكسنت","Verna","فيرنا"]},
+      {"id":"elantra","names":["إلنترا","Elantra","النترا","أفانتي","Avante"]},
+      {"id":"sonata","names":["سوناتا","Sonata"]},
+      {"id":"azera","names":["أزيرا","Azera","Grandeur","ازيرا","جراندير"]},
+      {"id":"tucson","names":["توسان","Tucson","Tuscon","توكسون"]},
+      {"id":"santa-fe","names":["سنتافي","Santa Fe","SantaFe","سنتافى","سانتافي","سانتا في"]},
+      {"id":"creta","names":["كريتا","Creta"]},
+      {"id":"palisade","names":["باليسايد","Palisade"]},
+      {"id":"veloster","names":["فيلوستر","Veloster"]},
+      {"id":"kona","names":["كونا","Kona"]},
+      {"id":"venue","names":["فينيو","Venue"]},
+      {"id":"i10","names":["i10","اي 10","آي 10"]},
+      {"id":"i20","names":["i20","اي 20","آي 20"]},
+      {"id":"i30","names":["i30","اي 30","آي 30"]},
+      {"id":"jeni","names":["جيني"]},
+      {"id":"staria","names":["ستاريا","Staria"]},
+      {"id":"i40","names":["اي 40","i40"]},
+      {"id":"h1","names":["ستاركس","H1","H-1","Starex","اتش 1"]},
+      {"id":"h100","names":["بورتر","H100","H-100","Porter"]},
+      {"id":"getz","names":["جيتز","Getz","غيتز"]},
+      {"id":"atos","names":["اتوس","Atos"]},
+      {"id":"matrix","names":["ماتريكس","Matrix"]},
+      {"id":"genesis","names":["جينيسيس","Genesis","جنسس"]},
+      {"id":"veracruz","names":["فيراكروز","Veracruz"]},
+      {"id":"coupe","names":["كوبيه","Coupe","Tiburon","تيبورون"]},
+      {"id":"ix35","names":["ix35"]},
+      {"id":"solaris","names":["سولاريس","Solaris"]},
+      {"id":"ioniq","names":["ايونيك","Ioniq"]},
+      {"id":"trajet","names":["تراجيت","Trajet"]},
+      {"id":"terracan","names":["تيراكان","Terracan"]},
+      {"id":"galloper","names":["جالوبر","Galloper"]},
+      {"id":"centennial","names":["سنتينيال","Centennial"]},
+      {"id":"equus","names":["ايكوس","Equus"]}
+    ]
+  },
+  "kia": {
+    "names": ["كيا","Kia","kia"],
+    "models": [
+      {"id":"rio","names":["ريو","Rio"]},
+      {"id":"cerato","names":["سيراتو","Cerato","Forte","فورتي","K3"]},
+      {"id":"optima","names":["أوبتيما","Optima","K5","كي 5"]},
+      {"id":"cadenza","names":["كادينزا","Cadenza","K7"]},
+      {"id":"picanto","names":["بيكانتو","Picanto","Morning","مورنينج"]},
+      {"id":"sportage","names":["سبورتاج","Sportage","سبورتيج"]},
+      {"id":"sorento","names":["سورينتو","Sorento"]},
+      {"id":"seltos","names":["سيلتوس","Seltos"]},
+      {"id":"carnival","names":["كارنيفال","Carnival","سيدونا","Sedona"]},
+      {"id":"telluride","names":["تيلورايد","Telluride"]},
+      {"id":"stinger","names":["ستينجر","Stinger"]},
+      {"id":"soul","names":["سول","Soul"]},
+      {"id":"niro","names":["نيرو","Niro"]},
+      {"id":"mohave","names":["موهافي","Mohave","Borrego"]},
+      {"id":"spectra","names":["سبكترا","Spectra"]},
+      {"id":"sephia","names":["سيفيا","Sephia"]},
+      {"id":"opirus","names":["اوبيروس","Opirus","Amanti"]},
+      {"id":"carens","names":["كارينز","Carens"]},
+      {"id":"pegas","names":["بيجاس","Pegas"]},
+      {"id":"k9","names":["K9","K900","Quoris"]},
+      {"id":"k2700","names":["K2700"]},
+      {"id":"k8","names":["K8"]},
+      {"id":"sonet","names":["سونيت","Sonet"]},
+      {"id":"lotze","names":["لوتزي","Lotze","Magentis"]}
+    ]
+  },
+  "genesis": {
+    "names": ["جينيسيس","Genesis","genesis","جنسس"],
+    "models": [
+      {"id":"g70","names":["G70"]},
+      {"id":"g80","names":["G80"]},
+      {"id":"g90","names":["G90"]},
+      {"id":"gv60","names":["GV60"]},
+      {"id":"gv70","names":["GV70"]},
+      {"id":"gv80","names":["GV80"]}
+    ]
+  },
+  "ssangyong": {
+    "names": ["سانغ يونغ","SsangYong","ssangyong","سانج يونج","سنغ يونغ"],
+    "models": [
+      {"id":"tivoli","names":["تيفولي","Tivoli"]},
+      {"id":"korando","names":["كوراندو","Korando"]},
+      {"id":"rexton","names":["ريكستون","Rexton"]},
+      {"id":"musso","names":["موسو","Musso"]},
+      {"id":"actyon","names":["أكتيون","Actyon"]},
+      {"id":"kyron","names":["كايرون","Kyron"]}
+    ]
+  },
+  "daewoo": {
+    "names": ["دايو","Daewoo","daewoo","دايوو"],
+    "models": [
+      {"id":"lanos","names":["لانوس","Lanos"]},
+      {"id":"nubira","names":["نوبيرا","Nubira"]},
+      {"id":"leganza","names":["ليجانزا","Leganza"]},
+      {"id":"matiz","names":["ماتيز","Matiz"]},
+      {"id":"gentra","names":["جنترا","Gentra"]},
+      {"id":"cielo","names":["سيلو","Cielo"]},
+      {"id":"lacetti","names":["لاسيتي","Lacetti"]},
+      {"id":"espero","names":["اسبيرو","Espero"]},
+      {"id":"kalos","names":["كالوس","Kalos"]}
+    ]
+  },
+  "samsung": {
+    "names": ["سامسونج","Renault Samsung","samsung","renault samsung","سامسونغ","سامسنغ"],
+    "models": [
+      {"id":"sm3","names":["SM3"]},
+      {"id":"sm5","names":["SM5"]},
+      {"id":"sm6","names":["SM6"]},
+      {"id":"sm7","names":["SM7"]},
+      {"id":"qm3","names":["QM3"]},
+      {"id":"qm5","names":["QM5"]},
+      {"id":"qm6","names":["QM6"]}
+    ]
+  },
+  "mercedes": {
+    "names": ["مرسيدس","Mercedes-Benz","mercedes","mercedes-benz","benz","مرسيدس بنز","بنز","مارسيدس","مرسيدس-بنز"],
+    "models": [
+      {"id":"a-class","names":["A-Class","A","اي كلاس صغير","A150","A160","A170","A180","A200","A250"]},
+      {"id":"b-class","names":["B-Class","B","B150","B180","B200"]},
+      {"id":"c-class","names":["C-Class","C","سي كلاس","C180","C200","C220","C230","C240","C250","C280","C300","C350","C63"]},
+      {"id":"e-class","names":["E-Class","E","اي كلاس","E200","E220","E230","E240","E250","E280","E300","E320","E350","E400","E500","E63"]},
+      {"id":"s-class","names":["S-Class","S","اس كلاس","S280","S300","S320","S350","S400","S450","S500","S550","S600","S63"]},
+      {"id":"cla","names":["CLA","CLA200","CLA250"]},
+      {"id":"cls","names":["CLS","CLS350","CLS500","CLS550"]},
+      {"id":"gla","names":["GLA","GLA200","GLA250"]},
+      {"id":"glb","names":["GLB"]},
+      {"id":"glc","names":["GLC","GLC200","GLC250","GLC300"]},
+      {"id":"gle","names":["GLE","GLE350","GLE400","GLE450"]},
+      {"id":"gls","names":["GLS","GLS450","GLS500"]},
+      {"id":"g-class","names":["G-Class","G","G500","G55","G63","جي كلاس"]},
+      {"id":"ml","names":["ML","ML320","ML350","ML500","ML63"]},
+      {"id":"gl","names":["GL","GL450","GL500","GL550"]},
+      {"id":"sl","names":["SL"]},
+      {"id":"amg-gt","names":["AMG GT"]},
+      {"id":"maybach","names":["Maybach","مايباخ"]},
+      {"id":"eqc","names":["EQC"]},
+      {"id":"eqs","names":["EQS"]},
+      {"id":"vito","names":["Vito","فيتو"]},
+      {"id":"glk","names":["GLK","GLK350","GLK250","GLK300"]},
+      {"id":"clk","names":["CLK","CLK200","CLK320","CLK350"]},
+      {"id":"slk","names":["SLK","SLK200","SLK350"]},
+      {"id":"sprinter","names":["سبرنتر","Sprinter"]},
+      {"id":"actros","names":["اكتروس","Actros"]},
+      {"id":"190","names":["190","190E"]},
+      {"id":"cl","names":["CL","CL500"]}
+    ]
+  },
+  "bmw": {
+    "names": ["BMW","bmw","بي إم دبليو","بمو","بي ام دبليو","بيإمدبليو","بي ام","بي ام دبل يو"],
+    "models": [
+      {"id":"1-series","names":["الفئة 1","1 Series","Series 1","1","116i","118i","120i","116","118","120"]},
+      {"id":"2-series","names":["الفئة 2","2 Series","Series 2","2","218i","220i","228i"]},
+      {"id":"3-series","names":["الفئة 3","3 Series","Series 3","3","316","316i","318","318i","320","320i","323i","325","325i","328","328i","330","330i","335","335i","340i"]},
+      {"id":"4-series","names":["الفئة 4","4 Series","Series 4","4","420i","428i","430i","435i","440i"]},
+      {"id":"5-series","names":["الفئة 5","5 Series","Series 5","5","520","520i","523i","525","525i","528","528i","530","530i","535","535i","540","540i","550i"]},
+      {"id":"6-series","names":["الفئة 6","6 Series","Series 6","6","630i","640i","645i","650i"]},
+      {"id":"7-series","names":["الفئة 7","7 Series","Series 7","7","730","730i","730Li","735i","740","740i","740Li","745i","750","750i","750Li","760Li"]},
+      {"id":"8-series","names":["الفئة 8","8 Series","Series 8","8","840i","850i"]},
+      {"id":"x1","names":["X1","اكس 1"]},
+      {"id":"x2","names":["X2"]},
+      {"id":"x3","names":["X3","اكس 3"]},
+      {"id":"x4","names":["X4"]},
+      {"id":"x5","names":["X5","اكس 5"]},
+      {"id":"x6","names":["X6","اكس 6"]},
+      {"id":"x7","names":["X7"]},
+      {"id":"z4","names":["Z4"]},
+      {"id":"m3","names":["M3"]},
+      {"id":"m4","names":["M4"]},
+      {"id":"m5","names":["M5"]},
+      {"id":"i4","names":["i4"]},
+      {"id":"ix","names":["iX"]}
+    ]
+  },
+  "audi": {
+    "names": ["أودي","Audi","audi","اودي"],
+    "models": [
+      {"id":"a1","names":["A1"]},
+      {"id":"a3","names":["A3"]},
+      {"id":"a4","names":["A4"]},
+      {"id":"a5","names":["A5"]},
+      {"id":"a6","names":["A6"]},
+      {"id":"a7","names":["A7"]},
+      {"id":"a8","names":["A8"]},
+      {"id":"q2","names":["Q2"]},
+      {"id":"q3","names":["Q3"]},
+      {"id":"q5","names":["Q5"]},
+      {"id":"q7","names":["Q7"]},
+      {"id":"q8","names":["Q8"]},
+      {"id":"tt","names":["TT"]},
+      {"id":"r8","names":["R8"]},
+      {"id":"e-tron","names":["e-tron"]},
+      {"id":"s3","names":["S3"]},
+      {"id":"s4","names":["S4"]},
+      {"id":"rs6","names":["RS6"]}
+    ]
+  },
+  "volkswagen": {
+    "names": ["فولكس واجن","Volkswagen","volkswagen","vw","فولكسفاجن","فولكس فاجن","فولكس","فلوكس واجن"],
+    "models": [
+      {"id":"golf","names":["جولف","Golf","غولف"]},
+      {"id":"passat","names":["باسات","Passat"]},
+      {"id":"jetta","names":["جيتا","Jetta"]},
+      {"id":"polo","names":["بولو","Polo"]},
+      {"id":"arteon","names":["أرتيون","Arteon"]},
+      {"id":"tiguan","names":["تيغوان","Tiguan","تيجوان"]},
+      {"id":"touareg","names":["طوارق","Touareg"]},
+      {"id":"touran","names":["طوران","Touran"]},
+      {"id":"t-roc","names":["T-Roc"]},
+      {"id":"id-4","names":["ID.4"]},
+      {"id":"beetle","names":["بيتل","Beetle"]},
+      {"id":"scirocco","names":["سيروكو","Scirocco"]},
+      {"id":"atlas","names":["أطلس","Atlas","Teramont"]},
+      {"id":"cc","names":["باسات سي سي","CC","Passat CC"]},
+      {"id":"caddy","names":["كادي","Caddy"]},
+      {"id":"transporter","names":["ترانسبورتر","Transporter"]},
+      {"id":"bora","names":["بورا","Bora"]},
+      {"id":"amarok","names":["اماروك","Amarok"]}
+    ]
+  },
+  "porsche": {
+    "names": ["بورش","Porsche","porsche","بورشه"],
+    "models": [
+      {"id":"911","names":["911"]},
+      {"id":"cayenne","names":["كايين","Cayenne"]},
+      {"id":"macan","names":["ماكان","Macan"]},
+      {"id":"panamera","names":["باناميرا","Panamera"]},
+      {"id":"cayman","names":["كايمان","Cayman"]},
+      {"id":"boxster","names":["بوكستر","Boxster"]},
+      {"id":"taycan","names":["تايكان","Taycan"]}
+    ]
+  },
+  "opel": {
+    "names": ["أوبل","Opel","opel","اوبل"],
+    "models": [
+      {"id":"corsa","names":["كورسا","Corsa"]},
+      {"id":"astra","names":["أسترا","Astra"]},
+      {"id":"insignia","names":["إنسيجنيا","Insignia"]},
+      {"id":"mokka","names":["موكا","Mokka"]},
+      {"id":"zafira","names":["زافيرا","Zafira"]},
+      {"id":"grandland","names":["جراندلاند","Grandland","Grandland X"]},
+      {"id":"vectra","names":["فيكترا","Vectra"]},
+      {"id":"omega","names":["اوميغا","Omega","اوميجا"]},
+      {"id":"meriva","names":["ميريفا","Meriva"]},
+      {"id":"antara","names":["انتارا","Antara"]},
+      {"id":"combo","names":["كومبو","Combo"]},
+      {"id":"kadett","names":["كاديت","Kadett"]}
+    ]
+  },
+  "mini": {
+    "names": ["ميني","Mini","mini","mini cooper","ميني كوبر"],
+    "models": [
+      {"id":"cooper","names":["كوبر","Cooper"]},
+      {"id":"countryman","names":["كنتري مان","Countryman"]},
+      {"id":"clubman","names":["كلوب مان","Clubman"]},
+      {"id":"paceman","names":["باسمان","Paceman"]},
+      {"id":"cabrio","names":["كابريو","Cabrio"]}
+    ]
+  },
+  "smart": {
+    "names": ["سمارت","Smart","smart"],
+    "models": [
+      {"id":"fortwo","names":["ForTwo"]},
+      {"id":"forfour","names":["ForFour"]},
+      {"id":"1","names":["#1"]},
+      {"id":"3","names":["#3"]}
+    ]
+  },
+  "ford": {
+    "names": ["فورد","Ford","ford"],
+    "models": [
+      {"id":"focus","names":["فوكس","Focus","فوكاس"]},
+      {"id":"fusion","names":["فيوجن","Fusion"]},
+      {"id":"fiesta","names":["فييستا","Fiesta"]},
+      {"id":"mustang","names":["موستانج","Mustang"]},
+      {"id":"explorer","names":["إكسبلورر","Explorer"]},
+      {"id":"edge","names":["إيدج","Edge"]},
+      {"id":"escape","names":["إسكيب","Escape"]},
+      {"id":"expedition","names":["إكسبيديشن","Expedition"]},
+      {"id":"ranger","names":["رينجر","Ranger"]},
+      {"id":"f-150","names":["F-150","F150","اف 150"]},
+      {"id":"taurus","names":["تورس","Taurus","توروس"]},
+      {"id":"bronco","names":["برونكو","Bronco"]},
+      {"id":"ecosport","names":["إيكو سبورت","EcoSport"]},
+      {"id":"kuga","names":["كوجا","Kuga"]},
+      {"id":"mondeo","names":["مونديو","Mondeo"]},
+      {"id":"crown-victoria","names":["كراون فيكتوريا","Crown Victoria"]},
+      {"id":"transit","names":["ترانزيت","Transit","ترانزت"]},
+      {"id":"flex","names":["فليكس","Flex"]},
+      {"id":"f-250","names":["F-250","F250"]},
+      {"id":"escort","names":["اسكورت","Escort"]},
+      {"id":"figo","names":["فيجو","Figo"]}
+    ]
+  },
+  "chevrolet": {
+    "names": ["شفروليه","Chevrolet","chevrolet","chevy","شيفروليه","شفر","شيفرولية","شفرولية","شيفورليه","شيفروليت","شفروليت"],
+    "models": [
+      {"id":"aveo","names":["أفيو","Aveo"]},
+      {"id":"optra","names":["أوبترا","Optra"]},
+      {"id":"cruze","names":["كروز","Cruze"]},
+      {"id":"malibu","names":["ماليبو","Malibu"]},
+      {"id":"caprice","names":["كابريس","Caprice"]},
+      {"id":"impala","names":["إمبالا","Impala"]},
+      {"id":"camaro","names":["كامارو","Camaro"]},
+      {"id":"corvette","names":["كورفيت","Corvette"]},
+      {"id":"tahoe","names":["تاهو","Tahoe"]},
+      {"id":"suburban","names":["سوبربان","Suburban"]},
+      {"id":"traverse","names":["ترافيرس","Traverse"]},
+      {"id":"blazer","names":["بليزر","Blazer"]},
+      {"id":"equinox","names":["إكوينوكس","Equinox"]},
+      {"id":"trailblazer","names":["تريل بليزر","Trailblazer","Trail Blazer"]},
+      {"id":"silverado","names":["سيلفرادو","Silverado"]},
+      {"id":"colorado","names":["كولورادو","Colorado"]},
+      {"id":"captiva","names":["كابتيفا","Captiva"]},
+      {"id":"spark","names":["سبارك","Spark"]},
+      {"id":"lumina","names":["لومينا","Lumina"]},
+      {"id":"epica","names":["ابيكا","Epica"]},
+      {"id":"sonic","names":["سونيك","Sonic"]},
+      {"id":"avalanche","names":["افالانش","Avalanche"]},
+      {"id":"trax","names":["تراكس","Trax"]},
+      {"id":"n300","names":["N300"]},
+      {"id":"lacetti","names":["لاسيتي","Lacetti"]}
+    ]
+  },
+  "gmc": {
+    "names": ["جي إم سي","GMC","gmc","جمس","جي ام سي"],
+    "models": [
+      {"id":"yukon","names":["يوكن","Yukon"]},
+      {"id":"sierra","names":["سييرا","Sierra"]},
+      {"id":"acadia","names":["أكاديا","Acadia"]},
+      {"id":"terrain","names":["تيرين","Terrain"]},
+      {"id":"canyon","names":["كانيون","Canyon"]},
+      {"id":"savana","names":["سافانا","Savana"]},
+      {"id":"hummer-ev","names":["هامر EV","Hummer EV"]},
+      {"id":"envoy","names":["انفوي","Envoy"]}
+    ]
+  },
+  "cadillac": {
+    "names": ["كاديلاك","Cadillac","cadillac","كادلاك"],
+    "models": [
+      {"id":"ats","names":["ATS"]},
+      {"id":"cts","names":["CTS"]},
+      {"id":"ct4","names":["CT4"]},
+      {"id":"ct5","names":["CT5"]},
+      {"id":"ct6","names":["CT6"]},
+      {"id":"xt4","names":["XT4"]},
+      {"id":"xt5","names":["XT5"]},
+      {"id":"xt6","names":["XT6"]},
+      {"id":"escalade","names":["إسكاليد","Escalade"]},
+      {"id":"srx","names":["SRX"]},
+      {"id":"dts","names":["DTS"]},
+      {"id":"sts","names":["STS"]},
+      {"id":"xts","names":["XTS"]}
+    ]
+  },
+  "dodge": {
+    "names": ["دودج","Dodge","dodge","دوج"],
+    "models": [
+      {"id":"charger","names":["تشارجر","Charger"]},
+      {"id":"challenger","names":["تشالنجر","Challenger"]},
+      {"id":"durango","names":["دورانجو","Durango"]},
+      {"id":"dart","names":["دارت","Dart"]},
+      {"id":"journey","names":["جورني","Journey"]},
+      {"id":"nitro","names":["نيترو","Nitro"]},
+      {"id":"caliber","names":["كاليبر","Caliber"]},
+      {"id":"avenger","names":["افنجر","Avenger"]},
+      {"id":"caravan","names":["كارافان","Caravan","Grand Caravan"]},
+      {"id":"neon","names":["نيون","Neon"]}
+    ]
+  },
+  "jeep": {
+    "names": ["جيب","Jeep","jeep"],
+    "models": [
+      {"id":"wrangler","names":["رانجلر","Wrangler"]},
+      {"id":"cherokee","names":["شيروكي","Cherokee"]},
+      {"id":"grand-cherokee","names":["جراند شيروكي","Grand Cherokee","غراند شيروكي"]},
+      {"id":"compass","names":["كومباس","Compass"]},
+      {"id":"renegade","names":["رينيجيد","Renegade"]},
+      {"id":"gladiator","names":["جلادييتور","Gladiator"]},
+      {"id":"patriot","names":["باتريوت","Patriot"]},
+      {"id":"commander","names":["كوماندر","Commander"]},
+      {"id":"liberty","names":["ليبرتي","Liberty"]}
+    ]
+  },
+  "chrysler": {
+    "names": ["كرايسلر","Chrysler","chrysler","كرايزلر"],
+    "models": [
+      {"id":"300c","names":["300C","300"]},
+      {"id":"pacifica","names":["باسيفيكا","Pacifica"]},
+      {"id":"sebring","names":["سيبرينغ","Sebring"]},
+      {"id":"town-and-country","names":["تاون آند كنتري","Town and Country","Town & Country"]},
+      {"id":"voyager","names":["فوييجر","Voyager"]},
+      {"id":"200","names":["200"]},
+      {"id":"pt-cruiser","names":["PT Cruiser"]}
+    ]
+  },
+  "ram": {
+    "names": ["رام","RAM","ram","دودج رام"],
+    "models": [
+      {"id":"1500","names":["1500"]},
+      {"id":"2500","names":["2500"]},
+      {"id":"3500","names":["3500"]},
+      {"id":"promaster","names":["ProMaster"]}
+    ]
+  },
+  "lincoln": {
+    "names": ["لينكولن","Lincoln","lincoln","لنكولن"],
+    "models": [
+      {"id":"navigator","names":["نافيجيتور","Navigator"]},
+      {"id":"aviator","names":["أفياتور","Aviator"]},
+      {"id":"corsair","names":["كورسير","Corsair"]},
+      {"id":"nautilus","names":["نوتيلوس","Nautilus"]},
+      {"id":"mkz","names":["MKZ"]},
+      {"id":"mkc","names":["MKC"]},
+      {"id":"mkx","names":["MKX"]},
+      {"id":"town-car","names":["Town Car"]}
+    ]
+  },
+  "buick": {
+    "names": ["بويك","Buick","buick","بيوك"],
+    "models": [
+      {"id":"enclave","names":["إنكليف","Enclave"]},
+      {"id":"encore","names":["إنكور","Encore"]},
+      {"id":"envision","names":["إنفيجن","Envision"]},
+      {"id":"lacrosse","names":["لاكروس","LaCrosse"]},
+      {"id":"regal","names":["ريجال","Regal"]},
+      {"id":"verano","names":["فيرانو","Verano"]}
+    ]
+  },
+  "tesla": {
+    "names": ["تسلا","Tesla","tesla","تيسلا"],
+    "models": [
+      {"id":"model-s","names":["Model S"]},
+      {"id":"model-3","names":["Model 3"]},
+      {"id":"model-x","names":["Model X"]},
+      {"id":"model-y","names":["Model Y"]},
+      {"id":"cybertruck","names":["Cybertruck"]}
+    ]
+  },
+  "hummer": {
+    "names": ["هامر","Hummer","hummer","همر"],
+    "models": [
+      {"id":"h1","names":["H1"]},
+      {"id":"h2","names":["H2"]},
+      {"id":"h3","names":["H3"]},
+      {"id":"ev","names":["EV"]}
+    ]
+  },
+  "landrover": {
+    "names": ["لاند روفر","Land Rover","land rover","landrover","لاندروفر"],
+    "models": [
+      {"id":"range-rover","names":["رنج روفر","Range Rover","رينج روفر"]},
+      {"id":"range-rover-sport","names":["رنج روفر سبورت","Range Rover Sport","رينج روفر سبورت"]},
+      {"id":"range-rover-evoque","names":["رنج روفر إيفوك","Range Rover Evoque","Evoque","ايفوك","رينج روفر ايفوك"]},
+      {"id":"range-rover-velar","names":["رنج روفر فيلار","Range Rover Velar","Velar","فيلار"]},
+      {"id":"discovery","names":["ديسكفري","Discovery","LR3","LR4"]},
+      {"id":"discovery-sport","names":["ديسكفري سبورت","Discovery Sport"]},
+      {"id":"defender","names":["ديفندر","Defender"]},
+      {"id":"freelander","names":["فريلاندر","Freelander","LR2"]}
+    ]
+  },
+  "jaguar": {
+    "names": ["جاكوار","Jaguar","jaguar","جاجوار"],
+    "models": [
+      {"id":"xe","names":["XE"]},
+      {"id":"xf","names":["XF"]},
+      {"id":"xj","names":["XJ"]},
+      {"id":"f-type","names":["F-Type"]},
+      {"id":"e-pace","names":["E-Pace"]},
+      {"id":"f-pace","names":["F-Pace"]},
+      {"id":"i-pace","names":["I-Pace"]}
+    ]
+  },
+  "bentley": {
+    "names": ["بنتلي","Bentley","bentley","بنتلى"],
+    "models": [
+      {"id":"continental","names":["كونتيننتال","Continental","Continental GT"]},
+      {"id":"bentayga","names":["بنتايجا","Bentayga"]},
+      {"id":"flying-spur","names":["فلاينج سبير","Flying Spur"]},
+      {"id":"mulsanne","names":["موزان","Mulsanne"]}
+    ]
+  },
+  "rollsroyce": {
+    "names": ["رولز رويس","Rolls-Royce","rolls royce","rolls-royce","رولزرويس"],
+    "models": [
+      {"id":"phantom","names":["فانتوم","Phantom"]},
+      {"id":"ghost","names":["جوست","Ghost"]},
+      {"id":"wraith","names":["رايث","Wraith"]},
+      {"id":"dawn","names":["داون","Dawn"]},
+      {"id":"cullinan","names":["كولينان","Cullinan"]},
+      {"id":"spectre","names":["سبكتر","Spectre"]}
+    ]
+  },
+  "astonmartin": {
+    "names": ["أستون مارتن","Aston Martin","aston martin","استون مارتن"],
+    "models": [
+      {"id":"db11","names":["DB11"]},
+      {"id":"db12","names":["DB12"]},
+      {"id":"vantage","names":["Vantage"]},
+      {"id":"dbs","names":["DBS"]},
+      {"id":"dbx","names":["DBX"]},
+      {"id":"rapide","names":["Rapide"]}
+    ]
+  },
+  "mg": {
+    "names": ["إم جي","MG","mg","ام جي","ماجستيك"],
+    "models": [
+      {"id":"mg3","names":["MG3","3"]},
+      {"id":"mg5","names":["MG5","5"]},
+      {"id":"mg6","names":["MG6","6"]},
+      {"id":"mg-zs","names":["MG ZS","ZS"]},
+      {"id":"mg-hs","names":["MG HS","HS"]},
+      {"id":"mg-rx5","names":["MG RX5","RX5"]},
+      {"id":"mg-rx8","names":["MG RX8","RX8"]},
+      {"id":"mg4","names":["MG4","4"]},
+      {"id":"gt","names":["GT","MG GT"]}
+    ]
+  },
+  "peugeot": {
+    "names": ["بيجو","Peugeot","peugeot","بيجوه"],
+    "models": [
+      {"id":"208","names":["208"]},
+      {"id":"301","names":["301"]},
+      {"id":"308","names":["308"]},
+      {"id":"408","names":["408"]},
+      {"id":"508","names":["508"]},
+      {"id":"2008","names":["2008"]},
+      {"id":"3008","names":["3008"]},
+      {"id":"5008","names":["5008"]},
+      {"id":"rcz","names":["RCZ"]},
+      {"id":"206","names":["206"]},
+      {"id":"207","names":["207"]},
+      {"id":"307","names":["307"]},
+      {"id":"405","names":["405"]},
+      {"id":"406","names":["406"]},
+      {"id":"407","names":["407"]},
+      {"id":"607","names":["607"]},
+      {"id":"partner","names":["بارتنر","Partner"]},
+      {"id":"107","names":["107"]},
+      {"id":"106","names":["106"]},
+      {"id":"boxer","names":["بوكسر","Boxer"]},
+      {"id":"306","names":["306"]},
+      {"id":"205","names":["205"]},
+      {"id":"504","names":["504"]},
+      {"id":"505","names":["505"]}
+    ]
+  },
+  "renault": {
+    "names": ["رينو","Renault","renault","رينوه"],
+    "models": [
+      {"id":"logan","names":["لوجان","Logan"]},
+      {"id":"sandero","names":["سانديرو","Sandero"]},
+      {"id":"megane","names":["ميجان","Megane","ميغان"]},
+      {"id":"fluence","names":["فلوانس","Fluence"]},
+      {"id":"duster","names":["داستر","Duster"]},
+      {"id":"clio","names":["كليو","Clio"]},
+      {"id":"captur","names":["كابتور","Captur"]},
+      {"id":"symbol","names":["سيمبول","Symbol"]},
+      {"id":"talisman","names":["تاليسمان","Talisman"]},
+      {"id":"koleos","names":["كوليوس","Koleos"]},
+      {"id":"kadjar","names":["كادجار","Kadjar"]},
+      {"id":"laguna","names":["لاجونا","Laguna","لاغونا"]},
+      {"id":"kangoo","names":["كانجو","Kangoo","كانغو"]},
+      {"id":"scenic","names":["سينيك","Scenic"]},
+      {"id":"safrane","names":["سافران","Safrane"]},
+      {"id":"master","names":["ماستر","Master"]},
+      {"id":"twingo","names":["توينجو","Twingo"]}
+    ]
+  },
+  "citroen": {
+    "names": ["ستروين","Citroën","citroen","citroën","سيتروين","ستروان","سيتروان"],
+    "models": [
+      {"id":"c3","names":["C3"]},
+      {"id":"c4","names":["C4"]},
+      {"id":"c5","names":["C5"]},
+      {"id":"c-elysee","names":["C-Elysée","C Elysee","سي اليزيه"]},
+      {"id":"ds3","names":["DS3"]},
+      {"id":"berlingo","names":["برلينجو","Berlingo"]},
+      {"id":"c5-aircross","names":["C5 Aircross"]},
+      {"id":"c2","names":["C2"]},
+      {"id":"xsara","names":["كسارا","Xsara"]},
+      {"id":"jumpy","names":["جامبي","Jumpy"]},
+      {"id":"c1","names":["C1"]},
+      {"id":"c8","names":["C8"]},
+      {"id":"saxo","names":["ساكسو","Saxo"]}
+    ]
+  },
+  "ds": {
+    "names": ["دي إس","DS","ds","دي اس"],
+    "models": [
+      {"id":"ds3","names":["DS3"]},
+      {"id":"ds4","names":["DS4"]},
+      {"id":"ds7","names":["DS7"]},
+      {"id":"ds9","names":["DS9"]}
+    ]
+  },
+  "fiat": {
+    "names": ["فيات","Fiat","fiat","فييت"],
+    "models": [
+      {"id":"500","names":["500"]},
+      {"id":"panda","names":["باندا","Panda"]},
+      {"id":"tipo","names":["تيبو","Tipo"]},
+      {"id":"punto","names":["بونتو","Punto"]},
+      {"id":"doblo","names":["دوبلو","Doblo"]},
+      {"id":"500x","names":["500X"]},
+      {"id":"500l","names":["500L"]},
+      {"id":"linea","names":["لينيا","Linea"]},
+      {"id":"siena","names":["سيينا","Siena"]},
+      {"id":"uno","names":["اونو","Uno"]},
+      {"id":"bravo","names":["برافو","Bravo"]},
+      {"id":"ducato","names":["دوكاتو","Ducato"]},
+      {"id":"fiorino","names":["فيورينو","Fiorino"]},
+      {"id":"palio","names":["باليو","Palio"]}
+    ]
+  },
+  "alfaromeo": {
+    "names": ["ألفا روميو","Alfa Romeo","alfa romeo","الفا روميو"],
+    "models": [
+      {"id":"giulia","names":["جوليا","Giulia"]},
+      {"id":"giulietta","names":["جوليتا","Giulietta"]},
+      {"id":"stelvio","names":["ستيلفيو","Stelvio"]},
+      {"id":"tonale","names":["توناليه","Tonale"]},
+      {"id":"4c","names":["4C"]},
+      {"id":"mito","names":["MiTo"]},
+      {"id":"147","names":["147"]},
+      {"id":"156","names":["156"]},
+      {"id":"159","names":["159"]}
+    ]
+  },
+  "ferrari": {
+    "names": ["فيراري","Ferrari","ferrari","فراري"],
+    "models": [
+      {"id":"488","names":["488"]},
+      {"id":"f8","names":["F8"]},
+      {"id":"sf90","names":["SF90"]},
+      {"id":"roma","names":["Roma"]},
+      {"id":"portofino","names":["Portofino"]},
+      {"id":"812","names":["812"]},
+      {"id":"purosangue","names":["Purosangue"]}
+    ]
+  },
+  "lamborghini": {
+    "names": ["لامبورغيني","Lamborghini","lamborghini","لمبرجيني"],
+    "models": [
+      {"id":"huracan","names":["هوراكان","Huracan"]},
+      {"id":"aventador","names":["أفينتادور","Aventador"]},
+      {"id":"urus","names":["أوروس","Urus"]},
+      {"id":"revuelto","names":["ريفويلتو","Revuelto"]},
+      {"id":"gallardo","names":["غالاردو","Gallardo"]}
+    ]
+  },
+  "maserati": {
+    "names": ["مازيراتي","Maserati","maserati","مسراتي"],
+    "models": [
+      {"id":"ghibli","names":["غيبلي","Ghibli"]},
+      {"id":"quattroporte","names":["كواتروبورتي","Quattroporte"]},
+      {"id":"levante","names":["ليفانتي","Levante"]},
+      {"id":"grecale","names":["جريكالي","Grecale"]},
+      {"id":"mc20","names":["MC20"]},
+      {"id":"granturismo","names":["جران توريزمو","GranTurismo","Gran Turismo"]}
+    ]
+  },
+  "volvo": {
+    "names": ["فولفو","Volvo","volvo","فولفوه"],
+    "models": [
+      {"id":"s60","names":["S60"]},
+      {"id":"s90","names":["S90"]},
+      {"id":"v60","names":["V60"]},
+      {"id":"v90","names":["V90"]},
+      {"id":"xc40","names":["XC40"]},
+      {"id":"xc60","names":["XC60"]},
+      {"id":"xc90","names":["XC90"]},
+      {"id":"c40","names":["C40"]},
+      {"id":"s40","names":["S40"]},
+      {"id":"s80","names":["S80"]},
+      {"id":"v40","names":["V40"]},
+      {"id":"v70","names":["V70"]},
+      {"id":"xc70","names":["XC70"]},
+      {"id":"c30","names":["C30"]}
+    ]
+  },
+  "saab": {
+    "names": ["ساب","Saab","saab"],
+    "models": [
+      {"id":"9-3","names":["9-3"]},
+      {"id":"9-5","names":["9-5"]},
+      {"id":"9-4x","names":["9-4X"]},
+      {"id":"9-7x","names":["9-7X"]}
+    ]
+  },
+  "polestar": {
+    "names": ["بولستار","Polestar","polestar"],
+    "models": [
+      {"id":"polestar-1","names":["Polestar 1"]},
+      {"id":"polestar-2","names":["Polestar 2"]},
+      {"id":"polestar-3","names":["Polestar 3"]},
+      {"id":"polestar-4","names":["Polestar 4"]}
+    ]
+  },
+  "seat": {
+    "names": ["سيات","SEAT","seat","سييت"],
+    "models": [
+      {"id":"ibiza","names":["إيبيزا","Ibiza"]},
+      {"id":"leon","names":["ليون","Leon"]},
+      {"id":"ateca","names":["أتيكا","Ateca"]},
+      {"id":"arona","names":["أرونا","Arona"]},
+      {"id":"alhambra","names":["الهامبرا","Alhambra"]},
+      {"id":"toledo","names":["توليدو","Toledo"]},
+      {"id":"cordoba","names":["كوردوبا","Cordoba"]}
+    ]
+  },
+  "cupra": {
+    "names": ["كوبرا","Cupra","cupra"],
+    "models": [
+      {"id":"leon","names":["Leon"]},
+      {"id":"formentor","names":["Formentor"]},
+      {"id":"ateca","names":["Ateca"]},
+      {"id":"born","names":["Born"]},
+      {"id":"tavascan","names":["Tavascan"]}
+    ]
+  },
+  "skoda": {
+    "names": ["سكودا","Škoda","skoda","škoda","شكودا"],
+    "models": [
+      {"id":"octavia","names":["أوكتافيا","Octavia"]},
+      {"id":"superb","names":["سوبيرب","Superb"]},
+      {"id":"fabia","names":["فابيا","Fabia"]},
+      {"id":"rapid","names":["رابيد","Rapid"]},
+      {"id":"kodiaq","names":["كودياك","Kodiaq"]},
+      {"id":"karoq","names":["كاروك","Karoq"]},
+      {"id":"scala","names":["سكالا","Scala"]},
+      {"id":"roomster","names":["Roomster"]},
+      {"id":"yeti","names":["Yeti"]}
+    ]
+  },
+  "chery": {
+    "names": ["شيري","Chery","chery","شري"],
+    "models": [
+      {"id":"tiggo-2","names":["تيجو 2","Tiggo 2"]},
+      {"id":"tiggo-4","names":["تيجو 4","Tiggo 4"]},
+      {"id":"tiggo-7","names":["تيجو 7","Tiggo 7"]},
+      {"id":"tiggo-8","names":["تيجو 8","Tiggo 8"]},
+      {"id":"arrizo-5","names":["أريزو 5","Arrizo 5"]},
+      {"id":"arrizo-6","names":["أريزو 6","Arrizo 6"]},
+      {"id":"qq","names":["QQ"]},
+      {"id":"tiggo","names":["تيجو","Tiggo"]},
+      {"id":"tiggo-3","names":["تيجو 3","Tiggo 3"]},
+      {"id":"a5","names":["A5"]},
+      {"id":"envy","names":["انفي","Envy"]},
+      {"id":"arrizo-3","names":["اريزو 3","Arrizo 3"]}
+    ]
+  },
+  "geely": {
+    "names": ["جيلي","Geely","geely","جيلى"],
+    "models": [
+      {"id":"coolray","names":["كولراي","Coolray"]},
+      {"id":"azkarra","names":["أزكارا","Azkarra"]},
+      {"id":"emgrand","names":["إمجراند","Emgrand","Emgrand EC7","EC7"]},
+      {"id":"tugella","names":["توجيلا","Tugella"]},
+      {"id":"monjaro","names":["مونجارو","Monjaro"]},
+      {"id":"gx3","names":["GX3"]},
+      {"id":"binray","names":["بينراي","Binray"]},
+      {"id":"ck","names":["CK"]},
+      {"id":"mk","names":["MK"]},
+      {"id":"emgrand-x7","names":["Emgrand X7","X7"]}
+    ]
+  },
+  "byd": {
+    "names": ["بي واي دي","BYD","byd","بيواي دي"],
+    "models": [
+      {"id":"atto-3","names":["Atto 3"]},
+      {"id":"dolphin","names":["Dolphin"]},
+      {"id":"seal","names":["Seal"]},
+      {"id":"han","names":["Han"]},
+      {"id":"tang","names":["Tang"]},
+      {"id":"song","names":["Song"]},
+      {"id":"qin","names":["Qin"]},
+      {"id":"f3","names":["F3"]},
+      {"id":"f0","names":["F0"]},
+      {"id":"song-plus","names":["Song Plus"]}
+    ]
+  },
+  "greatwall": {
+    "names": ["جريت وول","Great Wall","great wall","gwm","جريت وال"],
+    "models": [
+      {"id":"voleex","names":["ووري","Voleex"]},
+      {"id":"poer","names":["باور","Poer"]},
+      {"id":"hover","names":["هوفر","Hover","Haval H3"]},
+      {"id":"c30","names":["C30"]},
+      {"id":"deer","names":["ديير","Deer"]},
+      {"id":"cannon","names":["كانون","Cannon"]},
+      {"id":"wingle","names":["وينجل","Wingle"]},
+      {"id":"florid","names":["فلوريد","Florid"]}
+    ]
+  },
+  "haval": {
+    "names": ["هافال","Haval","haval","هفال"],
+    "models": [
+      {"id":"h2","names":["H2"]},
+      {"id":"h6","names":["H6"]},
+      {"id":"h9","names":["H9"]},
+      {"id":"jolion","names":["Jolion"]},
+      {"id":"dargo","names":["Dargo"]},
+      {"id":"f7","names":["F7"]}
+    ]
+  },
+  "changan": {
+    "names": ["شانجان","Changan","changan","شنجان","تشانجان"],
+    "models": [
+      {"id":"eado","names":["إيدو","Eado"]},
+      {"id":"cs35","names":["CS35"]},
+      {"id":"cs55","names":["CS55"]},
+      {"id":"cs75","names":["CS75"]},
+      {"id":"cs85","names":["CS85"]},
+      {"id":"cs95","names":["CS95"]},
+      {"id":"alsvin","names":["أليسفن","Alsvin"]},
+      {"id":"uni-t","names":["يوني-تي","UNI-T"]},
+      {"id":"uni-k","names":["UNI-K"]}
+    ]
+  },
+  "jac": {
+    "names": ["جاك","JAC","jac"],
+    "models": [
+      {"id":"s2","names":["S2"]},
+      {"id":"s3","names":["S3"]},
+      {"id":"s4","names":["S4"]},
+      {"id":"s5","names":["S5"]},
+      {"id":"s7","names":["S7"]},
+      {"id":"j7","names":["J7"]},
+      {"id":"t6","names":["T6"]},
+      {"id":"t8","names":["T8"]}
+    ]
+  },
+  "faw": {
+    "names": ["فاو","FAW","faw"],
+    "models": [
+      {"id":"bestune","names":["بيستورن","Bestune","Besturn"]},
+      {"id":"oley","names":["أوليه","Oley"]},
+      {"id":"b30","names":["B30"]},
+      {"id":"b50","names":["B50"]},
+      {"id":"v2","names":["V2"]},
+      {"id":"t77","names":["T77"]}
+    ]
+  },
+  "dongfeng": {
+    "names": ["دونغفنغ","Dongfeng","dongfeng","دونج فينج"],
+    "models": [
+      {"id":"ax7","names":["AX7"]},
+      {"id":"ax4","names":["AX4"]},
+      {"id":"s30","names":["S30"]},
+      {"id":"h30","names":["H30"]},
+      {"id":"shine","names":["شاين","Shine"]},
+      {"id":"rich","names":["ريتش","Rich"]}
+    ]
+  },
+  "baic": {
+    "names": ["بايك","BAIC","baic","بايجي"],
+    "models": [
+      {"id":"x25","names":["X25"]},
+      {"id":"x35","names":["X35"]},
+      {"id":"x55","names":["X55"]},
+      {"id":"x7","names":["X7"]},
+      {"id":"bj40","names":["BJ40"]},
+      {"id":"d20","names":["D20"]},
+      {"id":"senova","names":["سينوفا","Senova"]}
+    ]
+  },
+  "gac": {
+    "names": ["GAC","gac","trumpchi","جاك موتور"],
+    "models": [
+      {"id":"gs3","names":["GS3"]},
+      {"id":"gs4","names":["GS4"]},
+      {"id":"gs8","names":["GS8"]},
+      {"id":"ga4","names":["GA4"]},
+      {"id":"ga8","names":["GA8"]},
+      {"id":"emkoo","names":["Emkoo"]},
+      {"id":"empow","names":["Empow"]}
+    ]
+  },
+  "hongqi": {
+    "names": ["هونشي","Hongqi","hongqi","هونجي"],
+    "models": [
+      {"id":"h5","names":["H5"]},
+      {"id":"h9","names":["H9"]},
+      {"id":"hs5","names":["HS5"]},
+      {"id":"hs7","names":["HS7"]},
+      {"id":"e-hs9","names":["E-HS9"]}
+    ]
+  },
+  "proton": {
+    "names": ["بروتون","Proton","proton"],
+    "models": [
+      {"id":"saga","names":["ساجا","Saga"]},
+      {"id":"persona","names":["بيرسونا","Persona"]},
+      {"id":"exora","names":["إكسورا","Exora"]},
+      {"id":"x50","names":["X50"]},
+      {"id":"x70","names":["X70"]},
+      {"id":"waja","names":["واجا","Waja"]},
+      {"id":"gen-2","names":["Gen-2"]}
+    ]
+  },
+  "tata": {
+    "names": ["تاتا","Tata","tata"],
+    "models": [
+      {"id":"nexon","names":["نيكسون","Nexon"]},
+      {"id":"harrier","names":["هارير","Harrier"]},
+      {"id":"safari","names":["سافاري","Safari"]},
+      {"id":"tiago","names":["تياجو","Tiago"]},
+      {"id":"punch","names":["بانش","Punch"]},
+      {"id":"indigo","names":["إنديجو","Indigo"]}
+    ]
+  },
+  "mahindra": {
+    "names": ["ماهيندرا","Mahindra","mahindra","مهيندرا"],
+    "models": [
+      {"id":"scorpio","names":["سكوربيو","Scorpio"]},
+      {"id":"xuv500","names":["XUV500"]},
+      {"id":"xuv700","names":["XUV700"]},
+      {"id":"thar","names":["ثار","Thar"]},
+      {"id":"bolero","names":["بوليرو","Bolero"]},
+      {"id":"marazzo","names":["مارازو","Marazzo"]}
+    ]
+  }
+}

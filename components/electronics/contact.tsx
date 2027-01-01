@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Flag, Loader2, MessageCircle, MessagesSquare, Phone } from "lucide-react";
+import { Flag, Loader2, MessageCircle, MessagesSquare, Phone, UserCheck, UserPlus } from "lucide-react";
 import { WalletSheetFrame as Sheet } from "@/components/wallet/wallet-sheet-frame";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useMember } from "@/hooks/electronics/use-electronics";
+import { useFollowTraderState } from "@/hooks/useListingEngagement";
 import {
   errorMessage, openListingChat, readAccount, record, revealPhone, sendReport, type PublicAccount, type SellerPhone,
 } from "@/lib/electronics/client";
@@ -50,7 +51,7 @@ function useChat(seller: Seller, listing?: Item) {
 const bar =
   "fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 flex gap-2 rounded-3xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900 md:bottom-4 lg:static lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:dark:bg-transparent [&>*]:min-h-12 [&>*]:flex-1 [&>*]:px-2 [&>*]:py-2";
 /** On phones it stays above the bottom menu; the space it takes is kept at the end of the page. */
-const Bar = ({ children }: { children: React.ReactNode }) => (
+export const Bar = ({ children }: { children: React.ReactNode }) => (
   <>
     <div className="h-16 lg:hidden" aria-hidden="true" />
     <div className={bar}>{children}</div>
@@ -61,7 +62,7 @@ const ChatButton = ({ label, chat }: { label: string; chat: ReturnType<typeof us
     {chat.opening ? <Loader2 size={18} className="animate-spin" /> : <MessagesSquare size={18} />} {label}
   </button>
 );
-const WhatsApp = ({ digits, onClick }: { digits: string; onClick: () => void }) => (
+export const WhatsApp = ({ digits, onClick }: { digits: string; onClick: () => void }) => (
   <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" onClick={onClick} className="btn-secondary">
     <MessageCircle size={18} className="text-emerald-600" /> واتساب
   </a>
@@ -127,9 +128,27 @@ export function StoreContact({ store: s, seller }: { store: Store; seller: Selle
   );
 }
 
+export function FollowButton({ uid, following = "تتابع هذا المتجر" }: { uid: string; following?: string }) {
+  const { isFollowing, loading, toggleFollow } = useFollowTraderState(uid);
+  const member = useMember();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    setBusy(true);
+    await toggleFollow().catch(() => toast.error("تعذّر تنفيذ المتابعة. حاول مرة أخرى."));
+    setBusy(false);
+  };
+  const Icon = isFollowing ? UserCheck : UserPlus;
+  return (
+    <button type="button" disabled={loading || busy} onClick={() => member(() => void toggle())} aria-pressed={isFollowing} className={isFollowing ? "btn-secondary" : "btn-primary"}>
+      <Icon size={17} /> {isFollowing ? following : "متابعة"}
+    </button>
+  );
+}
+
 const REASONS = ["محتوى مسيء", "احتيال أو نصب", "إزعاج ورسائل متكررة", "حساب وهمي", "سبب آخر"];
 
-export function ReportLink({ label, targetUserId, listingId }: { label: string; targetUserId: string; listingId?: string }) {
+export function ReportLink({ label, targetUserId, listingId, about }: { label: string; targetUserId: string; listingId?: string; about?: { targetType: string } & Record<string, string> }) {
   const { user } = useAuth();
   const toast = useToast();
   const member = useMember();
@@ -142,7 +161,7 @@ export function ReportLink({ label, targetUserId, listingId }: { label: string; 
     if (!user) return;
     setBusy(true);
     try {
-      await sendReport(user.uid, { targetUserId, listingId, reason, description });
+      await sendReport(user.uid, { targetUserId, listingId, about, reason, description });
       toast.success("تم إرسال البلاغ، شكرًا لك. ستراجعه الإدارة.");
       setOpen(false);
       setReason("");

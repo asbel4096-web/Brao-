@@ -10,6 +10,8 @@ const NOINDEX_SECTIONS = [
 ];
 /** The same inside /electronics, whose other pages are public (lib/electronics/access.ts). */
 const NOINDEX_ELECTRONICS = ["add", "edit", "mine", "favorites", "my-store", "stats", "deals"];
+/** The same inside /parts (lib/parts-stores/access.ts). */
+const NOINDEX_PARTS = ["my-store", "favorites"];
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex" }];
 
 /** @type {import('next').NextConfig} */
@@ -98,6 +100,7 @@ const nextConfig = {
       },
       { source: `/:section(${NOINDEX_SECTIONS.join("|")})/:path*`, headers: NOINDEX },
       { source: `/electronics/:section(${NOINDEX_ELECTRONICS.join("|")})/:path*`, headers: NOINDEX },
+      { source: `/parts/:section(${NOINDEX_PARTS.join("|")})/:path*`, headers: NOINDEX },
       { source: "/service-providers/edit", headers: NOINDEX },
       // روابط الآيفون (Universal Links): الملف بلا امتداد، وApple تطلبه JSON.
       {

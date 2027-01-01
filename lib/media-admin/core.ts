@@ -17,6 +17,7 @@ export const SECTIONS = {
   property: "العقارات",
   electronics: "الإلكترونيات",
   merchants: "متاجر التجار",
+  parts: "متاجر قطع الغيار",
   profiles: "الحسابات والمعارض",
   services: "الخدمات وطلبات القطع",
   stories: "القصص",
@@ -49,6 +50,7 @@ export function placeOf(path: string): Place {
     // لها تنظيف تلقائي كل 6 ساعات (electronicsUnusedFiles).
     case "electronics-images": return place("electronics", false, false);
     case "merchant-images": return place("merchants", true, false);
+    case "parts-images": return place("parts", true, false);
     case "stories": return place("stories", true, true);
     case "reviews": return place("reviews", true, true);
     case "homepage": return place("site", true, true);
@@ -229,6 +231,7 @@ export const USES = {
   story: "قصة",
   reel: "ريل",
   store: "متجر أو حساب",
+  part: "قطعة غيار",
   post: "منشور",
   site: "واجهة الموقع",
   other: "سجل آخر",
@@ -244,8 +247,9 @@ export function useOf(doc: string): Use {
   if (/(stories|highlights)$/i.test(top)) return "story";
   if (/^reels$/.test(top)) return "reel";
   if (/^(posts|community|friday)/i.test(top)) return "post";
-  if (/^(users|publicProfiles|merchants|merchantChanges|trustedStores|serviceProviders|electronicsStores|real_estate_business|real_estate_agents)$/.test(top)) return "store";
+  if (/^(users|publicProfiles|merchants|merchantChanges|trustedStores|serviceProviders|electronicsStores|partsStores|partsStoreReviews|real_estate_business|real_estate_agents)$/.test(top)) return "store";
   if (/^real_estate_(listings|projects)$/.test(top)) return "property";
+  if (/^partsItems$/.test(top)) return "part";
   if (/^electronics(Auctions)?$/.test(top)) return "electronics";
   if (/^(banners|homepageConfig|brandLogos|electronicsBrands|electronicsCategories|cmsPages|broadcasts|config|settings|taxonomy)$/.test(top)) return "site";
   return "other";
@@ -265,7 +269,9 @@ export function showRef(doc: string): ShownRef {
   if (use === "other" || !id) return { use, label: USES[use] };
   const href = use === "listing" ? `/listings/${id}`
     : top === "real_estate_listings" ? `/real-estate/${id}`
-    : top === "electronics" ? `/electronics/${id}` : undefined;
+    : top === "electronics" ? `/electronics/${id}`
+    : top === "partsItems" ? `/parts/item/${id}`
+    : top === "partsStores" ? `/parts/store/${id}` : undefined;
   return { use, label: USES[use], id, ...(href ? { href } : {}) };
 }
 

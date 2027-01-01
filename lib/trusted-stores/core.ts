@@ -20,6 +20,10 @@ export const ACTIVITIES = {
     label: "متجر إلكترونيات", plural: "متاجر الإلكترونيات", sectionFlag: "electronics", page: "/electronics/store/",
     words: { one: "منتج واحد", two: "منتجان", few: "منتجات", many: "منتجاً", hundred: "منتج" },
   },
+  parts: {
+    label: "محل قطع غيار", plural: "محلات قطع الغيار", sectionFlag: "parts_stores", page: "/parts/store/",
+    words: { one: "قطعة واحدة", two: "قطعتان", few: "قطع", many: "قطعة", hundred: "قطعة" },
+  },
 } as const;
 export type Activity = keyof typeof ACTIVITIES;
 export const ACTIVITY_IDS = Object.keys(ACTIVITIES) as Activity[];
@@ -77,11 +81,11 @@ export const openActivities = (flag: (key: string) => boolean | undefined): Acti
 
 export interface Filter { activity: Activity | null; city: string | null; text: string }
 
-/** What is asked of trustedStores, ordered by `rank`. */
+/** What is asked of trustedStores, ordered by `rank`. The open activities are always named: a card of a closed or an unknown one would take a place. */
 export function askOf(open: readonly Activity[], f?: Filter): { equals: Record<string, unknown>; among: Activity[] | null } {
   return {
     equals: { shown: true, ...(f?.activity && { activity: f.activity }), ...(f?.city && { city: f.city }) },
-    among: f?.activity || open.length === ACTIVITY_IDS.length ? null : [...open],
+    among: f?.activity ? null : [...open],
   };
 }
 
@@ -110,10 +114,11 @@ export interface ShowroomFacts { application: { type: unknown; status: unknown }
 export function reviewLink(activity: Activity, facts?: ShowroomFacts): string | null {
   if (activity === "real_estate") return "/admin/real-estate/business";
   if (activity === "electronics") return "/admin/electronics";
+  if (activity === "parts") return "/admin/parts-stores";
   const asked = facts?.application && facts.application.type !== "account" ? facts.application : null;
   if (facts?.oldRequest && asked?.status !== "pending" && asked?.status !== "under_review") return null;
   return asked ? "/admin/seller-verification" : "/admin/users";
 }
 
-const DESKS: Record<Activity, string> = { cars: "/my-listings", real_estate: "/real-estate/mine", electronics: "/electronics/my-store" };
+const DESKS: Record<Activity, string> = { cars: "/my-listings", real_estate: "/real-estate/mine", electronics: "/electronics/my-store", parts: "/parts/my-store" };
 export const dashboardPath = (a: Activity) => DESKS[a];

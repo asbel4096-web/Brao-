@@ -16,9 +16,11 @@ import {
   XCircle,
   EyeOff,
   Smartphone,
+  Wrench,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { isElectronicsReport } from "@/lib/electronics/staff";
+import { isPartsReport } from "@/lib/parts-stores/core";
 import {
   useReportsList,
   type StatusFilter,
@@ -56,6 +58,7 @@ const TYPE_FILTERS: { key: TypeFilter; label: string }[] = [
   { key: "user", label: "مستخدمون" },
   { key: "real_estate", label: "عقارات" },
   { key: "electronics", label: "إلكترونيات" },
+  { key: "parts", label: "قطع غيار" },
 ];
 
 function formatDate(ts: any): string {
@@ -74,9 +77,10 @@ export default function ReportsListPage() {
   const { can } = useAdminRole();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  // From the electronics pages of the staff.
+  // From the staff pages of these sections.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("type") === "electronics") setTypeFilter("electronics");
+    const type = new URLSearchParams(window.location.search).get("type");
+    if (type === "electronics" || type === "parts") setTypeFilter(type);
   }, []);
 
   const {
@@ -255,6 +259,8 @@ function ReportRow({ report }: { report: ReportDoc }) {
       ? Building2
       : isElectronicsReport(report.targetType)
       ? Smartphone
+      : isPartsReport(report.targetType)
+      ? Wrench
       : UserIcon;
 
   return (

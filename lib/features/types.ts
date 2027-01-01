@@ -69,6 +69,7 @@ export const FEATURE_FLAGS = {
   UNIFIED_MERCHANT: "unified_merchant",
   MERCHANT_DASHBOARD: "merchant_dashboard",
   TRUSTED_STORES: "trusted_stores",
+  PARTS_STORES: "parts_stores",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -239,6 +240,11 @@ export const FLAG_METADATA: Record<
   trusted_stores: {
     label: "المتاجر الموثوقة",
     description: "قسم المعارض والمكاتب والمتاجر الموثّقة في الرئيسية، ويحلّ محلّ صف المعارض (يراه المشرفون قبل فتحه)",
+    defaultEnabled: false,
+  },
+  parts_stores: {
+    label: "محلات قطع الغيار",
+    description: "محلات بمخزونها الخاص في التطبيق والموقع (تراها الإدارة ومحلات التجربة قبل فتحها)",
     defaultEnabled: false,
   },
 };

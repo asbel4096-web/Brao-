@@ -75,6 +75,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   unified_merchant: Store,
   merchant_dashboard: LayoutDashboard,
   trusted_stores: BadgeCheck,
+  parts_stores: Wrench,
 };
 
 export default function FeatureFlagsPage() {

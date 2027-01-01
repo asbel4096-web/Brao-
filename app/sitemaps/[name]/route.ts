@@ -1,5 +1,6 @@
 import { electronicsPages } from "@/lib/electronics/server";
 import { GUIDES } from "@/lib/guides";
+import { partsPages } from "@/lib/parts-stores/server";
 import { indexableLandingPaths, parseSitemapName, urlsetXml, type GroupKey, type SitemapUrl } from "@/lib/seo-market";
 import { dealerState, groupListings, providerCount, sitemapListings, verifiedDealers } from "@/lib/seo-server";
 import { xmlResponse } from "@/lib/sitemap-response";
@@ -28,6 +29,8 @@ async function urls(group: string, page: number): Promise<SitemapUrl[]> {
     }
     case "electronics":
       return electronicsPages(Date.now());
+    case "parts-stores":
+      return partsPages();
     default:
       return sitemapListings(group as GroupKey, page);
   }

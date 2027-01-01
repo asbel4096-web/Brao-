@@ -35,6 +35,8 @@ const EXTRA_TARGET_LABELS: Record<string, string> = {
   real_estate: "عقار",
   electronics: "منتج إلكتروني",
   electronics_store: "متجر إلكترونيات",
+  parts_item: "قطعة غيار",
+  parts_store: "محل قطع غيار",
 };
 
 /** تسمية نوع البلاغ لأي قيمة (المعروفة وغير المعروفة). */

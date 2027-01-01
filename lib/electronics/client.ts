@@ -33,10 +33,10 @@ export const stores = () => collection(db, "electronicsStores");
 export const itemOf = (d: { id: string; data(): unknown }) => parseItem(d.id, d.data());
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 /** The rules refuse what is hidden or does not exist; to the reader both mean "not there". */
-const refused = (e: unknown) => (e as { code?: string })?.code === "permission-denied";
+export const refused = (e: unknown) => (e as { code?: string })?.code === "permission-denied";
 
 /** Offline, Firestore answers with what this browser has. Nothing is a failed read, not an empty section. */
-async function docsOf(q: FirestoreQuery): Promise<QueryDocumentSnapshot[]> {
+export async function docsOf(q: FirestoreQuery): Promise<QueryDocumentSnapshot[]> {
   const s = await getDocs(q);
   if (s.empty && s.metadata.fromCache) throw new Error("offline");
   return s.docs;
@@ -160,7 +160,7 @@ export async function fetchPlace(place: Place): Promise<Item[]> {
 
 /* ------------------------------ one document ------------------------------ */
 /** Null when it is hidden from this visitor or does not exist. Offline, "not in this browser" is not "does not exist". */
-export function watch<T>(ref: DocumentReference, parse: (id: string, d: DocumentData) => T, cb: (v: T | null) => void, onErr: () => void): Unsubscribe {
+export function watch<T>(ref: DocumentReference, parse: (id: string, d: DocumentData) => T | null, cb: (v: T | null) => void, onErr: () => void): Unsubscribe {
   return onSnapshot(ref, { includeMetadataChanges: true },
     (d) => (d.exists() ? cb(parse(d.id, d.data())) : d.metadata.fromCache ? onErr() : cb(null)),
     (e) => (refused(e) ? cb(null) : onErr()));
@@ -306,13 +306,14 @@ export async function openListingChat(me: Person, other: Person, l: Item): Promi
   return id;
 }
 
-/** About a listing, or without one about the store. */
-export function sendReport(uid: string, r: { targetUserId: string; listingId?: string; reason: string; description: string }) {
+/** About a listing, or without one about the store. `about`: what another section reports instead. */
+export function sendReport(uid: string, r: { targetUserId: string; listingId?: string; about?: { targetType: string } & Record<string, string>; reason: string; description: string }) {
   return addDoc(collection(db, "reports"), {
     targetType: r.listingId ? REPORT_TARGETS.listing : REPORT_TARGETS.store,
     listingId: "",
     targetUserId: r.targetUserId,
     ...(r.listingId ? { electronicsId: r.listingId } : {}),
+    ...r.about,
     reason: r.reason,
     description: r.description.trim().slice(0, 2000),
     reporterId: uid,
@@ -329,6 +330,8 @@ export class CallError extends Error {
   }
 }
 const FAILED = "تعذّر تنفيذ الإجراء. تحقّق من اتصالك ثم حاول مجدداً.";
+/** The server answered no: the same request gets the same answer. Anything else may work again. */
+export const isFinal = (e: unknown) => e instanceof CallError && e.message !== FAILED;
 export const errorMessage = (e: unknown) => (e instanceof CallError ? e.message : FAILED);
 
 /** The server writes its own Arabic text for these codes; the others carry technical text. */
@@ -365,11 +368,11 @@ export function record(event: string, about: { listingId: string } | { storeId: 
 /* ------------------------------ uploads ------------------------------ */
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 /** Returns the place in Storage. The name is public, so it says nothing; Storage takes a name once. */
-async function upload(folder: string, file: File): Promise<string> {
+export async function upload(folder: string, file: File): Promise<string> {
   let ready = file;
   let ext = "jpg";
   const isPrivate = folder.startsWith("private-docs/");
-  const kind = isPrivate ? undefined : "electronics";
+  const kind = isPrivate ? undefined : folder.startsWith("parts-images/") ? "parts" : "electronics";
   try {
     ready = await renderPhoto(file, "photo", NO_EDIT, { stamp: false, kind });
   } catch {
