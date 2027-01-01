@@ -30,3 +30,4 @@
 .seo-unit-build/
 .contact-unit-build/
 *.tsbuildinfo
+.trusted-unit-build/

@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "noEmit": false,
+    "incremental": false,
+    "types": ["node"],
+    "outDir": ".trusted-unit-build",
+    "rootDir": "."
+  },
+  "include": ["lib/trusted-stores/core.ts", "lib/home-layout.ts", "lib/guest-access.ts", "tests/trusted-stores/*.test.ts"]
+}

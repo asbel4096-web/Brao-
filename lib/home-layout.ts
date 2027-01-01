@@ -2,6 +2,7 @@
 export const WEB_SECTIONS = [
   { key: "banners", label: "البانر الإعلاني" },
   { key: "search", label: "البحث" },
+  { key: "trustedStores", label: "المتاجر الموثوقة" },
   { key: "cars", label: "أحدث السيارات" },
   { key: "friday", label: "منشورات المجتمع" },
   { key: "sponsored", label: "الإعلان الممول" },
@@ -79,6 +80,7 @@ export function toggleKey<K extends string>(hidden: K[], key: K): K[] {
 /** أقسام رئيسية التطبيق (kHomeSections في التطبيق) بترتيبها الافتراضي. */
 const APP_LABELS: Record<string, string> = {
   stories: "القصص",
+  trusted_stores: "المتاجر الموثوقة",
   banner_strip: "الشريط الإعلاني",
   friday: "بانر منشورات المجتمع",
   sponsored: "إعلانات ممولة",

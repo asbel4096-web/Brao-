@@ -4,10 +4,10 @@ import { WEB_SECTIONS, webLayout, moveKey, toggleKey } from "../../lib/home-layo
 
 const DEFAULT = WEB_SECTIONS.map((s) => s.key);
 
-test("without a saved order the latest cars come right after the search", () => {
+test("without a saved order the trusted stores and the latest cars come right after the search", () => {
   const { order, hidden } = webLayout({});
   assert.deepEqual(order, DEFAULT);
-  assert.deepEqual(order.slice(0, 3), ["banners", "search", "cars"]);
+  assert.deepEqual(order.slice(0, 4), ["banners", "search", "trustedStores", "cars"]);
   assert.equal(hidden.size, 0);
 });
 

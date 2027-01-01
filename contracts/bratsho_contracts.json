@@ -3617,7 +3617,8 @@
       "real_estate": false,
       "electronics": false,
       "unified_merchant": false,
-      "merchant_dashboard": false
+      "merchant_dashboard": false,
+      "trusted_stores": false
     }
   },
 
@@ -3661,6 +3662,71 @@
       { "raw": "85000", "expect": 85000 },
       { "raw": "abc", "expect": 0 },
       { "raw": null, "expect": 0 }
+    ]
+  },
+  "trustedStores": {
+    "note": "2027-01-01. «المتاجر الموثوقة»: one card per activity of an account, trustedStores/{uid}_{activity}, derived by Cloud Functions from the verification that activity already has. Nobody else writes it. cases: what the stored records say -> the status (null: no card); open false: verified, but its own section hides it. stores: a card -> its page and count text. Count words: 1 one, 2 two, n%100 in 3..10 few, 11..99 many, else hundred.",
+    "collection": "trustedStores/{uid}_{activity}",
+    "flag": "trusted_stores",
+    "homeLimit": 12,
+    "positionMax": 999,
+    "statuses": [{"id":"pending","label":"قيد المراجعة"},{"id":"verified","label":"موثّقة"},{"id":"rejected","label":"مرفوضة"},{"id":"suspended","label":"موقوفة"}],
+    "activities": [
+      {"id":"cars","label":"معرض سيارات","sectionFlag":"dealers","appPath":"/trader/{uid}","webPath":"/traders/{uid}","count":{"one":"سيارة واحدة","two":"سيارتان","few":"سيارات","many":"سيارة","hundred":"سيارة"}},
+      {"id":"real_estate","label":"مكتب عقاري","sectionFlag":"real_estate","appPath":"/real-estate/advertiser/{uid}","webPath":"/real-estate/advertiser/{uid}","count":{"one":"عقار واحد","two":"عقاران","few":"عقارات","many":"عقاراً","hundred":"عقار"}},
+      {"id":"electronics","label":"متجر إلكترونيات","sectionFlag":"electronics","appPath":"/electronics/store/{uid}","webPath":"/electronics/store/{uid}","count":{"one":"منتج واحد","two":"منتجان","few":"منتجات","many":"منتجاً","hundred":"منتج"}}
+    ],
+    "cases": [
+      {"name":"a showroom staff verified","activity":"cars","facts":{"user":{"isVerifiedDealer":true,"accountType":"dealer"}},"status":"verified"},
+      {"name":"verified before types existed","activity":"cars","facts":{"user":{"isVerifiedDealer":true,"accountType":"personal"}},"status":"verified"},
+      {"name":"verified as a person, then changed the account type","activity":"cars","facts":{"user":{"isVerifiedDealer":true,"accountType":"dealer","verificationType":"account"}},"status":null},
+      {"name":"a service account","activity":"cars","facts":{"user":{"isVerifiedDealer":true,"accountType":"service"}},"status":null},
+      {"name":"the official account","activity":"cars","facts":{"user":{"isVerifiedDealer":true,"isOfficial":true,"accountType":"dealer"}},"status":null},
+      {"name":"paid verification without a staff decision","activity":"cars","facts":{"user":{"verificationStatus":"active","verifiedUntil":4102444800000,"accountType":"dealer"}},"status":null},
+      {"name":"suspended","activity":"cars","facts":{"user":{"verificationStatus":"suspended","isVerifiedDealer":false}},"status":"suspended"},
+      {"name":"suspended, then bought a subscription","activity":"cars","facts":{"user":{"verificationStatus":"active","isVerifiedDealer":false},"application":{"type":"showroom","status":"suspended"}},"status":"suspended"},
+      {"name":"suspended wins over verified","activity":"cars","facts":{"user":{"isVerifiedDealer":true},"application":{"type":"dealer","status":"suspended"}},"status":"suspended"},
+      {"name":"the verification taken away in the users screen","activity":"cars","facts":{"user":{"isVerifiedDealer":false},"previous":{"status":"verified"}},"status":"suspended"},
+      {"name":"taken away before","activity":"cars","facts":{"user":{"isVerifiedDealer":false},"previous":{"status":"suspended"}},"status":"suspended"},
+      {"name":"taken away, then asked again","activity":"cars","facts":{"user":{},"application":{"type":"dealer","status":"pending"},"previous":{"status":"suspended"}},"status":"pending"},
+      {"name":"under review","activity":"cars","facts":{"user":{},"application":{"type":"showroom","status":"under_review"}},"status":"pending"},
+      {"name":"a person asks","activity":"cars","facts":{"user":{},"application":{"type":"account","status":"pending"}},"status":null},
+      {"name":"an old request","activity":"cars","facts":{"user":{},"legacyRequest":{"status":"pending"}},"status":"pending"},
+      {"name":"rejected","activity":"cars","facts":{"user":{},"application":{"type":"dealer","status":"rejected"}},"status":"rejected"},
+      {"name":"an old request rejected","activity":"cars","facts":{"user":{},"legacyRequest":{"status":"rejected"}},"status":"rejected"},
+      {"name":"never asked","activity":"cars","facts":{"user":{}},"status":null},
+      {"name":"no account","activity":"cars","facts":{},"status":null},
+      {"name":"a verified office","activity":"real_estate","facts":{"business":{"status":"verified"},"agent":{"visible":true,"type":"office"}},"status":"verified"},
+      {"name":"a verified company","activity":"real_estate","facts":{"business":{"status":"verified"},"agent":{"visible":true,"type":"company"}},"status":"verified"},
+      {"name":"verified papers without a card","activity":"real_estate","facts":{"business":{"status":"verified"}},"status":"pending"},
+      {"name":"verified papers with a personal card","activity":"real_estate","facts":{"business":{"status":"verified"},"agent":{"visible":true,"type":"individual"}},"status":"pending"},
+      {"name":"hidden by staff","activity":"real_estate","facts":{"business":{"status":"verified"},"agent":{"visible":false,"staffHidden":true,"type":"office"}},"status":"suspended"},
+      {"name":"hidden by a ban","activity":"real_estate","facts":{"business":{"status":"verified"},"agent":{"visible":false,"type":"office"}},"status":"verified","open":false},
+      {"name":"a person","activity":"real_estate","facts":{"agent":{"visible":true,"type":"individual"}},"status":null},
+      {"name":"papers pending","activity":"real_estate","facts":{"business":{"status":"pending"}},"status":"pending"},
+      {"name":"papers rejected","activity":"real_estate","facts":{"business":{"status":"rejected"}},"status":"rejected"},
+      {"name":"papers suspended","activity":"real_estate","facts":{"business":{"status":"suspended"}},"status":"suspended"},
+      {"name":"a store with the badge","activity":"electronics","facts":{"store":{"status":"approved","visible":true,"verified":true}},"status":"verified"},
+      {"name":"a store hidden by a ban","activity":"electronics","facts":{"store":{"status":"approved","visible":false,"verified":true}},"status":"verified","open":false},
+      {"name":"accepted without a badge","activity":"electronics","facts":{"store":{"status":"approved","visible":true,"verified":false}},"status":null},
+      {"name":"waits for the badge","activity":"electronics","facts":{"store":{"status":"approved","visible":true,"verified":false},"request":{"status":"pending"}},"status":"pending"},
+      {"name":"the badge was refused","activity":"electronics","facts":{"store":{"status":"approved","visible":true,"verified":false},"request":{"status":"rejected"}},"status":"rejected"},
+      {"name":"the badge was taken away","activity":"electronics","facts":{"store":{"status":"approved","visible":true,"verified":false},"request":{"status":"suspended"}},"status":"suspended"},
+      {"name":"a suspended store","activity":"electronics","facts":{"store":{"status":"suspended","verified":true}},"status":"suspended"},
+      {"name":"a new store","activity":"electronics","facts":{"store":{"status":"pending"}},"status":"pending"},
+      {"name":"a rejected store","activity":"electronics","facts":{"store":{"status":"rejected"}},"status":"rejected"},
+      {"name":"the store is gone","activity":"electronics","facts":{"request":{"status":"suspended"}},"status":null}
+    ],
+    "stores": [
+      {"activity":"cars","count":0,"appPath":"/trader/u1","webPath":"/traders/u1","countLabel":null},
+      {"activity":"cars","count":1,"appPath":"/trader/u1","webPath":"/traders/u1","countLabel":"سيارة واحدة"},
+      {"activity":"cars","count":2,"appPath":"/trader/u1","webPath":"/traders/u1","countLabel":"سيارتان"},
+      {"activity":"cars","count":24,"appPath":"/trader/u1","webPath":"/traders/u1","countLabel":"24 سيارة"},
+      {"activity":"cars","count":105,"appPath":"/trader/u1","webPath":"/traders/u1","countLabel":"105 سيارات"},
+      {"activity":"real_estate","count":9,"appPath":"/real-estate/advertiser/u1","webPath":"/real-estate/advertiser/u1","countLabel":"9 عقارات"},
+      {"activity":"real_estate","count":100,"appPath":"/real-estate/advertiser/u1","webPath":"/real-estate/advertiser/u1","countLabel":"100 عقار"},
+      {"activity":"electronics","count":3,"appPath":"/electronics/store/u1","webPath":"/electronics/store/u1","countLabel":"3 منتجات"},
+      {"activity":"electronics","count":11,"appPath":"/electronics/store/u1","webPath":"/electronics/store/u1","countLabel":"11 منتجاً"}
     ]
   }
 }

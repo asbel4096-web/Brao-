@@ -11,7 +11,7 @@ import { isGuestElectronicsPath } from "./electronics/access";
 const EXACT = new Set([
   "/", "/login", "/verify-phone", "/terms", "/privacy", "/delete-account", "/contact", "/download",
   // Read-only marketplace pages (approved content only).
-  "/listings", "/categories", "/traders", "/service-providers",
+  "/listings", "/categories", "/traders", "/service-providers", "/trusted-stores",
 ]);
 
 const PREFIXES = [

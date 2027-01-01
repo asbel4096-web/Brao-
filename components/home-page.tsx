@@ -24,11 +24,17 @@ import { VerifiedDealersRow } from "@/components/verified-dealers-row";
 import { usePublicHomepageConfig } from "@/hooks/use-public-homepage-config";
 import { useFeatureFlag } from "@/hooks/features/use-feature-flag";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTrustedStores } from "@/hooks/use-trusted-stores";
 import { webLayout, type WebLayout, type WebSectionKey } from "@/lib/home-layout";
 
 /** يُحمَّل كوده فقط حين يكون القسم مفتوحاً (أو للأدمن)، فلا يثقل الصفحة على البقية. */
 const ElectronicsHomeSection = dynamic(
   () => import("@/components/electronics/home-section").then((m) => m.ElectronicsHomeSection),
+  { ssr: false }
+);
+
+const TrustedStoresHomeSection = dynamic(
+  () => import("@/components/trusted-stores/home-section").then((m) => m.TrustedStoresHomeSection),
   { ssr: false }
 );
 
@@ -63,10 +69,12 @@ export function HomePage({ links }: { links?: ReactNode }) {
   const electronicsFlag = useFeatureFlag("electronics");
   const electronicsOn = useAuth().isAdmin || electronicsFlag; // الأدمن يراه قبل فتحه
   const bannersOn = useFeatureFlag("banners");
+  const trusted = useTrustedStores();
 
   const sections: Record<WebSectionKey, ReactNode> = {
     banners: bannersOn && <HomepageBannersCarousel banners={banners} loading={configLoading} />,
     search: <SearchHero />,
+    trustedStores: trusted.open && <TrustedStoresHomeSection activities={trusted.activities} />,
     cars: <LatestCarsSection />,
     friday: <FridayMarketBanner />,
     sponsored: <SponsoredSpotlight />,
@@ -79,7 +87,7 @@ export function HomePage({ links }: { links?: ReactNode }) {
     featured: <FeaturedNearYou />,
     viewed: <MostViewedSection />,
     saved: <MostSavedSection />,
-    dealers: <VerifiedDealersRow />,
+    dealers: trusted.open === false && <VerifiedDealersRow />, // المفتوح يشمل المعارض
     tow: towOn && <TowTrucksCTA />,
     more: <DynamicCategorySections />,
     stats: <PlatformStats />,

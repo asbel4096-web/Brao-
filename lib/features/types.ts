@@ -68,6 +68,7 @@ export const FEATURE_FLAGS = {
   ELECTRONICS: "electronics",
   UNIFIED_MERCHANT: "unified_merchant",
   MERCHANT_DASHBOARD: "merchant_dashboard",
+  TRUSTED_STORES: "trusted_stores",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -233,6 +234,11 @@ export const FLAG_METADATA: Record<
   merchant_dashboard: {
     label: "لوحة التاجر",
     description: "لوحة «متجري»: ما ينتظر التاجر وأداء إعلاناته وإدارتها (تحتاج المتجر الموحّد)",
+    defaultEnabled: false,
+  },
+  trusted_stores: {
+    label: "المتاجر الموثوقة",
+    description: "قسم المعارض والمكاتب والمتاجر الموثّقة في الرئيسية، ويحلّ محلّ صف المعارض (يراه المشرفون قبل فتحه)",
     defaultEnabled: false,
   },
 };

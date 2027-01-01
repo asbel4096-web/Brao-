@@ -74,6 +74,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   electronics: MonitorSmartphone,
   unified_merchant: Store,
   merchant_dashboard: LayoutDashboard,
+  trusted_stores: BadgeCheck,
 };
 
 export default function FeatureFlagsPage() {

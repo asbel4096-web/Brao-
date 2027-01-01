@@ -3,6 +3,7 @@ import { GUIDES } from "@/lib/guides";
 import { indexableLandingPaths, parseSitemapName, urlsetXml, type GroupKey, type SitemapUrl } from "@/lib/seo-market";
 import { dealerState, groupListings, providerCount, sitemapListings, verifiedDealers } from "@/lib/seo-server";
 import { xmlResponse } from "@/lib/sitemap-response";
+import { trustedStoresOpen } from "@/lib/trusted-stores/server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ const STATIC = ["/", "/listings", "/categories", "/download", "/contact", "/priv
 async function urls(group: string, page: number): Promise<SitemapUrl[]> {
   switch (group) {
     case "static":
-      return [...STATIC, ...((await providerCount()) > 0 ? ["/service-providers"] : [])].map((path) => ({ path }));
+      return [...STATIC, ...((await providerCount()) > 0 ? ["/service-providers"] : []), ...((await trustedStoresOpen()) ? ["/trusted-stores"] : [])].map((path) => ({ path }));
     case "guides":
       return [{ path: "/guides" }, ...GUIDES.map((g) => ({ path: `/guides/${g.slug}`, lastmod: Date.parse(g.updated) }))];
     case "categories": {
