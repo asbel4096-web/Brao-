@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Heart, PackageX } from "lucide-react";
 import { FavoriteButton } from "@/components/electronics/card";
@@ -16,14 +17,17 @@ import {
 } from "@/lib/parts-stores/core";
 import { formatCar, itemFit } from "@/lib/parts-stores/fit";
 import { cn } from "@/lib/utils";
+import { draftFromPart } from "@/lib/delivery/core";
 import { FitText, ITEMS_GRID, PartCard, ShopTile } from "./card";
 import { CarBar } from "./car-bar";
 import { ShopContact } from "./contact";
 import { ItemStaffPanel } from "./staff-tools";
 import { PartsHead, categoryIcon, stockColor } from "./ui";
 
+const DeliveryButton = dynamic(() => import("@/components/delivery/listing-button").then((m) => m.DeliveryButton), { ssr: false });
+
 function PartBody({ item: i, shop: s, mine }: { item: PartsItem; shop: PartsShop; mine: boolean }) {
-  const { loading: checking } = useAuth();
+  const { user, loading: checking } = useAuth();
   const favorites = usePartFavorites();
   const [car] = useCar();
   const open = i.shown && s.visible;
@@ -66,6 +70,7 @@ function PartBody({ item: i, shop: s, mine }: { item: PartsItem; shop: PartsShop
         <h2 className="text-lg font-black text-slate-950 dark:text-white">المحل</h2>
         <ShopTile shop={s} />
         {mine ? <Link href="/parts/my-store" className="btn-primary w-full">إدارة المحل</Link> : open && <ShopContact shop={s} item={i} />}
+        {open && user && <DeliveryButton draft={draftFromPart(i, s, user.uid)} />}
         {open && <ShareButton title={i.name} text={`${i.name} - ${priceLabel(i)}`} url={itemLink(i.id)} />}
         {!mine && open && <div className="flex justify-center"><ReportLink label="الإبلاغ عن القطعة" targetUserId={i.ownerId} about={{ targetType: REPORT_TARGETS.item, partsItemId: i.id }} /></div>}
       </aside>

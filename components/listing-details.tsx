@@ -23,6 +23,7 @@ import {
 import { db } from "@/lib/firebase";
 import { trackEvent } from "@/lib/track-event";
 import { useAuth } from "@/contexts/AuthContext";
+import { draftFromListing } from "@/lib/delivery/core";
 import { useToast } from "@/contexts/ToastContext";
 import {
   formatPrice,
@@ -44,6 +45,7 @@ import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report/report-button";
 import { OwnerStatsBar } from "@/components/owner-stats-bar";
 
+const DeliveryButton = dynamic(() => import("@/components/delivery/listing-button").then((m) => m.DeliveryButton), { ssr: false });
 const SafetyTipsCard = dynamic(
   () => import("@/components/safety-tips-card").then((m) => m.SafetyTipsCard),
   { ssr: true, loading: () => null }
@@ -352,6 +354,9 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
             )}
           </div>
         </Section>
+
+        {/* توصيل براتشو: نقل السيارة أو القطعة بعد الاتفاق مع البائع. */}
+        {user && <DeliveryButton draft={draftFromListing(listing.id, listing as unknown as Record<string, unknown>, user.uid, Date.now())} className="mt-3" />}
 
         {/* F01: حجز البائع وقائمة الانتظار */}
         <ListingReservationPanel listing={listing} />

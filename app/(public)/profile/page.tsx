@@ -36,6 +36,7 @@ import {
   Users,
   Eye,
   Wrench,
+  Truck,
 } from "lucide-react";
 import { Photo } from "@/components/listing-images/photo";
 import { auth, db, storage } from "@/lib/firebase";
@@ -43,6 +44,7 @@ import { editPhoto } from "@/lib/media/edit-photo";
 import { tooBig, tracked } from "@/lib/media/report";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useDeliveryOpen } from "@/hooks/delivery/use-delivery";
 import { MyActivities } from "@/components/trusted-stores/my-activities";
 import { useConfirm } from "@/components/confirm-dialog";
 import { isVerifiedNow } from "@/lib/wallet/verification";
@@ -67,6 +69,7 @@ interface Stats {
 }
 
 export default function ProfilePage() {
+  const deliveryOpen = useDeliveryOpen();
   const router = useRouter();
   const { user, profile, loading, isAdmin } = useAuth();
   const toast = useToast();
@@ -887,6 +890,7 @@ export default function ProfilePage() {
             icon={FileText}
             label="تقرير المركبة (VIN)"
           />
+          {deliveryOpen === true && <MenuRow href="/delivery" icon={Truck} label="توصيل براتشو" />}
           {/* F07: ابحث عن قطعة لسيارتك (VIN-to-Part) */}
           <MenuRow
             href="/parts-finder"

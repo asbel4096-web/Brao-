@@ -38,6 +38,8 @@ const TrustedStoresHomeSection = dynamic(
   { ssr: false }
 );
 
+const DeliveryCTA = dynamic(() => import("@/components/delivery/home-card").then((m) => m.DeliveryCTA), { ssr: false });
+
 /** أقصى انتظار لترتيب الأدمن قبل عرض الترتيب الافتراضي. */
 const LAYOUT_WAIT_MS = 1500;
 
@@ -89,6 +91,7 @@ export function HomePage({ links }: { links?: ReactNode }) {
     saved: <MostSavedSection />,
     dealers: trusted.open !== true && <VerifiedDealersRow />, // المفتوح يشمل المعارض
     tow: towOn && <TowTrucksCTA />,
+    delivery: <DeliveryCTA />,
     more: <DynamicCategorySections />,
     stats: <PlatformStats />,
   };
