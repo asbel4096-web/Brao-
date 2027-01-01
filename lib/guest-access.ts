@@ -1,3 +1,4 @@
+import { isGuestDeliveryPath } from "./delivery/access";
 import { isGuestElectronicsPath } from "./electronics/access";
 import { isGuestPartsPath } from "./parts-stores/access";
 
@@ -27,6 +28,6 @@ export function isGuestAllowed(pathname: string): boolean {
   if (pathname === "/service-providers/edit") return false;
   if (EXACT.has(pathname) || PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (pathname.startsWith("/service-providers/")) return true;
-  if (isGuestElectronicsPath(pathname) || isGuestPartsPath(pathname)) return true;
+  if (isGuestElectronicsPath(pathname) || isGuestPartsPath(pathname) || isGuestDeliveryPath(pathname)) return true;
   return SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`));
 }

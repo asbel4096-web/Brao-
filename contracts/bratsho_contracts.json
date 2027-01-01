@@ -3657,6 +3657,42 @@
       {"activity":"electronics","count":11,"appPath":"/electronics/store/u1","webPath":"/electronics/store/u1","countLabel":"11 منتجاً"}
     ]
   },
+  "delivery": {
+    "note": "2027-01-01. Delivery orders and drivers, written only by Cloud Functions (a driver writes isOnline and their position). The PIN is in delivery_orders/{id}/private/customer only. Before acceptance drivers read delivery_radar: no name, phone, address or exact point. vehicle -> the one category it may carry.",
+    "flag": "delivery",
+    "categories": [
+      {"id":"light_cargo","label":"أغراض خفيفة","vehicles":["bike","sedan"]},
+      {"id":"medium_cargo","label":"أغراض متوسطة","vehicles":["pickup","van"]},
+      {"id":"vehicle_transport","label":"نقل مركبات","vehicles":["tow_truck"]}
+    ],
+    "vehicles": [
+      {"id":"bike","label":"دراجة نارية"},
+      {"id":"sedan","label":"سيارة"},
+      {"id":"pickup","label":"بيك أب"},
+      {"id":"van","label":"فان"},
+      {"id":"tow_truck","label":"ساحبة"}
+    ],
+    "statuses": [
+      {"id":"pending","label":"بانتظار سائق"},
+      {"id":"accepted","label":"قبله سائق"},
+      {"id":"picked_up","label":"في الطريق إليك"},
+      {"id":"delivered","label":"تم التسليم"},
+      {"id":"cancelled","label":"ملغى"}
+    ],
+    "payments": [
+      {"id":"cod","label":"نقداً عند التسليم"},
+      {"id":"bank_transfer","label":"تحويل مصرفي"},
+      {"id":"deposit","label":"عربون"}
+    ],
+    "kyc": [
+      {"id":"pending","label":"قيد المراجعة"},
+      {"id":"approved","label":"معتمد"},
+      {"id":"rejected","label":"مرفوض"}
+    ],
+    "limits": {"active":3,"daily":10,"images":4,"description":1000,"address":200,"name":60,"priceMin":1,"priceMax":100000,"etaMax":1440,"pendingHours":24,"staleHours":2,"notifyDrivers":30,"notifyKm":15,"sameKm":0.05,"pinTries":5,"eraseDays":90,"rejectedPapersDays":30},
+    "driver": {"minSeconds":15,"minMetres":50,"stillSeconds":60,"ruleSeconds":10,"radiiKm":[5,15,30],"imagePixels":1600},
+    "pages": ["/delivery","/delivery/new","/delivery/orders/{id}","/delivery/driver"]
+  },
   "partsStores": {
     "note": "2027-01-01. Car parts shops with a catalogue of their own (partsStores, partsItems), written only by Cloud Functions. Approval by staff is the badge. Quantity, SKU, shelf and papers are never public. Cars: contracts/car_models.json. fitCases: what a seller declared -> the level for a buyer's car. mismatch only when the brand differs, both models are in the list and differ, or the year is outside; everything that cannot be compared is unknown («تحقّق مع البائع»).",
     "flag": "parts_stores",
@@ -3788,7 +3824,8 @@
       "unified_merchant": false,
       "merchant_dashboard": false,
       "trusted_stores": false,
-      "parts_stores": false
+      "parts_stores": false,
+      "delivery": false
     }
   },
 

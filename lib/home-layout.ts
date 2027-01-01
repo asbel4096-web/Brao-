@@ -17,6 +17,7 @@ export const WEB_SECTIONS = [
   { key: "saved", label: "الأكثر حفظاً" },
   { key: "dealers", label: "المعارض المميزة" },
   { key: "tow", label: "تعطّلت سيارتك؟ (الساحبات)" },
+  { key: "delivery", label: "توصيل براتشو" },
   { key: "more", label: "أحدث الإعلانات لبقية الأقسام" },
   { key: "stats", label: "إحصائيات المنصّة" },
 ] as const;
@@ -88,6 +89,7 @@ const APP_LABELS: Record<string, string> = {
   banner_mid: "البانر المتوسط",
   dealers: "المعارض الموثّقة",
   tow: "تعطّلت سيارتك؟",
+  delivery: "توصيل براتشو",
   brands: "تصفّح حسب الماركة",
   cars: "أحدث السيارات",
   featured: "السيارات المميّزة",

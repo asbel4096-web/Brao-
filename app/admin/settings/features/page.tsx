@@ -31,6 +31,7 @@ import {
   Building2,
   MonitorSmartphone,
   LayoutDashboard,
+  Package,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -76,6 +77,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   merchant_dashboard: LayoutDashboard,
   trusted_stores: BadgeCheck,
   parts_stores: Wrench,
+  delivery: Package,
 };
 
 export default function FeatureFlagsPage() {

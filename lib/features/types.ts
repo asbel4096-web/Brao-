@@ -70,6 +70,7 @@ export const FEATURE_FLAGS = {
   MERCHANT_DASHBOARD: "merchant_dashboard",
   TRUSTED_STORES: "trusted_stores",
   PARTS_STORES: "parts_stores",
+  DELIVERY: "delivery",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -245,6 +246,11 @@ export const FLAG_METADATA: Record<
   parts_stores: {
     label: "محلات قطع الغيار",
     description: "محلات بمخزونها الخاص في التطبيق والموقع (تراها الإدارة ومحلات التجربة قبل فتحها)",
+    defaultEnabled: false,
+  },
+  delivery: {
+    label: "توصيل براتشو",
+    description: "طلبات التوصيل والسائقون في التطبيق والموقع (تراها الإدارة وحسابات التجربة قبل فتحها)",
     defaultEnabled: false,
   },
 };
