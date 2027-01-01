@@ -67,6 +67,7 @@ export const FEATURE_FLAGS = {
   REAL_ESTATE: "real_estate",
   ELECTRONICS: "electronics",
   UNIFIED_MERCHANT: "unified_merchant",
+  MERCHANT_DASHBOARD: "merchant_dashboard",
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -227,6 +228,11 @@ export const FLAG_METADATA: Record<
   unified_merchant: {
     label: "المتجر الموحّد",
     description: "صفحة واحدة لكل أقسام التاجر في التطبيق والموقع",
+    defaultEnabled: false,
+  },
+  merchant_dashboard: {
+    label: "لوحة التاجر",
+    description: "لوحة «متجري»: ما ينتظر التاجر وأداء إعلاناته وإدارتها (تحتاج المتجر الموحّد)",
     defaultEnabled: false,
   },
 };

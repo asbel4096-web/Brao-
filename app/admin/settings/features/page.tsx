@@ -30,6 +30,7 @@ import {
   FileText,
   Building2,
   MonitorSmartphone,
+  LayoutDashboard,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
 import { useAllFeatureFlags } from "@/hooks/features/use-feature-flag";
@@ -72,6 +73,7 @@ const FLAG_ICONS: Record<FeatureFlagKey, any> = {
   real_estate: Building2,
   electronics: MonitorSmartphone,
   unified_merchant: Store,
+  merchant_dashboard: LayoutDashboard,
 };
 
 export default function FeatureFlagsPage() {

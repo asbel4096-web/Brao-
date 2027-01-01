@@ -7,9 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   doc,
   getDoc,
-  increment,
   setDoc,
-  updateDoc,
 } from "firebase/firestore";
 import { motion } from "framer-motion";
 import {
@@ -22,6 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
+import { trackEvent } from "@/lib/track-event";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import {
@@ -69,7 +68,7 @@ import { ContactButton } from "@/components/contact-button";
 export function ListingDetails({ id, initial, top }: { id: string; initial: PublicListing | null; top?: ReactNode }) {
   const params = { id };
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile, loading: checking } = useAuth();
   const toast = useToast();
 
   const [live, setListing] = useState<Listing | null>(initial);
@@ -84,6 +83,12 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
   const commentsFlag = useFeatureFlag("comments");
   const chatEnabled = useFeatureFlag("chat");
   const [descExpanded, setDescExpanded] = useState(false);
+
+  // Counted once the account is known, so the seller's own visit is not counted as a guest's.
+  const shownId = live && (live as { status?: string }).status === "approved" ? live.id : "";
+  useEffect(() => {
+    if (!checking && shownId) void trackEvent(shownId, "view");
+  }, [checking, shownId]);
 
   const trackImage = useCallback(() => track("listing_image_view", { listingId: params.id }), [params.id]);
 
@@ -113,10 +118,6 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
           recordRecentlyViewed(data.id);
           trackListingOpen(data.id, data.category);
         }
-
-        try {
-          await updateDoc(ref, { views: increment(1) });
-        } catch {}
 
         try {
           // Privacy: other users are read from publicProfiles (no e-mail/phone/wallet). See functions/src/publicProfile.ts.
@@ -189,6 +190,7 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
         { merge: true }
       );
       trackContact("chat_started", listing.id, listing.category);
+      void trackEvent(listing.id, "chat");
       router.push(`/messages/${chatId}`);
     } catch (err: any) {
       toast.error(err?.message || "تعذّر فتح الدردشة.");
@@ -562,7 +564,10 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
               contact={contact}
               channel="whatsapp"
               path={`/listings/${listing.id}`}
-              onOpen={() => trackContact("listing_whatsapp_click", listing.id, listing.category)}
+              onOpen={() => {
+                trackContact("listing_whatsapp_click", listing.id, listing.category);
+                void trackEvent(listing.id, "whatsapp");
+              }}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#22C55E] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
             >
               <MessageCircle size={18} /> واتساب
@@ -585,7 +590,10 @@ export function ListingDetails({ id, initial, top }: { id: string; initial: Publ
             contact={contact}
             channel="phone"
             path={`/listings/${listing.id}`}
-            onOpen={() => trackContact("listing_contact_click", listing.id, listing.category)}
+            onOpen={() => {
+              trackContact("listing_contact_click", listing.id, listing.category);
+              void trackEvent(listing.id, "phone");
+            }}
             className="flex flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-3.5 text-sm font-black text-white shadow-sm transition active:scale-95"
           >
             <Phone size={18} /> اتصال

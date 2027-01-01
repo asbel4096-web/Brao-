@@ -203,6 +203,10 @@ export async function call<T = Record<string, unknown>>(name: string, data: Reco
 }
 
 export const ownerAction = (listingId: string, action: string) => call("realEstateOwnerAction", { listingId, action });
+/** Counts a view or a contact; a figure that fails to arrive is never the reader's problem. Needs a signed-in reader. */
+export function recordProperty(event: string, listingId: string): void {
+  call("recordRealEstateEvent", { listingId, event }).catch(() => {});
+}
 /** Marks days of an own daily rental as booked, or frees them. */
 export const setBookedDays = (listingId: string, days: { book: string[]; free: string[] }) => call("setRealEstateBookedDays", { listingId, ...days });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Building2, ChevronLeft, ChevronRight, ExternalLink, FileX, MapPin, Maximize2, X } from "lucide-react";
@@ -8,6 +8,7 @@ import { SmartImage } from "@/components/listing-images/smart-image";
 import { ShareButton } from "@/components/share-button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdvertiser, useFavorites, useProperty, type Favorites } from "@/hooks/real-estate/use-real-estate";
+import { recordProperty } from "@/lib/real-estate/client";
 import { AMENITIES, INFRASTRUCTURE, INFRASTRUCTURE_AMENITIES, isFeatured, isPropertyVisible, propertyPath, type Property } from "@/lib/real-estate/core";
 import { SITE_URL } from "@/lib/seo";
 import { cn, formatNumber, formatPrice, timeAgo } from "@/lib/utils";
@@ -98,6 +99,11 @@ function Details({ property: p, mine, reportId }: { property: Property; mine: bo
   const favorites = useFavorites();
   const advertiser = useAdvertiser(p.ownerId);
   const visible = isPropertyVisible(p.status, p.expiresAt, Date.now());
+  const { user } = useAuth();
+  const reader = user && !mine && visible ? user.uid : "";
+  useEffect(() => {
+    if (reader) recordProperty("view", p.id);
+  }, [reader, p.id]);
   const facts: [string, string][] = [["نوع العقار", p.typeLabel]];
   if (p.area > 0) facts.push(["المساحة", `${formatNumber(p.area)} م²`]);
   if (p.rooms !== null) facts.push(["عدد الغرف", String(p.rooms)]);
