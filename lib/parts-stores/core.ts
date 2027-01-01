@@ -151,3 +151,7 @@ export function reportedPath(r: { targetType?: unknown; partsItemId?: unknown; t
   return (item ? itemPath(id) : shopPath(id)) + (reportId ? `?report=${encodeURIComponent(reportId)}` : "");
 }
 export const isPartsReport = (type: unknown) => Object.values(REPORT_TARGETS).includes(String(type));
+
+/** What only the shop sees of its part (partsItemsPrivate). */
+export interface PartsPrivate { quantity: number; sku: string | null; shelf: string | null; stockVersion: number }
+export const parsePrivate = (d: Doc): PartsPrivate => ({ quantity: whole(d.quantity), sku: text(d.sku), shelf: text(d.shelf), stockVersion: whole(d.stockVersion) });

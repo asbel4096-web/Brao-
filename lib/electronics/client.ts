@@ -329,6 +329,8 @@ export class CallError extends Error {
   }
 }
 const FAILED = "تعذّر تنفيذ الإجراء. تحقّق من اتصالك ثم حاول مجدداً.";
+/** The server answered no: the same request gets the same answer. Anything else may work again. */
+export const isFinal = (e: unknown) => e instanceof CallError && e.message !== FAILED;
 export const errorMessage = (e: unknown) => (e instanceof CallError ? e.message : FAILED);
 
 /** The server writes its own Arabic text for these codes; the others carry technical text. */
