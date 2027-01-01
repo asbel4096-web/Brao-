@@ -21,6 +21,7 @@ import {
 import { auth } from "@/lib/firebase";
 import { LOG_LABELS } from "@/lib/electronics/staff";
 import { LOG_LABELS as PARTS_LABELS } from "@/lib/parts-stores/staff";
+import { LOG_LABELS as DELIVERY_LABELS } from "@/lib/delivery/staff";
 import { useAuth } from "@/contexts/AuthContext";
 import { AdminPermissionGate } from "@/components/admin/ui/admin-permission-gate";
 
@@ -140,7 +141,7 @@ function AuditLogPageContent() {
         <div className="space-y-2">
           {items.map((it) => {
             const meta = ACTION_META[it.action] || {
-              label: LOG_LABELS[it.action] ?? PARTS_LABELS[it.action] ?? it.action,
+              label: LOG_LABELS[it.action] ?? PARTS_LABELS[it.action] ?? DELIVERY_LABELS[it.action] ?? it.action,
               icon: Activity,
               tone: "text-slate-500",
             };

@@ -44,6 +44,7 @@ import {
   Building2,
   Smartphone,
   Store,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/admin/use-admin-role";
@@ -170,6 +171,12 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/parts-stores",
         label: "محلات قطع الغيار",
         Icon: Wrench,
+        permission: "listings.approve",
+      },
+      {
+        href: "/admin/delivery",
+        label: "توصيل براتشو",
+        Icon: Truck,
         permission: "listings.approve",
       },
       {

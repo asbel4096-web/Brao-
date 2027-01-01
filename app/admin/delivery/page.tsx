@@ -1,0 +1,5 @@
+import { DeliveryAdmin } from "@/components/delivery/admin";
+
+export default function Page() {
+  return <DeliveryAdmin />;
+}

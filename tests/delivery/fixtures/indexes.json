@@ -1,0 +1,123 @@
+[
+ {
+  "collection": "delivery_radar",
+  "fields": [
+   [
+    "trial",
+    "ASCENDING"
+   ],
+   [
+    "category",
+    "ASCENDING"
+   ],
+   [
+    "geohash",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_drivers",
+  "fields": [
+   [
+    "isOnline",
+    "ASCENDING"
+   ],
+   [
+    "geohash",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_drivers",
+  "fields": [
+   [
+    "isOnline",
+    "ASCENDING"
+   ],
+   [
+    "updatedAt",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_drivers",
+  "fields": [
+   [
+    "kycStatus",
+    "ASCENDING"
+   ],
+   [
+    "updatedAt",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_drivers",
+  "fields": [
+   [
+    "suspended",
+    "ASCENDING"
+   ],
+   [
+    "updatedAt",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_orders",
+  "fields": [
+   [
+    "customerId",
+    "ASCENDING"
+   ],
+   [
+    "createdAt",
+    "DESCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_orders",
+  "fields": [
+   [
+    "status",
+    "ASCENDING"
+   ],
+   [
+    "createdAt",
+    "DESCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_orders",
+  "fields": [
+   [
+    "status",
+    "ASCENDING"
+   ],
+   [
+    "dueAt",
+    "ASCENDING"
+   ]
+  ]
+ },
+ {
+  "collection": "delivery_orders",
+  "fields": [
+   [
+    "issue.status",
+    "ASCENDING"
+   ],
+   [
+    "updatedAt",
+    "DESCENDING"
+   ]
+  ]
+ }
+]
