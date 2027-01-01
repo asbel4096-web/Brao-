@@ -40,6 +40,7 @@ import {
 import { auth, db, storage } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { MyActivities } from "@/components/trusted-stores/my-activities";
 import { useConfirm } from "@/components/confirm-dialog";
 import { isVerifiedNow } from "@/lib/wallet/verification";
 
@@ -634,6 +635,8 @@ export default function ProfilePage() {
             badge={stats.unreadChats > 0}
           />
         </div>
+
+        <MyActivities />
 
         {/* F06: متجري — رابط المعرض @ وإحصاءاته */}
         <Link

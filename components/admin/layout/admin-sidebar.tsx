@@ -160,6 +160,12 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "listings.approve",
       },
       {
+        href: "/admin/trusted-stores",
+        label: "المتاجر الموثوقة",
+        Icon: BadgeCheck,
+        permission: "listings.approve",
+      },
+      {
         href: "/admin/featured-requests",
         label: "طلبات التمييز",
         Icon: Sparkles,

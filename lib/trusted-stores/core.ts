@@ -1,5 +1,5 @@
 /** Trusted stores: cards the server derives from the verification each activity already has (contract: trustedStores). Pure code. */
-import { normalizeText } from "../electronics/core";
+import { latinDigits, normalizeText } from "../electronics/core";
 
 export const FLAG = "trusted_stores";
 export const HOME_LIMIT = 12;
@@ -86,3 +86,31 @@ export function askOf(open: readonly Activity[], f?: Filter): { equals: Record<s
 }
 
 export const fits = (s: TrustedStore, words: string) => normalizeText(s.name).includes(normalizeText(words));
+
+/* ------------------------------ staff and owners ------------------------------ */
+export type Choice = Pick<TrustedStore, "hidden" | "featured" | "position">;
+
+/** What changed, or null for nothing. */
+export function changeOf(was: Choice, now: Choice): Partial<Choice> | null {
+  const keys = (["hidden", "featured", "position"] as const).filter((k) => was[k] !== now[k]);
+  return keys.length ? Object.fromEntries(keys.map((k) => [k, now[k]])) : null;
+}
+
+/** Null removes it; undefined is not a position. */
+export function parsePosition(typed: string): number | null | undefined {
+  const s = latinDigits(typed).trim();
+  if (!s) return null;
+  const n = /^[0-9]{1,3}$/.test(s) ? Number(s) : 0;
+  return n >= 1 && n <= POSITION_MAX ? n : undefined;
+}
+
+/** `application`: the type of the showroom's verification request. Null: an old request, which only the app can decide. */
+export function reviewLink(activity: Activity, facts?: { application: string | null; oldRequest: boolean }): string | null {
+  if (activity === "real_estate") return "/admin/real-estate/business";
+  if (activity === "electronics") return "/admin/electronics";
+  if (facts?.application && facts.application !== "account") return "/admin/seller-verification";
+  return facts?.oldRequest ? null : "/admin/users";
+}
+
+const DESKS: Record<Activity, string> = { cars: "/my-listings", real_estate: "/real-estate/mine", electronics: "/electronics/my-store" };
+export const dashboardPath = (a: Activity) => DESKS[a];
