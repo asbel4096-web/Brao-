@@ -9,6 +9,8 @@ import { SmartImage } from "@/components/listing-images/smart-image";
 import { ShareButton } from "@/components/share-button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAccount, useCatalog, useFavorites, useListing, useStore, type Favorites } from "@/hooks/electronics/use-electronics";
+import { DeliveryButton } from "@/components/delivery/listing-button";
+import { draftFromDevice } from "@/lib/delivery/core";
 import { record } from "@/lib/electronics/client";
 import { isListingVisible, priceNow } from "@/lib/electronics/core";
 import type { Item } from "@/lib/electronics/query";
@@ -35,7 +37,7 @@ function Details({ listing: l, mine }: { listing: Item; mine: boolean }) {
   const name = (isStore && (store?.name || l.storeName)) || account?.name || "بائع";
   const seller = { uid: l.ownerId, name, picture: (isStore && store?.logo) || account?.photo || "", account };
 
-  const { loading: checking, isAdmin } = useAuth();
+  const { loading: checking, isAdmin, user } = useAuth();
   useEffect(() => {
     if (!checking && !mine && visible) record("view", { listingId: l.id });
   }, [checking, mine, visible, l.id]);
@@ -110,6 +112,7 @@ function Details({ listing: l, mine }: { listing: Item; mine: boolean }) {
             </>
           )}
         {mine ? <OwnerBar listing={l} /> : visible && <ListingContact listing={l} seller={seller} />}
+        {user && <DeliveryButton draft={draftFromDevice(l, user.uid, Date.now())} />}
         <div className="flex items-center justify-center gap-1">
           {visible && <ShareButton title={l.title} text={`${l.title}\n${l.auctionId ? "مزاد" : formatPrice(priceNow(l, Date.now()))}`} url={listingLink(l.id)} />}
           <ReportLink label="الإبلاغ عن الإعلان" targetUserId={l.ownerId} listingId={l.id} />

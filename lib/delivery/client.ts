@@ -2,7 +2,7 @@
 import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { loadContact } from "@/lib/contact";
-import { CallError, call, forgetRefused, refused, watch, type Files, type Uploaded } from "@/lib/electronics/client";
+import { CallError, call, forgetRefused, readListing, refused, watch, type Files, type Uploaded } from "@/lib/electronics/client";
 import { isLocalFile } from "@/lib/electronics/form";
 import { db, storage } from "@/lib/firebase";
 import { NO_EDIT } from "@/lib/listing-image/core";
@@ -10,7 +10,7 @@ import { renderPhoto } from "@/lib/listing-image/process";
 import { tracked } from "@/lib/media/report";
 import { openPart } from "@/lib/parts-stores/client";
 import {
-  LIMITS, draftFromListing, draftFromPart, orderPayload, parseCode, parseFix, parseOffer, parseOrder, parseTrack,
+  LIMITS, draftFromDevice, draftFromListing, draftFromPart, orderPayload, parseCode, parseFix, parseOffer, parseOrder, parseTrack,
   type Draft, type Fix, type Form, type Offer, type Order, type OrderCode, type Track,
 } from "./core";
 
@@ -41,11 +41,15 @@ export const watchMine = (uid: string, cb: (o: Order[]) => void, onErr: () => vo
   onSnapshot(query(orders(), where("customerId", "==", uid), orderBy("createdAt", "desc"), limit(50)), { includeMetadataChanges: true }, (s) =>
     (s.empty && s.metadata.fromCache ? onErr() : cb(s.docs.map((d) => parseOrder(d.id, d.data())).filter((o): o is Order => o !== null))), onErr);
 
-/** What the listing or the part says about an order; null when it cannot be ordered. The phone is read as on its own page. */
+/** What the listing, the part or the device says about an order; null when it cannot be ordered. The phone is read as on its own page. */
 export async function readDraft(kind: Draft["kind"], id: string, uid: string): Promise<Draft | null> {
   if (kind === "partsItem") {
     const p = await openPart(id);
     return p && draftFromPart(p.item, p.shop, uid);
+  }
+  if (kind === "electronics") {
+    const l = await readListing(id);
+    return l && draftFromDevice(l, uid, Date.now());
   }
   try {
     const d = (await getDoc(doc(db, "listings", id))).data();

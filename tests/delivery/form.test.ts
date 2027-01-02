@@ -34,6 +34,23 @@ test("what cannot be ordered has no button", () => {
   assert.equal(m.newPath({ kind: "partsItem", listingId: "P1" }), "/delivery/new?part=P1");
   assert.equal(m.newPath({ kind: "listing", listingId: "L1" }), "/delivery/new?listing=L1");
 });
+test("a device: a small one by bike or car, a big one by pickup or van, and only while it can be bought", () => {
+  const device = { id: "E1", ownerId: "seller", status: "approved", title: "آيفون 14", categoryId: "phones", subcategoryId: "smartphones" as string | null, countryCode: "LY", city: "طرابلس",
+    images: [1, 2, 3, 4, 5].map((n) => `https://x/${n}.jpg`), expiresAt: 1000 as number | null, auctionId: null as string | null };
+  const of = (more: object = {}, reader: string | null = "me") => m.draftFromDevice({ ...device, ...more }, reader, 500);
+  assert.deepEqual(of(), {
+    listingId: "E1", kind: "electronics", title: "آيفون 14", category: "light_cargo", images: [1, 2, 3, 4].map((n) => `https://x/${n}.jpg`), city: "طرابلس", point: null, phone: null,
+  });
+  for (const [categoryId, subcategoryId, want] of [
+    ["appliances", "fridges", "medium_cargo"], ["appliances", null, "medium_cargo"], ["solar", "panels", "medium_cargo"], ["solar", "controllers", "light_cargo"],
+    ["tvs", "tvs", "medium_cargo"], ["tvs", "monitors", "light_cargo"], ["tvs", "projectors", "light_cargo"], ["computers", "laptops", "light_cargo"],
+  ]) assert.equal(of({ categoryId, subcategoryId })!.category, want, `${categoryId} ${subcategoryId}`);
+  for (const no of [{ status: "pending" }, { status: "sold" }, { countryCode: "TN" }, { auctionId: "a1" }, { expiresAt: null }, { expiresAt: 400 }]) assert.equal(of(no), null, JSON.stringify(no));
+  assert.equal(of({}, "seller"), null);
+  assert.equal(m.newPath({ kind: "electronics", listingId: "E1" }), "/delivery/new?device=E1");
+  for (const [query, want] of [["device=E1", ["electronics", "E1"]], ["part=P1", ["partsItem", "P1"]], ["listing=L1", ["listing", "L1"]], ["", null]] as const)
+    assert.deepEqual(m.draftSource(new URLSearchParams(query)), want && { kind: want[0], id: want[1] });
+});
 
 const full = (): m.Form => ({
   ...m.emptyForm(ID, null, libyaCities), category: "light_cargo", description: " باب ", images: ["https://x/1.jpg", "local:a"],

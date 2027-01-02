@@ -57,6 +57,9 @@ test("the home page knows the section by the app's name", () => {
 test("an order is read as stored, and a damaged one is not shown", () => {
   const o = m.parseOrder(ID, doc())!;
   assert.deepEqual([o.price, o.payment, o.images, o.pickup.point, o.driver, o.createdAt], [40, "نقداً عند التسليم", ["https://x/1.jpg"], { lat: 32.88, lng: 13.19 }, null, 5]);
+  const alone = (more: object) => m.parseOrder(ID, doc({ status: "pending", ...more }))!.noDriver;
+  assert.deepEqual([alone({ driversTold: 0 }), alone({ driversTold: 2 }), alone({ driversTold: null }), alone({}), alone({ driversTold: 0, status: "cancelled" })], [true, false, false, false, false]);
+  assert.deepEqual(Object.keys(m.CATEGORY_NEEDS), Object.keys(m.CATEGORIES));
   const taken = m.parseOrder(ID, doc({ status: "accepted", driverId: "d", agreedLYD: 35, dueAt: at(100), driver: { name: "سالم", phone: "0912345678", vehicleType: "sedan", plateNumber: "5-123", rating: 0 } }))!;
   assert.equal(taken.price, 35);
   assert.deepEqual(taken.driver, { name: "سالم", phone: "0912345678", rating: null, vehicle: "سيارة · \u20665-123\u2069" });

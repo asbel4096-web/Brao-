@@ -13,7 +13,7 @@ import { useCode, useFix, useOrder } from "@/hooks/delivery/use-delivery";
 import { useNow } from "@/hooks/electronics/use-electronics";
 import { cancelOrder, newCode, openOrderChat, rateOrder, reportIssue, shareOrder } from "@/lib/delivery/client";
 import {
-  CATEGORIES, GOODS, LIMITS, STEPS, STEP_NAMES, actionsOf, cancelText, isActive, isLate, isOver, placeText, reasonProblem, statusLabel, trackLink, type Order,
+  CATEGORIES, CATEGORY_NEEDS, GOODS, LIMITS, STEPS, STEP_NAMES, actionsOf, cancelText, isActive, isLate, isOver, placeText, reasonProblem, statusLabel, trackLink, type Order,
 } from "@/lib/delivery/core";
 import { errorMessage, readAccount } from "@/lib/electronics/client";
 import { cn, formatPrice, timeAgo } from "@/lib/utils";
@@ -75,9 +75,10 @@ function OrderBody({ order: o, uid }: { order: Order; uid: string }) {
             {cancelText(o)}{o.cancelNote && <>: <bdi className="break-words">{o.cancelNote}</bdi></>}{o.goods && <b className="mt-1 block">{GOODS[o.goods]}</b>}
           </p>
         ) : <Steps status={o.status} />}
-        {o.status === "pending" && <p className="text-sm text-slate-700 dark:text-slate-200">{o.acceptsOffers ? "أبلغنا السائقين القريبين. يقبله أحدهم أو يرسل لك عرضاً." : "أبلغنا السائقين القريبين. ينتظر الطلب من يقبله."}</p>}
+        {o.status === "pending" && !(o.noDriver && mine) && <p className="text-sm text-slate-700 dark:text-slate-200">{o.acceptsOffers ? "أبلغنا السائقين القريبين. يقبله أحدهم أو يرسل لك عرضاً." : "أبلغنا السائقين القريبين. ينتظر الطلب من يقبله."}</p>}
       </Card>
 
+      {o.noDriver && mine && <Notice color="orange" title="لا يوجد سائق مناسب قربك الآن" text={`${CATEGORY_NEEDS[o.category]}\nيبقى طلبك ظاهراً للسائقين 24 ساعة، وقد يقبله أحدهم لاحقاً. إن كان نوع الطلب خطأً، ألغه وأنشئ طلباً جديداً.`} />}
       {active && o.returning && <Notice color="orange" title={mine ? "تعذّر التسليم، والسائق يعيد الغرض إليك" : "تعذّر التسليم، والغرض عائد إلى صاحبه"} text={[o.returning, mine && "أعطِ السائق الرمز حين تستلم غرضك."].filter(Boolean).join("\n")} />}
       {isLate(o, now) && <Notice color="red" title="تأخر هذا الطلب عن وقته" text={mine ? "اتصل بالسائق، أو بلّغ الإدارة عن مشكلة." : null} />}
       {active && o.delayReason && <Notice color="orange" title="بلّغ السائق عن تأخير" text={o.delayReason} />}

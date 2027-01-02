@@ -9,19 +9,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useRead } from "@/hooks/electronics/use-electronics";
 import { createOrder, readDraft } from "@/lib/delivery/client";
-import { CATEGORIES, CATEGORY_HINTS, LIMITS, PAYMENTS, emptyForm, errorText, formErrors, orderPath, type Draft, type Form, type FormPlace } from "@/lib/delivery/core";
+import { CATEGORIES, CATEGORY_HINTS, LIMITS, PAYMENTS, draftSource, emptyForm, errorText, formErrors, orderPath, type Draft, type Form, type FormPlace } from "@/lib/delivery/core";
 import { CITIES } from "@/lib/electronics/core";
 import { CallError, errorMessage } from "@/lib/electronics/client";
 import { Choices, Problem, TextField, Tick } from "./fields";
 import { PlacePicker } from "./place-picker";
 import { Card, Head } from "./ui";
 
-/** A new order; `?listing=` or `?part=` fills it from what is being bought. */
+/** A new order; `?listing=`, `?part=` or `?device=` fills it from what is being bought. */
 export function NewOrder() {
   const { user } = useAuth();
   const q = useSearchParams();
-  const part = q.get("part"), id = part ?? q.get("listing"), kind = part ? "partsItem" : "listing";
-  const draft = useRead<Draft | null>(user && id ? `delivery draft ${kind} ${id} ${user.uid}` : null, () => readDraft(kind, id as string, user?.uid as string));
+  const from = draftSource(q), id = from?.id;
+  const draft = useRead<Draft | null>(user && from ? `delivery draft ${from.kind} ${from.id} ${user.uid}` : null, () => readDraft(from!.kind, from!.id, user!.uid));
   if (!user) return <Loading />;
   if (id && draft.failed) return <Message icon={Package} text={LOAD_FAILED} action={<Retry onClick={draft.retry} />} />;
   if (id && draft.loading) return <Loading />;
